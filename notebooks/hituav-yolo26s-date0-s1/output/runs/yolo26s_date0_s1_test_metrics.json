@@ -1,0 +1,32 @@
+{
+  "library": "ultralytics 8.4.221",
+  "gpus": 2,
+  "test_mAP50": 0.5085846881279116,
+  "test_mAP50_95": 0.2816502173567007,
+  "test_AP50_per_class": {
+    "Person": 0.7975586276353459,
+    "Car": 0.8337881975901126,
+    "Bicycle": 0.3948038968370066,
+    "OtherVehicle": 0.008188030449181538
+  },
+  "speed_ms_per_image": {
+    "preprocess": 0.7240477300417106,
+    "inference": 10.126149587653599,
+    "loss": 0.0003069983526404158,
+    "postprocess": 0.7311568485588564
+  },
+  "model": "yolo26s",
+  "seed": 1,
+  "epochs": 150,
+  "data": "hit",
+  "split": "date0",
+  "imgsz": 640,
+  "opts": [],
+  "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+  "dontcare_greyed": 0,
+  "split_counts": {
+    "val": 315,
+    "test": 1215,
+    "train": 1368
+  }
+}

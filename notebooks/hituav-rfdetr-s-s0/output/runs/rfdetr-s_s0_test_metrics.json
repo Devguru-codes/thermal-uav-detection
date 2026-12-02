@@ -1,0 +1,23 @@
+{
+  "library": "rfdetr 1.12.1",
+  "gpus": 2,
+  "test_metrics": {
+    "test/loss": 4.041561126708984,
+    "test/mAP_50_95": 0.5940123200416565,
+    "test/mAP_50": 0.88661128282547,
+    "test/mAP_75": 0.6881377100944519,
+    "test/mAR": 0.716327428817749,
+    "test/F1": 0.8770582675933838,
+    "test/precision": 0.8805078864097595,
+    "test/recall": 0.875372588634491,
+    "test/AP/Person": 0.524880051612854,
+    "test/AP/Car": 0.7398850321769714,
+    "test/AP/Bicycle": 0.5894290208816528,
+    "test/AP/OtherVehicle": 0.5218551158905029
+  },
+  "model": "rfdetr-s",
+  "seed": 0,
+  "epochs": 100,
+  "imgsz": 640,
+  "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900"
+}

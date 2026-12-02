@@ -83,11 +83,11 @@
 # 2 Dec 10:30: mix seed 1 on all folds (mix s0 at 640: Person up on date0/date1, overall mAP flat), then P2 + mix as the people-first candidate. ~3.3 of 4.3 GPU-h left
 # pushed 2026-12-02 10:26 thermal-yolo26s-hitmonet20-date0-s1
 # pushed 2026-12-02 10:26 thermal-yolo26s-hitmonet20-date1-s1
-thermal-yolo26s-hitmonet20-date2-s1
+# pushed 2026-12-02 10:57 thermal-yolo26s-hitmonet20-date2-s1
 thermal-yolo26s-p2-hitmonet20-date0-s0
 thermal-yolo26s-p2-hitmonet20-date1-s0
 thermal-yolo26s-p2-hitmonet20-date2-s0
-eval-thermal-yolo26s-hitmonet20-date0-s1 after=thermal-yolo26s-hitmonet20-date0-s1
+# pushed 2026-12-02 10:57 eval-thermal-yolo26s-hitmonet20-date0-s1 after=thermal-yolo26s-hitmonet20-date0-s1
 eval-thermal-yolo26s-hitmonet20-date1-s1 after=thermal-yolo26s-hitmonet20-date1-s1
 eval-thermal-yolo26s-hitmonet20-date2-s1 after=thermal-yolo26s-hitmonet20-date2-s1
 eval-thermal-yolo26s-p2-hitmonet20-date0-s0 after=thermal-yolo26s-p2-hitmonet20-date0-s0

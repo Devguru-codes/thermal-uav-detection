@@ -1,0 +1,24 @@
+{
+  "id": "devgurucodes/thermal-score-prelim",
+  "id_no": 148573167,
+  "title": "thermal-score-prelim",
+  "code_file": "thermal-score-prelim.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [],
+  "dataset_sources": [],
+  "kernel_sources": [
+    "devgurucodes/eval-hituav-rfdetr-s-s0",
+    "devgurucodes/eval-hituav-yolo26s-baseline",
+    "devgurucodes/eval-thermal-yolo26s-hitmonet-s0",
+    "devgurucodes/eval-hituav-yolo26n-s0"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "machine_shape": "None"
+}

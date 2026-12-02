@@ -1,0 +1,15 @@
+selfcheck ok
+Creating new Ultralytics Settings v0.0.8 file ✅
+View Ultralytics Settings with 'yolo settings' or at '/root/.config/Ultralytics/settings.json'
+Update Settings with 'yolo settings key=value', i.e. 'yolo settings runs_dir=path/to/dir'. For help see https://docs.ultralytics.com/usage/settings
+yolo26s_hitmonet20_date0_960_s0 monet_test 724 images
+yolo26s_hitmonet20_date0_960_s0 birdsai_dev 4079 images
+yolo26s_hitmonet20_date0_960_s0 birdsai_dev@stretch 4079 images
+yolo26s_hitmonet20_date0_960_s0 birdsai_dev@clahe 4079 images
+yolo26s_hitmonet20_date0_960_s0 birdsai_dev@invert 4079 images
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 314749 bytes to __results__.html

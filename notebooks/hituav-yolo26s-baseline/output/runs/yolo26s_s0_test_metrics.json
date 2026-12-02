@@ -1,0 +1,23 @@
+{
+  "model": "yolo26s",
+  "seed": 0,
+  "epochs_max": 150,
+  "imgsz": 640,
+  "gpus": 2,
+  "ultralytics": "8.4.221",
+  "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+  "test_mAP50": 0.880693759139683,
+  "test_mAP50_95": 0.5927267864584508,
+  "test_AP50_per_class": {
+    "Person": 0.9319003211934394,
+    "Car": 0.9532348234768296,
+    "Bicycle": 0.9184946831459683,
+    "OtherVehicle": 0.7191452087424944
+  },
+  "speed_ms_per_image": {
+    "preprocess": 0.7369402227963424,
+    "inference": 10.293327937825891,
+    "loss": 0.0003696027620592889,
+    "postprocess": 0.7728552020717983
+  }
+}

@@ -1,0 +1,17 @@
+monet: box-vs-ring (signed, in image std) labelled +1.21 (|.| 1.21), shifted +0.02 (|.| 0.09), n=401
+/usr/local/lib/python3.13/dist-packages/numpy/_core/fromnumeric.py:3904: RuntimeWarning: Mean of empty slice.
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:147: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+birdsai_dev: box-vs-ring (signed, in image std) labelled +nan (|.| nan), shifted +nan (|.| nan), n=0
+birdsai: box-vs-ring (signed, in image std) labelled +0.52 (|.| 0.55), shifted +0.02 (|.| 0.12), n=236
+rfdetr-s_s0: gt persons 1262, best IoU with any pred (score>=0.05): median 0.48, >=0.25 61.2%, >=0.5 48.0%; a pred centre within 2 box widths 70.8%; gt median w x h px 13 x 23
+yolo26s_s0: gt persons 1262, best IoU with any pred (score>=0.05): median 0.00, >=0.25 10.7%, >=0.5 4.1%; a pred centre within 2 box widths 14.9%; gt median w x h px 13 x 23
+yolo26s_hitmonet_s0: gt persons 1262, best IoU with any pred (score>=0.05): median 0.00, >=0.25 5.2%, >=0.5 3.4%; a pred centre within 2 box widths 9.7%; gt median w x h px 13 x 23
+saved grid ['birdsai_0000000067_0000000050_000000', 'birdsai_0000000067_0000000050_000680', 'birdsai_0000000067_0000000052_000710', 'birdsai_0000000354_0000000000_001220', 'birdsai_0000000363_0000000000_000430', 'birdsai_0000000363_0000000000_001100', 'birdsai_0000000364_0000000000_000310', 'birdsai_0000000364_0000000000_001250', 'birdsai_0000000364_0000000000_002430', 'birdsai_0000000364_0000000000_003090', 'birdsai_0000000364_0000000000_003710', 'birdsai_0000000364_0000000000_004450']
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 308495 bytes to __results__.html

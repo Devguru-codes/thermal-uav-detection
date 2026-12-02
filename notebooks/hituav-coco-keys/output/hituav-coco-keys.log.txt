@@ -1,0 +1,24 @@
+== test.json dict ['info', 'licenses', 'images', 'categories', 'annotation']
+  info dict 6 {"year": "2020", "version": "1.0", "description": "PegasusDrone", "contributor": "Jiashun Suo, Tianyi Wang", "url": "xxxxxxxxxxxx", "data_created": "20201212"}
+  licenses list 2 [{"url": "xxxx"}, {"name": "xxxxxx"}]
+  images list 579 [{"filename": "0_120_50_0_05408.jpg", "height": 512, "width": 640, "id": 2319, "date_captured": "20210119"}, {"filename": "1_90_30_0_01370.jpg", "height": 512, "width": 640, "id": 2320, "date_captured": "20210114"}]
+  categories list 5 [{"supercategory": "Person", "id": 0, "name": "Person"}, {"supercategory": "Vehicle", "id": 1, "name": "Car"}]
+  annotation list 4811 [{"segmentation": [[164, 10, 205, 10, 205, 50, 164, 50]], "area": 1640, "image_id": 2319, "bbox": [164, 10, 41, 40], "category_id": 1, "id": 20088}, {"segmentation": [[261, 66, 303, 66, 303, 106, 261, 106]], "area": 1680, "image_id": 2319, "bbox": [261, 66, 42, 40], "category_id": 1, "id": 20089}]
+== train.json dict ['info', 'licenses', 'images', 'categories', 'annotation']
+  info dict 6 {"year": "2020", "version": "1.0", "description": "PegasusDrone", "contributor": "Jiashun Suo, Tianyi Wang", "url": "xxxxxxxxxxxx", "data_created": "20201212"}
+  licenses list 2 [{"url": "xxxx"}, {"name": "xxxxxx"}]
+  images list 2029 [{"filename": "1_130_90_0_04077.jpg", "height": 512, "width": 640, "id": 0, "date_captured": "20210116"}, {"filename": "0_110_50_0_08412.jpg", "height": 512, "width": 640, "id": 1, "date_captured": "20210121"}]
+  categories list 5 [{"supercategory": "Person", "id": 0, "name": "Person"}, {"supercategory": "Vehicle", "id": 1, "name": "Car"}]
+  annotation list 17628 [{"segmentation": [[264, 319, 274, 319, 274, 331, 264, 331]], "area": 120, "image_id": 0, "bbox": [264, 319, 10, 12], "category_id": 1, "id": 0}, {"segmentation": [[342, 295, 353, 295, 353, 308, 342, 308]], "area": 143, "image_id": 0, "bbox": [342, 295, 11, 13], "category_id": 1, "id": 1}]
+== val.json dict ['info', 'licenses', 'images', 'categories', 'annotation']
+  info dict 6 {"year": "2020", "version": "1.0", "description": "PegasusDrone", "contributor": "Jiashun Suo, Tianyi Wang", "url": "xxxxxxxxxxxx", "data_created": "20201212"}
+  licenses list 2 [{"url": "xxxx"}, {"name": "xxxxxx"}]
+  images list 290 [{"filename": "1_80_90_0_01343.jpg", "height": 512, "width": 640, "id": 2029, "date_captured": "20210114"}, {"filename": "1_60_50_0_00319.jpg", "height": 512, "width": 640, "id": 2030, "date_captured": "20201217"}]
+  categories list 5 [{"supercategory": "Person", "id": 0, "name": "Person"}, {"supercategory": "Vehicle", "id": 1, "name": "Car"}]
+  annotation list 2460 [{"segmentation": [[351, 160, 384, 160, 384, 183, 351, 183]], "area": 759, "image_id": 2029, "bbox": [351, 160, 33, 23], "category_id": 0, "id": 17628}, {"segmentation": [[395, 188, 410, 188, 410, 206, 395, 206]], "area": 270, "image_id": 2029, "bbox": [395, 188, 15, 18], "category_id": 0, "id": 17629}]
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 278824 bytes to __results__.html

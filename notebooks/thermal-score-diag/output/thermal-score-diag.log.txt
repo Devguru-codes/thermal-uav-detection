@@ -1,0 +1,14 @@
+rfdetr-s_s0 birdsai_dev pred>=0.3 {0: 6065, 1: 347, 2: 468, 3: 12} gt {0: 1262}
+rfdetr-s_s0 monet_test pred>=0.3 {0: 1589, 1: 585, 2: 82, 3: 30} gt {0: 2238, 1: 958}
+yolo26n_s0 birdsai_dev pred>=0.3 {0: 2497, 1: 477, 2: 422} gt {0: 1262}
+yolo26n_s0 monet_test pred>=0.3 {0: 978, 1: 435, 2: 221, 3: 9} gt {0: 2238, 1: 958}
+yolo26s_s0 birdsai_dev pred>=0.3 {0: 1461, 1: 155, 2: 111} gt {0: 1262}
+yolo26s_s0 monet_test pred>=0.3 {0: 752, 1: 407, 2: 274, 3: 12} gt {0: 2238, 1: 958}
+yolo26s_hitmonet_s0 birdsai_dev pred>=0.3 {0: 4338, 1: 47, 2: 87} gt {0: 1262}
+yolo26s_hitmonet_s0 monet_test pred>=0.3 {0: 1590, 1: 934} gt {0: 2238, 1: 958}
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 276320 bytes to __results__.html

@@ -1,0 +1,45 @@
+/kaggle/working free GB 20.9
+/tmp free GB 2698.4
+Filesystem        Size  Used Avail Use% Mounted on
+overlay           8.0T  5.6T  2.5T  70% /
+tmpfs              64M     0   64M   0% /dev
+shm                14G     0   14G   0% /dev/shm
+/dev/loop2         20G  104K   20G   1% /kaggle/src
+/dev/mapper/snap  8.0T  5.6T  2.5T  70% /etc/hosts
+tmpfs             4.0K     0  4.0K   0% /proc/acpi
+
+
+== train: status 200 cookies ['FedAuth', 'ScaleCompatibilityDeviceId'] folder /personal/poiesi_fbk_eu/Documents/datasets/monet_train
+ files 200
+ - dirtroad_07.zip 1871.4 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/dirtroad_07.zip
+ - runway_06.zip 958.8 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_06.zip
+ - dirtroad_04.zip 2018.4 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/dirtroad_04.zip
+ - dirtroad_01.zip 2827.7 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/dirtroad_01.zip
+ - dirtroad_05.zip 3562.4 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/dirtroad_05.zip
+ - runway_10.zip 829.1 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_10.zip
+ - runway_09.zip 689.2 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_09.zip
+ - runway_01.zip 594.0 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_01.zip
+ - runway_07.zip 1113.2 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_07.zip
+ - runway_05.zip 1766.5 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_05.zip
+ - runway_04.zip 2661.1 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_04.zip
+ - dirtroad_06.zip 1320.3 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/dirtroad_06.zip
+ - runway_03.zip 1556.0 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_03.zip
+ - runway_02.zip 846.1 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_train/runway_02.zip
+
+== val: status 200 cookies ['FedAuth', 'ScaleCompatibilityDeviceId'] folder /personal/poiesi_fbk_eu/Documents/datasets/monet_val
+ files 200
+ - runway_08.zip 436.2 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_val/runway_08.zip
+ - dirtroad_03.zip 454.3 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_val/dirtroad_03.zip
+
+== test: status 200 cookies ['FedAuth', 'ScaleCompatibilityDeviceId'] folder /personal/poiesi_fbk_eu/Documents/datasets/monet_test
+ files 200
+ - runway_11.zip 1736.9 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_test/runway_11.zip
+ - dirtroad_02.zip 1845.1 MB /personal/poiesi_fbk_eu/Documents/datasets/monet_test/dirtroad_02.zip
+
+BIRDSAI conservation_drones_test_real.zip 200 1.76 GB
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 285383 bytes to __results__.html

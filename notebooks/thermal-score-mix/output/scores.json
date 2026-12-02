@@ -1,0 +1,1235 @@
+{
+  "yolo26s_date0_960_s0": {
+    "birdsai_dev": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.005887800355105879,
+            "AP50": 0.005161654189857902,
+            "AP50_95": 0.001553515165052963
+          }
+        },
+        "mAP25": 0.005887800355105879,
+        "mAP50": 0.005161654189857902,
+        "mAP50_95": 0.001553515165052963
+      },
+      "vehicle_view": {
+        "mAP50": 0.005161654189857902,
+        "per_class_AP50": {
+          "Person": 0.005161654189857902
+        }
+      },
+      "threshold": 0.5263888835906982,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.004,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0206,
+          "Person_8-12px": 0.0,
+          "Person_>32px": 0.0117,
+          "all": 0.004
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 21.23,
+        "person_on_animal_per_100_animal_frames": 42.94,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0032,
+      "Person_recall_at_1.0_fppi": 0.0198,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0,
+          0.0112
+        ],
+        "mAP50_CI95": [
+          0.0,
+          0.0112
+        ]
+      }
+    },
+    "birdsai_dev@clahe": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.0004596923983990287,
+            "AP50": 0.0001630238662797377,
+            "AP50_95": 8.335941815295956e-05
+          }
+        },
+        "mAP25": 0.0004596923983990287,
+        "mAP50": 0.0001630238662797377,
+        "mAP50_95": 8.335941815295956e-05
+      },
+      "vehicle_view": {
+        "mAP50": 0.0001630238662797377,
+        "per_class_AP50": {
+          "Person": 0.0001630238662797377
+        }
+      },
+      "threshold": 0.5263888835906982,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0008,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0,
+          "Person_8-12px": 0.0,
+          "Person_>32px": 0.0039,
+          "all": 0.0008
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 5.52,
+        "person_on_animal_per_100_animal_frames": 8.15,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0024,
+      "Person_recall_at_1.0_fppi": 0.0111,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0,
+          0.0029
+        ],
+        "mAP50_CI95": [
+          0.0,
+          0.0029
+        ]
+      }
+    },
+    "birdsai_dev@invert": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 1.755494698406011e-05,
+            "AP50": 1.755494698406011e-05,
+            "AP50_95": 7.035645888344118e-06
+          }
+        },
+        "mAP25": 1.755494698406011e-05,
+        "mAP50": 1.755494698406011e-05,
+        "mAP50_95": 7.035645888344118e-06
+      },
+      "vehicle_view": {
+        "mAP50": 1.755494698406011e-05,
+        "per_class_AP50": {
+          "Person": 1.755494698406011e-05
+        }
+      },
+      "threshold": 0.5263888835906982,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0,
+          "Person_8-12px": 0.0,
+          "Person_>32px": 0.0,
+          "all": 0.0
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 12.7,
+        "person_on_animal_per_100_animal_frames": 0.0,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0,
+      "Person_recall_at_1.0_fppi": 0.0008,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0,
+          0.0001
+        ],
+        "mAP50_CI95": [
+          0.0,
+          0.0001
+        ]
+      }
+    },
+    "birdsai_dev@stretch": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.003052187701498432,
+            "AP50": 0.0009113950560720093,
+            "AP50_95": 0.00027714933800592807
+          }
+        },
+        "mAP25": 0.003052187701498432,
+        "mAP50": 0.0009113950560720093,
+        "mAP50_95": 0.00027714933800592807
+      },
+      "vehicle_view": {
+        "mAP50": 0.0009113950560720093,
+        "per_class_AP50": {
+          "Person": 0.0009113950560720093
+        }
+      },
+      "threshold": 0.5263888835906982,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0056,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0146,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0103,
+          "Person_8-12px": 0.0136,
+          "Person_>32px": 0.0,
+          "all": 0.0056
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 29.32,
+        "person_on_animal_per_100_animal_frames": 64.3,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0016,
+      "Person_recall_at_1.0_fppi": 0.0301,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0,
+          0.0089
+        ],
+        "mAP50_CI95": [
+          0.0,
+          0.0089
+        ]
+      }
+    },
+    "hit_test": {
+      "images": 1215,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.8589916797272789,
+            "AP50": 0.8160309877653643,
+            "AP50_95": 0.41857898144129885
+          },
+          "Car": {
+            "AP25": 0.8318988718313335,
+            "AP50": 0.7942043663364553,
+            "AP50_95": 0.501286289355309
+          },
+          "Bicycle": {
+            "AP25": 0.4697262191343946,
+            "AP50": 0.3865579149268901,
+            "AP50_95": 0.19324980959750732
+          },
+          "OtherVehicle": {
+            "AP25": 0.021300932121420754,
+            "AP50": 0.017470516790808598,
+            "AP50_95": 0.010514177383069468
+          }
+        },
+        "mAP25": 0.5454794257036069,
+        "mAP50": 0.5035659464548796,
+        "mAP50_95": 0.2809073144442961
+      },
+      "vehicle_view": {
+        "mAP50": 0.6680225204667205,
+        "per_class_AP50": {
+          "Person": 0.8160309877653643,
+          "Car": 0.8014786587079072,
+          "Bicycle": 0.3865579149268901
+        }
+      },
+      "threshold": 0.5263888835906982,
+      "at_threshold": {
+        "recall": {
+          "Bicycle": 0.2241,
+          "Bicycle_alt120-130": 0.0098,
+          "Bicycle_alt60-80": 0.2653,
+          "Bicycle_alt90-110": 0.3413,
+          "Bicycle_day": 0.0062,
+          "Bicycle_night": 0.4895,
+          "Car": 0.7255,
+          "Car_alt120-130": 0.6663,
+          "Car_alt60-80": 0.7838,
+          "Car_alt90-110": 0.7593,
+          "Car_day": 0.7262,
+          "Car_night": 0.7248,
+          "OtherVehicle": 0.0,
+          "OtherVehicle_alt120-130": 0.0,
+          "OtherVehicle_alt90-110": 0.0,
+          "OtherVehicle_day": 0.0,
+          "OtherVehicle_night": 0.0,
+          "Person": 0.6052,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.603,
+          "Person_16-24px": 0.7063,
+          "Person_24-32px": 0.718,
+          "Person_8-12px": 0.3299,
+          "Person_>32px": 0.1905,
+          "Person_alt120-130": 0.162,
+          "Person_alt60-80": 0.6246,
+          "Person_alt90-110": 0.0851,
+          "Person_day": 0.0872,
+          "Person_night": 0.6194,
+          "all": 0.5718
+        },
+        "support": {
+          "all": 9549,
+          "Person": 5583,
+          "Person_16-24px": 2247,
+          "Person_day": 149,
+          "Person_alt90-110": 47,
+          "Car": 2412,
+          "Car_day": 1293,
+          "Car_alt90-110": 1350,
+          "OtherVehicle": 77,
+          "OtherVehicle_day": 64,
+          "OtherVehicle_alt90-110": 36,
+          "Bicycle": 1477,
+          "Bicycle_day": 811,
+          "Bicycle_alt90-110": 917,
+          "Person_12-16px": 2033,
+          "Person_8-12px": 870,
+          "Car_alt120-130": 914,
+          "Person_alt120-130": 179,
+          "Bicycle_alt120-130": 511,
+          "OtherVehicle_alt120-130": 41,
+          "Person_0-8px": 29,
+          "Car_night": 1119,
+          "Bicycle_night": 666,
+          "Person_night": 5434,
+          "Person_alt60-80": 5357,
+          "Person_24-32px": 383,
+          "Bicycle_alt60-80": 49,
+          "Person_>32px": 21,
+          "Car_alt60-80": 148,
+          "OtherVehicle_night": 13
+        },
+        "false_alarms_per_100_frames": 40.82
+      },
+      "Person_recall_at_0.1_fppi": 0.5411,
+      "Person_recall_at_1.0_fppi": 0.77,
+      "bootstrap": {
+        "clusters": 3,
+        "Person_AP50_CI95": null,
+        "mAP50_CI95": null
+      }
+    },
+    "monet_test": {
+      "images": 724,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.4774792841712248,
+            "AP50": 0.42557929703706854,
+            "AP50_95": 0.1592162902084996
+          },
+          "Car": {
+            "AP25": 0.18678101275516765,
+            "AP50": 0.12983484979342397,
+            "AP50_95": 0.050428030574528805
+          }
+        },
+        "mAP25": 0.3321301484631962,
+        "mAP50": 0.27770707341524625,
+        "mAP50_95": 0.1048221603915142
+      },
+      "vehicle_view": {
+        "mAP50": 0.280464087235738,
+        "per_class_AP50": {
+          "Person": 0.42557929703706854,
+          "Car": 0.13534887743440743
+        }
+      },
+      "threshold": 0.5263888835906982,
+      "at_threshold": {
+        "recall": {
+          "Car": 0.1555,
+          "Person": 0.2288,
+          "Person_0-8px": 0.3699,
+          "Person_12-16px": 0.2438,
+          "Person_16-24px": 0.2292,
+          "Person_8-12px": 0.2159,
+          "all": 0.2068
+        },
+        "support": {
+          "all": 3196,
+          "Person": 2238,
+          "Person_8-12px": 1510,
+          "Person_12-16px": 607,
+          "Car": 958,
+          "Person_0-8px": 73,
+          "Person_16-24px": 48
+        },
+        "false_alarms_per_100_frames": 60.64
+      },
+      "Person_recall_at_0.1_fppi": 0.2131,
+      "Person_recall_at_1.0_fppi": 0.4464,
+      "bootstrap": {
+        "clusters": 2,
+        "Person_AP50_CI95": null,
+        "mAP50_CI95": null
+      }
+    }
+  },
+  "yolo26s_hitmonet2_date0_960_s0": {
+    "birdsai_dev": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.005684665412589479,
+            "AP50": 0.0009400635321499545,
+            "AP50_95": 0.0002046542970686925
+          }
+        },
+        "mAP25": 0.005684665412589479,
+        "mAP50": 0.0009400635321499545,
+        "mAP50_95": 0.0002046542970686925
+      },
+      "vehicle_view": {
+        "mAP50": 0.0009400635321499545,
+        "per_class_AP50": {
+          "Person": 0.0009400635321499545
+        }
+      },
+      "threshold": 0.5507144927978516,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0056,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0097,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0206,
+          "Person_8-12px": 0.0,
+          "Person_>32px": 0.0117,
+          "all": 0.0056
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 38.42,
+        "person_on_animal_per_100_animal_frames": 97.96,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0024,
+      "Person_recall_at_1.0_fppi": 0.019,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0001,
+          0.0129
+        ],
+        "mAP50_CI95": [
+          0.0001,
+          0.0129
+        ]
+      }
+    },
+    "birdsai_dev@clahe": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.020090101658936977,
+            "AP50": 0.002885473391421804,
+            "AP50_95": 0.0006195141171222537
+          }
+        },
+        "mAP25": 0.020090101658936977,
+        "mAP50": 0.002885473391421804,
+        "mAP50_95": 0.0006195141171222537
+      },
+      "vehicle_view": {
+        "mAP50": 0.002885473391421804,
+        "per_class_AP50": {
+          "Person": 0.002885473391421804
+        }
+      },
+      "threshold": 0.5507144927978516,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0103,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0388,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0206,
+          "Person_8-12px": 0.0045,
+          "Person_>32px": 0.0078,
+          "all": 0.0103
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 13.88,
+        "person_on_animal_per_100_animal_frames": 29.51,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0095,
+      "Person_recall_at_1.0_fppi": 0.0698,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0002,
+          0.0248
+        ],
+        "mAP50_CI95": [
+          0.0002,
+          0.0248
+        ]
+      }
+    },
+    "birdsai_dev@invert": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.0003240952974499308,
+            "AP50": 2.0491873264594484e-05,
+            "AP50_95": 1.0501435935317497e-05
+          }
+        },
+        "mAP25": 0.0003240952974499308,
+        "mAP50": 2.0491873264594484e-05,
+        "mAP50_95": 1.0501435935317497e-05
+      },
+      "vehicle_view": {
+        "mAP50": 2.0491873264594484e-05,
+        "per_class_AP50": {
+          "Person": 2.0491873264594484e-05
+        }
+      },
+      "threshold": 0.5507144927978516,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0,
+          "Person_8-12px": 0.0,
+          "Person_>32px": 0.0,
+          "all": 0.0
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 11.15,
+        "person_on_animal_per_100_animal_frames": 0.0,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0,
+      "Person_recall_at_1.0_fppi": 0.0048,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0,
+          0.0004
+        ],
+        "mAP50_CI95": [
+          0.0,
+          0.0004
+        ]
+      }
+    },
+    "birdsai_dev@stretch": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.02688399594977665,
+            "AP50": 0.0018594055568397227,
+            "AP50_95": 0.00034939715323154067
+          }
+        },
+        "mAP25": 0.02688399594977665,
+        "mAP50": 0.0018594055568397227,
+        "mAP50_95": 0.00034939715323154067
+      },
+      "vehicle_view": {
+        "mAP50": 0.0018594055568397227,
+        "per_class_AP50": {
+          "Person": 0.0018594055568397227
+        }
+      },
+      "threshold": 0.5507144927978516,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0428,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0825,
+          "Person_16-24px": 0.0154,
+          "Person_24-32px": 0.0722,
+          "Person_8-12px": 0.0727,
+          "Person_>32px": 0.0312,
+          "all": 0.0428
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 88.13,
+        "person_on_animal_per_100_animal_frames": 191.47,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.004,
+      "Person_recall_at_1.0_fppi": 0.0452,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0003,
+          0.0185
+        ],
+        "mAP50_CI95": [
+          0.0003,
+          0.0185
+        ]
+      }
+    },
+    "hit_test": {
+      "images": 1215,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.8685651778696217,
+            "AP50": 0.833074729295961,
+            "AP50_95": 0.4358782961938775
+          },
+          "Car": {
+            "AP25": 0.7877360958769553,
+            "AP50": 0.7595492427739021,
+            "AP50_95": 0.5024558163778622
+          },
+          "Bicycle": {
+            "AP25": 0.5416891835429033,
+            "AP50": 0.4039164122887773,
+            "AP50_95": 0.18828018674244568
+          },
+          "OtherVehicle": {
+            "AP25": 0.006972260033611211,
+            "AP50": 0.004210903585666151,
+            "AP50_95": 0.002509499167164643
+          }
+        },
+        "mAP25": 0.5512406793307729,
+        "mAP50": 0.5001878219860767,
+        "mAP50_95": 0.2822809496203375
+      },
+      "vehicle_view": {
+        "mAP50": 0.6701538777381923,
+        "per_class_AP50": {
+          "Person": 0.833074729295961,
+          "Car": 0.7734704916298386,
+          "Bicycle": 0.4039164122887773
+        }
+      },
+      "threshold": 0.5507144927978516,
+      "at_threshold": {
+        "recall": {
+          "Bicycle": 0.2525,
+          "Bicycle_alt120-130": 0.0176,
+          "Bicycle_alt60-80": 0.6122,
+          "Bicycle_alt90-110": 0.3642,
+          "Bicycle_day": 0.0284,
+          "Bicycle_night": 0.5255,
+          "Car": 0.7052,
+          "Car_alt120-130": 0.6597,
+          "Car_alt60-80": 0.8378,
+          "Car_alt90-110": 0.7215,
+          "Car_day": 0.7285,
+          "Car_night": 0.6783,
+          "OtherVehicle": 0.0,
+          "OtherVehicle_alt120-130": 0.0,
+          "OtherVehicle_alt90-110": 0.0,
+          "OtherVehicle_day": 0.0,
+          "OtherVehicle_night": 0.0,
+          "Person": 0.6169,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.6463,
+          "Person_16-24px": 0.6894,
+          "Person_24-32px": 0.7441,
+          "Person_8-12px": 0.331,
+          "Person_>32px": 0.381,
+          "Person_alt120-130": 0.2402,
+          "Person_alt60-80": 0.6336,
+          "Person_alt90-110": 0.1489,
+          "Person_day": 0.1275,
+          "Person_night": 0.6303,
+          "all": 0.5779
+        },
+        "support": {
+          "all": 9549,
+          "Person": 5583,
+          "Person_16-24px": 2247,
+          "Person_day": 149,
+          "Person_alt90-110": 47,
+          "Car": 2412,
+          "Car_day": 1293,
+          "Car_alt90-110": 1350,
+          "OtherVehicle": 77,
+          "OtherVehicle_day": 64,
+          "OtherVehicle_alt90-110": 36,
+          "Bicycle": 1477,
+          "Bicycle_day": 811,
+          "Bicycle_alt90-110": 917,
+          "Person_12-16px": 2033,
+          "Person_8-12px": 870,
+          "Car_alt120-130": 914,
+          "Person_alt120-130": 179,
+          "Bicycle_alt120-130": 511,
+          "OtherVehicle_alt120-130": 41,
+          "Person_0-8px": 29,
+          "Car_night": 1119,
+          "Bicycle_night": 666,
+          "Person_night": 5434,
+          "Person_alt60-80": 5357,
+          "Person_24-32px": 383,
+          "Bicycle_alt60-80": 49,
+          "Person_>32px": 21,
+          "Car_alt60-80": 148,
+          "OtherVehicle_night": 13
+        },
+        "false_alarms_per_100_frames": 62.96
+      },
+      "Person_recall_at_0.1_fppi": 0.5284,
+      "Person_recall_at_1.0_fppi": 0.7854,
+      "bootstrap": {
+        "clusters": 3,
+        "Person_AP50_CI95": null,
+        "mAP50_CI95": null
+      }
+    },
+    "monet_test": {
+      "images": 724,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.8909718163304411,
+            "AP50": 0.8552849643493794,
+            "AP50_95": 0.43874018011673765
+          },
+          "Car": {
+            "AP25": 0.9822868080300979,
+            "AP50": 0.9442267606377907,
+            "AP50_95": 0.45492368358247487
+          }
+        },
+        "mAP25": 0.9366293121802696,
+        "mAP50": 0.8997558624935851,
+        "mAP50_95": 0.44683193184960623
+      },
+      "vehicle_view": {
+        "mAP50": 0.8996877701014556,
+        "per_class_AP50": {
+          "Person": 0.8552849643493794,
+          "Car": 0.9440905758535318
+        }
+      },
+      "threshold": 0.5507144927978516,
+      "at_threshold": {
+        "recall": {
+          "Car": 0.8507,
+          "Person": 0.7534,
+          "Person_0-8px": 0.863,
+          "Person_12-16px": 0.7364,
+          "Person_16-24px": 0.6875,
+          "Person_8-12px": 0.757,
+          "all": 0.7825
+        },
+        "support": {
+          "all": 3196,
+          "Person": 2238,
+          "Person_8-12px": 1510,
+          "Person_12-16px": 607,
+          "Car": 958,
+          "Person_0-8px": 73,
+          "Person_16-24px": 48
+        },
+        "false_alarms_per_100_frames": 11.05
+      },
+      "Person_recall_at_0.1_fppi": 0.7735,
+      "Person_recall_at_1.0_fppi": 0.8525,
+      "bootstrap": {
+        "clusters": 2,
+        "Person_AP50_CI95": null,
+        "mAP50_CI95": null
+      }
+    }
+  },
+  "yolo26s_hitmonet20_date0_960_s0": {
+    "birdsai_dev": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.020704657512920648,
+            "AP50": 0.008440796204070821,
+            "AP50_95": 0.003232037665004487
+          }
+        },
+        "mAP25": 0.020704657512920648,
+        "mAP50": 0.008440796204070821,
+        "mAP50_95": 0.003232037665004487
+      },
+      "vehicle_view": {
+        "mAP50": 0.008440796204070821,
+        "per_class_AP50": {
+          "Person": 0.008440796204070821
+        }
+      },
+      "threshold": 0.43670788407325745,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0182,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0437,
+          "Person_16-24px": 0.018,
+          "Person_24-32px": 0.0309,
+          "Person_8-12px": 0.0045,
+          "Person_>32px": 0.0117,
+          "all": 0.0182
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 32.56,
+        "person_on_animal_per_100_animal_frames": 62.04,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0071,
+      "Person_recall_at_1.0_fppi": 0.0753,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0008,
+          0.029
+        ],
+        "mAP50_CI95": [
+          0.0008,
+          0.029
+        ]
+      }
+    },
+    "birdsai_dev@clahe": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.032994377245528526,
+            "AP50": 0.0174735992940678,
+            "AP50_95": 0.005783086544409536
+          }
+        },
+        "mAP25": 0.032994377245528526,
+        "mAP50": 0.0174735992940678,
+        "mAP50_95": 0.005783086544409536
+      },
+      "vehicle_view": {
+        "mAP50": 0.0174735992940678,
+        "per_class_AP50": {
+          "Person": 0.0174735992940678
+        }
+      },
+      "threshold": 0.43670788407325745,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0174,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0583,
+          "Person_16-24px": 0.0154,
+          "Person_24-32px": 0.0103,
+          "Person_8-12px": 0.0045,
+          "Person_>32px": 0.0078,
+          "all": 0.0174
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 12.06,
+        "person_on_animal_per_100_animal_frames": 20.23,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.019,
+      "Person_recall_at_1.0_fppi": 0.1261,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0009,
+          0.047
+        ],
+        "mAP50_CI95": [
+          0.0009,
+          0.047
+        ]
+      }
+    },
+    "birdsai_dev@invert": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.0008905446628257312,
+            "AP50": 0.00017975624277229165,
+            "AP50_95": 6.959425200100463e-05
+          }
+        },
+        "mAP25": 0.0008905446628257312,
+        "mAP50": 0.00017975624277229165,
+        "mAP50_95": 6.959425200100463e-05
+      },
+      "vehicle_view": {
+        "mAP50": 0.00017975624277229165,
+        "per_class_AP50": {
+          "Person": 0.00017975624277229165
+        }
+      },
+      "threshold": 0.43670788407325745,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.0,
+          "Person_16-24px": 0.0,
+          "Person_24-32px": 0.0,
+          "Person_8-12px": 0.0,
+          "Person_>32px": 0.0,
+          "all": 0.0
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 5.1,
+        "person_on_animal_per_100_animal_frames": 0.08,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0008,
+      "Person_recall_at_1.0_fppi": 0.0111,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0,
+          0.004
+        ],
+        "mAP50_CI95": [
+          0.0,
+          0.004
+        ]
+      }
+    },
+    "birdsai_dev@stretch": {
+      "images": 4079,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.04304246217884715,
+            "AP50": 0.0076279232458897304,
+            "AP50_95": 0.0016434034000642691
+          }
+        },
+        "mAP25": 0.04304246217884715,
+        "mAP50": 0.0076279232458897304,
+        "mAP50_95": 0.0016434034000642691
+      },
+      "vehicle_view": {
+        "mAP50": 0.0076279232458897304,
+        "per_class_AP50": {
+          "Person": 0.0076279232458897304
+        }
+      },
+      "threshold": 0.43670788407325745,
+      "at_threshold": {
+        "recall": {
+          "Person": 0.0515,
+          "Person_0-8px": 0.0,
+          "Person_12-16px": 0.1505,
+          "Person_16-24px": 0.0411,
+          "Person_24-32px": 0.0206,
+          "Person_8-12px": 0.0545,
+          "Person_>32px": 0.0156,
+          "all": 0.0515
+        },
+        "support": {
+          "all": 1261,
+          "Person": 1261,
+          "Person_8-12px": 220,
+          "Person_12-16px": 206,
+          "Person_16-24px": 389,
+          "Person_24-32px": 97,
+          "Person_>32px": 256,
+          "Person_0-8px": 93
+        },
+        "false_alarms_per_100_frames": 36.85,
+        "person_on_animal_per_100_animal_frames": 69.96,
+        "frames_with_animals": 1325
+      },
+      "Person_recall_at_0.1_fppi": 0.0127,
+      "Person_recall_at_1.0_fppi": 0.111,
+      "bootstrap": {
+        "clusters": 32,
+        "Person_AP50_CI95": [
+          0.0003,
+          0.0485
+        ],
+        "mAP50_CI95": [
+          0.0003,
+          0.0485
+        ]
+      }
+    },
+    "hit_test": {
+      "images": 1215,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.9050281769378608,
+            "AP50": 0.8650903952705213,
+            "AP50_95": 0.4375032888950673
+          },
+          "Car": {
+            "AP25": 0.8516207124992,
+            "AP50": 0.81036972618182,
+            "AP50_95": 0.5189906833819349
+          },
+          "Bicycle": {
+            "AP25": 0.5521831701883362,
+            "AP50": 0.4345655805278498,
+            "AP50_95": 0.2101052550640818
+          },
+          "OtherVehicle": {
+            "AP25": 0.00038464234533918816,
+            "AP50": 0.00019560439545548194,
+            "AP50_95": 0.00011622779963548892
+          }
+        },
+        "mAP25": 0.577304175492684,
+        "mAP50": 0.5275553265939117,
+        "mAP50_95": 0.2916788637851798
+      },
+      "vehicle_view": {
+        "mAP50": 0.7053664754581795,
+        "per_class_AP50": {
+          "Person": 0.8650903952705213,
+          "Car": 0.8164434505761673,
+          "Bicycle": 0.4345655805278498
+        }
+      },
+      "threshold": 0.43670788407325745,
+      "at_threshold": {
+        "recall": {
+          "Bicycle": 0.3412,
+          "Bicycle_alt120-130": 0.045,
+          "Bicycle_alt60-80": 0.7143,
+          "Bicycle_alt90-110": 0.4864,
+          "Bicycle_day": 0.0469,
+          "Bicycle_night": 0.6997,
+          "Car": 0.7239,
+          "Car_alt120-130": 0.6937,
+          "Car_alt60-80": 0.7973,
+          "Car_alt90-110": 0.7363,
+          "Car_day": 0.7309,
+          "Car_night": 0.7158,
+          "OtherVehicle": 0.0,
+          "OtherVehicle_alt120-130": 0.0,
+          "OtherVehicle_alt90-110": 0.0,
+          "OtherVehicle_day": 0.0,
+          "OtherVehicle_night": 0.0,
+          "Person": 0.7682,
+          "Person_0-8px": 0.3448,
+          "Person_12-16px": 0.7905,
+          "Person_16-24px": 0.8077,
+          "Person_24-32px": 0.8329,
+          "Person_8-12px": 0.6023,
+          "Person_>32px": 0.6667,
+          "Person_alt120-130": 0.3911,
+          "Person_alt60-80": 0.7859,
+          "Person_alt90-110": 0.1915,
+          "Person_day": 0.2148,
+          "Person_night": 0.7834,
+          "all": 0.6848
+        },
+        "support": {
+          "all": 9549,
+          "Person": 5583,
+          "Person_16-24px": 2247,
+          "Person_day": 149,
+          "Person_alt90-110": 47,
+          "Car": 2412,
+          "Car_day": 1293,
+          "Car_alt90-110": 1350,
+          "OtherVehicle": 77,
+          "OtherVehicle_day": 64,
+          "OtherVehicle_alt90-110": 36,
+          "Bicycle": 1477,
+          "Bicycle_day": 811,
+          "Bicycle_alt90-110": 917,
+          "Person_12-16px": 2033,
+          "Person_8-12px": 870,
+          "Car_alt120-130": 914,
+          "Person_alt120-130": 179,
+          "Bicycle_alt120-130": 511,
+          "OtherVehicle_alt120-130": 41,
+          "Person_0-8px": 29,
+          "Car_night": 1119,
+          "Bicycle_night": 666,
+          "Person_night": 5434,
+          "Person_alt60-80": 5357,
+          "Person_24-32px": 383,
+          "Bicycle_alt60-80": 49,
+          "Person_>32px": 21,
+          "Car_alt60-80": 148,
+          "OtherVehicle_night": 13
+        },
+        "false_alarms_per_100_frames": 87.0
+      },
+      "Person_recall_at_0.1_fppi": 0.5424,
+      "Person_recall_at_1.0_fppi": 0.8392,
+      "bootstrap": {
+        "clusters": 3,
+        "Person_AP50_CI95": null,
+        "mAP50_CI95": null
+      }
+    },
+    "monet_test": {
+      "images": 724,
+      "aps": {
+        "per_class": {
+          "Person": {
+            "AP25": 0.785027338322478,
+            "AP50": 0.7295167146722936,
+            "AP50_95": 0.35624527948245566
+          },
+          "Car": {
+            "AP25": 0.9713100900768942,
+            "AP50": 0.899457000887554,
+            "AP50_95": 0.43727509704544876
+          }
+        },
+        "mAP25": 0.8781687141996861,
+        "mAP50": 0.8144868577799238,
+        "mAP50_95": 0.3967601882639522
+      },
+      "vehicle_view": {
+        "mAP50": 0.8149726142950997,
+        "per_class_AP50": {
+          "Person": 0.7295167146722936,
+          "Car": 0.9004285139179059
+        }
+      },
+      "threshold": 0.43670788407325745,
+      "at_threshold": {
+        "recall": {
+          "Car": 0.8528,
+          "Person": 0.5996,
+          "Person_0-8px": 0.7945,
+          "Person_12-16px": 0.5848,
+          "Person_16-24px": 0.6042,
+          "Person_8-12px": 0.596,
+          "all": 0.6755
+        },
+        "support": {
+          "all": 3196,
+          "Person": 2238,
+          "Person_8-12px": 1510,
+          "Person_12-16px": 607,
+          "Car": 958,
+          "Person_0-8px": 73,
+          "Person_16-24px": 48
+        },
+        "false_alarms_per_100_frames": 21.82
+      },
+      "Person_recall_at_0.1_fppi": 0.5751,
+      "Person_recall_at_1.0_fppi": 0.7225,
+      "bootstrap": {
+        "clusters": 2,
+        "Person_AP50_CI95": null,
+        "mAP50_CI95": null
+      }
+    }
+  }
+}

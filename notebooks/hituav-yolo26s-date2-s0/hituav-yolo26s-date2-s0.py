@@ -1,0 +1,363 @@
+"""HIT-UAV training run: fetch the official data, train one model, evaluate on the official test split.
+
+One file for both families (Ultralytics YOLO and RF-DETR) so every run shares the same data prep.
+Runs as a Kaggle script kernel (GPU + internet on); results land in /kaggle/working/runs.
+kaggle/make_kernels.py copies this file into one kernel folder per run and rewrites the RUN line.
+Local check of the data-prep logic, no GPU needed:  python hituav_train.py --selfcheck
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+RUN = {"model": "yolo26s", "seed": 0, "epochs": 150, "data": "hit", "split": "date2"}
+
+REPO = "https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset.git"
+COMMIT = "c5ce70a049d38036fe767b68692c3411ef04e900"  # pinned so reruns see the same labels
+CLASSES = ["Person", "Car", "Bicycle", "OtherVehicle"]  # source class 4 (DontCare) is dropped
+EXPECTED = {"train": 2029, "val": 290, "test": 579}  # official split
+# Date-disjoint folds from eval/analyze_hituav.py date_folds() (Kaggle run 30 Nov 2026, reports/data_analysis.md).
+# Fold k: its 3 capture dates are the test set, VAL_DATE[k] is the validation set, all other dates train.
+DATE_FOLDS = [["20201217", "20210121", "20210123"], ["20210114", "20210116", "20210119"], ["20210115", "20210118", "20210120"]]
+VAL_DATE = ["20210116", "20210123", "20210123"]
+IMGSZ = 640  # native width; RF-DETR needs a multiple of 32, which 640 is
+DATA = Path("/tmp/hituav")  # /tmp keeps the data out of saved outputs
+OUT = Path("/kaggle/working/runs")
+PINS = {"yolo": "ultralytics==8.4.221", "rfdetr": "rfdetr[train]==1.12.1"}  # 8.4.221 = what the YOLO26s baseline ran
+EXTRA = {}  # facts about this run's inputs, saved with the metrics (e.g. which MONET build was used)
+DATES = {}  # HIT image file name -> capture date, filled in main(); clusters for the scorer's bootstrap
+
+
+def git(*args):
+    subprocess.run(["git", *args], check=True)
+
+
+def fetch(dst, paths):
+    """Sparse, shallow fetch of the pinned commit: only the folders we use, not the XML/rotated duplicates."""
+    git("init", "-q", str(dst))
+    git("-C", str(dst), "remote", "add", "origin", REPO)
+    git("-C", str(dst), "sparse-checkout", "set", *paths)
+    git("-C", str(dst), "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", COMMIT)
+    git("-C", str(dst), "checkout", "-q", "FETCH_HEAD")
+
+
+def image_dates(src):
+    """Image file name -> capture date, from the COCO annotation files."""
+    return {i["filename"]: i["date_captured"]
+            for s in EXPECTED for i in json.load(open(src / "normal_json/annotations" / f"{s}.json"))["images"]}
+
+
+def assign(src, split):
+    """Map each source image (and its official split) to the split it lands in for this run."""
+    imgs = [(img, s) for s in EXPECTED for img in sorted((src / "normal_json" / s).glob("*.jpg"))]
+    if split == "official":
+        return [(img, s, s) for img, s in imgs]
+    k = int(split.removeprefix("date"))
+    dates = image_dates(src)
+    where = lambda d: "test" if d in DATE_FOLDS[k] else "val" if d == VAL_DATE[k] else "train"
+    return [(img, s, where(dates[img.name])) for img, s in imgs]
+
+
+def build_layout(src, out, split="official"):
+    """Copy images to out/images/<split> and labels, minus DontCare boxes, to out/labels/<split>.
+
+    Images with no boxes keep an empty label file, so they stay in the split as background.
+    Writes out/data.yaml, readable by both Ultralytics and RF-DETR. Returns the image count per split.
+    """
+    counts = Counter()
+    for name in EXPECTED:
+        (out / "images" / name).mkdir(parents=True, exist_ok=True)
+        (out / "labels" / name).mkdir(parents=True, exist_ok=True)
+    for img, source_split, dest in assign(src, split):
+        shutil.copy2(img, out / "images" / dest / img.name)
+        lab = src / "yolo_labels" / source_split / f"{img.stem}.txt"
+        lines = lab.read_text().splitlines() if lab.exists() else []
+        kept = [ln for ln in lines if ln.strip() and int(ln.split()[0]) < len(CLASSES)]
+        (out / "labels" / dest / lab.name).write_text("".join(f"{ln}\n" for ln in kept))
+        counts[dest] += 1
+    # no `path:` key: both libraries then resolve splits relative to this file's folder
+    names = "".join(f"  {i}: {n}\n" for i, n in enumerate(CLASSES))
+    (out / "data.yaml").write_text(
+        f"train: images/train\nval: images/val\ntest: images/test\nnc: {len(CLASSES)}\nnames:\n{names}"
+    )
+    return dict(counts)
+
+
+def add_monet(data_dir, input_root=Path("/kaggle/input")):
+    """Merge MONET train/val (from the thermal-extra-data notebook output) into the HIT-UAV layout.
+
+    The HIT-UAV test split stays untouched, so official-split scores remain comparable.
+    Returns counts added plus the prep notebook's stats.json, so each run records which MONET build it trained on.
+    """
+    found = sorted(input_root.rglob("monet/data.yaml"))
+    assert found, f"MONET not found under {input_root}: attach the thermal-extra-data notebook output"
+    monet = found[0].parent
+    stats = monet / "stats.json"
+    added = {"prep_stats": json.loads(stats.read_text()) if stats.exists() else None}
+    for split in ("train", "val"):
+        imgs = sorted((monet / "images" / split).glob("*.jpg"))
+        for img in imgs:
+            shutil.copy2(img, data_dir / "images" / split / img.name)
+            shutil.copy2(monet / "labels" / split / f"{img.stem}.txt", data_dir / "labels" / split / f"{img.stem}.txt")
+        added[split] = len(imgs)
+    return added
+
+
+def run_name():
+    tag = "" if RUN.get("data", "hit") == "hit" else f"_{RUN['data']}"
+    split = "" if RUN.get("split", "official") == "official" else f"_{RUN['split']}"
+    return f"{RUN['model']}{tag}{split}_s{RUN['seed']}"
+
+
+def save(result):
+    result.update(RUN, imgsz=IMGSZ, data_commit=COMMIT, **EXTRA)
+    (OUT / f"{run_name()}_test_metrics.json").write_text(json.dumps(result, indent=2, default=float))
+    print(json.dumps(result, indent=2, default=float))
+
+
+def read_boxes(path):
+    """YOLO label file -> [[cls, x0, y0, x1, y1]] in 0-1 coordinates ([] if missing)."""
+    out = []
+    if path is not None and path.exists():
+        for ln in path.read_text().splitlines():
+            if ln.strip():
+                c, xc, yc, w, h = map(float, ln.split()[:5])
+                out.append([int(c), xc - w / 2, yc - h / 2, xc + w / 2, yc + h / 2])
+    return out
+
+
+def dump_set(model, family, img_dir, lab_dir, cluster, flags_dir=None, animals_dir=None, conf=0.001):
+    """Predictions at a low threshold plus ground truth for one image set, self-contained for eval/score.py.
+
+    Boxes are [class, x0, y0, x1, y1] in 0-1 coordinates. Predictions add a score; ground truth adds an ignore
+    flag (BIRDSAI "noisy" = interpolated box). Kept identical in train/hituav_train.py and eval/thermal_eval.py.
+    """
+    import torch
+    from PIL import Image
+
+    paths = sorted(Path(img_dir).glob("*.jpg"))
+    preds = {}
+    if family == "yolo":
+        # a folder source streams 16 images per batch; a Python list would be loaded as ONE batch (out of memory)
+        for r in model.predict(str(img_dir), imgsz=IMGSZ, conf=conf, max_det=300, batch=16, stream=True,
+                               verbose=False, device=0 if torch.cuda.is_available() else "cpu"):
+            preds[Path(r.path).stem] = [[int(c), *b, float(s)] for b, c, s in
+                                        zip(r.boxes.xyxyn.tolist(), r.boxes.cls.tolist(), r.boxes.conf.tolist())]
+    images = {}
+    for p in paths:
+        w, h = Image.open(p).size
+        if family != "yolo":
+            d = model.predict(str(p), threshold=conf)
+            preds[p.stem] = [[int(c), x0 / w, y0 / h, x1 / w, y1 / h, float(s)] for (x0, y0, x1, y1), c, s in
+                             zip(d.xyxy.tolist(), d.class_id.tolist(), d.confidence.tolist())]
+        gt = read_boxes(Path(lab_dir) / f"{p.stem}.txt")
+        flags = (Path(flags_dir) / f"{p.stem}.txt").read_text().split() if flags_dir else []
+        noisy = [int(f) for f in flags[1::2]] if flags else [0] * len(gt)
+        assert len(noisy) == len(gt), f"{p.stem}: {len(gt)} boxes but {len(noisy)} flag lines"
+        images[p.stem] = {"w": w, "h": h, "cluster": cluster(p.stem), "pred": preds.get(p.stem, []),
+                          "gt": [b + [n] for b, n in zip(gt, noisy)],
+                          "animals": read_boxes(Path(animals_dir) / f"{p.stem}.txt") if animals_dir else []}
+    return {"images": images, "conf": conf, "imgsz": IMGSZ}
+
+
+def dump_hit(model, family):
+    """HIT val and test predictions of this run, for the shared scorer (eval/score.py). Cluster = capture date."""
+    for split in ("val", "test"):
+        d = dump_set(model, family, DATA / "images" / split, DATA / "labels" / split,
+                     cluster=lambda stem: DATES.get(f"{stem}.jpg", "unknown"))
+        d["run"], d["set"] = run_name(), f"hit_{split}"
+        (OUT / f"{run_name()}_preds_hit_{split}.json").write_text(json.dumps(d))
+
+
+def train_yolo(n_gpu):
+    import ultralytics
+    from ultralytics import YOLO
+
+    YOLO(f"{RUN['model']}.pt").train(
+        data=str(DATA / "data.yaml"), imgsz=IMGSZ, epochs=RUN["epochs"], patience=50, batch=32,
+        seed=RUN["seed"], deterministic=True, cache="ram", device=list(range(n_gpu)) if n_gpu > 1 else 0,
+        project=str(OUT), name=run_name(), exist_ok=True,
+    )
+    # DDP trains in a subprocess, so reload the best weights here rather than reuse the model object
+    m = YOLO(OUT / run_name() / "weights" / "best.pt").val(
+        data=str(DATA / "data.yaml"), split="test", imgsz=IMGSZ, batch=32, device=0,
+        project=str(OUT), name=f"{run_name()}_test", exist_ok=True,
+    )
+    save({
+        "library": f"ultralytics {ultralytics.__version__}", "gpus": n_gpu,
+        "test_mAP50": m.box.map50, "test_mAP50_95": m.box.map,
+        "test_AP50_per_class": {CLASSES[i]: float(a) for i, a in zip(m.box.ap_class_index, m.box.ap50)},
+        "speed_ms_per_image": m.speed,
+    })
+    dump_hit(YOLO(OUT / run_name() / "weights" / "best.pt"), "yolo")
+
+
+def rfdetr_class():
+    import rfdetr
+
+    return {"rfdetr-n": rfdetr.RFDETRNano, "rfdetr-s": rfdetr.RFDETRSmall, "rfdetr-m": rfdetr.RFDETRMedium}[RUN["model"]]
+
+
+def train_rfdetr(n_gpu):
+    """Training step only. Under torchrun every rank runs this; otherwise it runs in-process on one GPU."""
+    rfdetr_class()().train(
+        dataset_dir=str(DATA), output_dir=str(OUT / run_name()), resolution=IMGSZ, epochs=RUN["epochs"],
+        batch_size=4, grad_accum_steps=max(1, 4 // n_gpu), lr=1e-4,  # effective batch 16, as RF-DETR advises for T4
+        early_stopping=True, early_stopping_patience=15, seed=RUN["seed"], devices=n_gpu, run_test=False,
+    )
+
+
+def test_rfdetr(n_gpu):
+    from importlib.metadata import version
+
+    # trusted: this run wrote the file minutes ago; avoids failing after hours of training on a safe-load quirk
+    model = rfdetr_class().from_checkpoint(str(OUT / run_name() / "checkpoint_best_total.pth"), trust_checkpoint=True)
+    metrics = model.evaluate(split="test", dataset_dir=str(DATA), resolution=IMGSZ, batch_size=4,
+                             devices=1, log_per_class_metrics=True)
+    assert metrics, "RF-DETR returned no test metrics"
+    save({"library": f"rfdetr {version('rfdetr')}", "gpus": n_gpu, "test_metrics": metrics})
+    dump_hit(model, "rfdetr")
+
+
+def selfcheck():
+    with tempfile.TemporaryDirectory() as t:
+        src, out = Path(t) / "src", Path(t) / "out"
+        for split in EXPECTED:
+            (src / "normal_json" / split).mkdir(parents=True)
+            (src / "yolo_labels" / split).mkdir(parents=True)
+            (src / "normal_json" / split / "a.jpg").write_bytes(b"x")
+            (src / "normal_json" / split / "b.jpg").write_bytes(b"x")  # no label file: background image
+            (src / "yolo_labels" / split / "a.txt").write_text("0 0.5 0.5 0.1 0.1\n4 0.2 0.2 0.1 0.1\n3 0.7 0.7 0.1 0.1\n\n")
+        counts = build_layout(src, out)
+        assert counts == {s: 2 for s in EXPECTED}, counts
+        # date split: a.jpg of every official split is dated in fold 0 (test), b.jpg on fold 0's val date
+        (src / "normal_json/annotations").mkdir()
+        for s in EXPECTED:
+            (src / "normal_json/annotations" / f"{s}.json").write_text(json.dumps({"images": [
+                {"filename": "a.jpg", "date_captured": DATE_FOLDS[0][0]},
+                {"filename": "b.jpg", "date_captured": VAL_DATE[0]}]}))
+        dated = assign(src, "date0")
+        assert {(img.name, dest) for img, _, dest in dated} == {("a.jpg", "test"), ("b.jpg", "val")}, dated
+        assert all(VAL_DATE[k] not in DATE_FOLDS[k] for k in range(3))
+        # dump_set with a stand-in RF-DETR model: one prediction per image, flags and animals read alongside
+        from PIL import Image
+
+        class _Arr(list):
+            def tolist(self):
+                return list(self)
+
+        class _Det:
+            xyxy, class_id, confidence = _Arr([[10.0, 5.0, 30.0, 25.0]]), _Arr([0]), _Arr([0.9])
+
+        class _Model:
+            def predict(self, path, threshold):
+                return _Det()
+
+        d = Path(t) / "dump"
+        for sub in ("img", "lab", "flags", "animals"):
+            (d / sub).mkdir(parents=True)
+        Image.new("L", (100, 50)).save(d / "img/f1.jpg")
+        (d / "lab/f1.txt").write_text("0 0.5 0.5 0.2 0.2\n")
+        (d / "flags/f1.txt").write_text("0 1\n")
+        (d / "animals/f1.txt").write_text("0 0.1 0.1 0.2 0.2\n")
+        dumped = dump_set(_Model(), "rfdetr", d / "img", d / "lab", lambda s: "c1", d / "flags", d / "animals")
+        im = dumped["images"]["f1"]
+        assert im["w"] == 100 and im["h"] == 50 and im["cluster"] == "c1", im
+        assert im["pred"] == [[0, 0.1, 0.1, 0.3, 0.5, 0.9]], im["pred"]
+        assert [round(v, 6) for v in im["gt"][0]] == [0, 0.4, 0.4, 0.6, 0.6, 1], im["gt"]  # noisy -> ignore flag 1
+        assert len(im["animals"]) == 1
+        assert sorted(d for f in DATE_FOLDS for d in f) == sorted(set(d for f in DATE_FOLDS for d in f))  # no date twice
+        assert (out / "labels/train/a.txt").read_text() == "0 0.5 0.5 0.1 0.1\n3 0.7 0.7 0.1 0.1\n"
+        assert (out / "labels/test/b.txt").read_text() == ""
+        yaml = (out / "data.yaml").read_text()
+        assert "  3: OtherVehicle\n" in yaml and "DontCare" not in yaml and "test: images/test" in yaml
+        assert "path:" not in yaml
+        inp = Path(t) / "input" / "notebooks" / "u" / "thermal-extra-data" / "monet"
+        for split in ("train", "val"):
+            (inp / "images" / split).mkdir(parents=True)
+            (inp / "labels" / split).mkdir(parents=True)
+            (inp / "images" / split / "monet_x.jpg").write_bytes(b"x")
+            (inp / "labels" / split / "monet_x.txt").write_text("1 0.5 0.5 0.1 0.1\n")
+        (inp / "data.yaml").write_text("")
+        assert add_monet(out, Path(t) / "input") == {"prep_stats": None, "train": 1, "val": 1}
+        (inp / "stats.json").write_text('{"train_images": 1}')
+        assert add_monet(out, Path(t) / "input")["prep_stats"] == {"train_images": 1}
+        assert (out / "labels/train/monet_x.txt").read_text() == "1 0.5 0.5 0.1 0.1\n"
+        assert not (out / "images/test/monet_x.jpg").exists()
+    print("selfcheck ok")
+
+
+def check_copies():
+    """Kaggle uploads one file per notebook, so a few constants are copied. Fail if any copy drifts (local only)."""
+    here = Path(__file__).resolve().parents[1]
+    analysis = (here / "eval/analyze_hituav.py").read_text()
+    prep = (here / "kaggle/thermal-extra-data/prep_extra_data.py").read_text()
+    evals = (here / "eval/thermal_eval.py").read_text()
+    score = (here / "eval/score.py").read_text()
+    this = (here / "train/hituav_train.py").read_text()
+    classes = f"CLASSES = {CLASSES!r}".replace("'", '"')
+    assert f'COMMIT = "{COMMIT}"' in analysis and f'REPO = "{REPO}"' in analysis, "analysis data pin differs"
+    assert classes in analysis, "analysis class list differs"
+    assert classes in score, "scorer class list differs"
+    assert "".join(f"  {i}: {n}\\n" for i, n in enumerate(CLASSES)) in prep, "prep class list differs"
+    assert all(pin in evals for pin in PINS.values()), "eval library pins differ"
+    for fn in ("read_boxes", "dump_set"):  # the prediction dump must be byte-identical in training and eval
+        src = lambda text: re.search(rf"^def {fn}\(.*?(?=^def |\Z)", text, re.S | re.M).group(0)
+        assert src(this) == src(evals), f"{fn} differs between hituav_train.py and thermal_eval.py"
+    print("copies ok")
+
+
+def main():
+    selfcheck()  # cheap, temp files only: stops a broken data layout before it costs a GPU slot
+    if os.environ.get("LOCAL_RANK") is not None:  # we are a torchrun worker: data is ready, just train
+        import torch
+
+        train_rfdetr(torch.cuda.device_count())
+        return
+
+    family = "rfdetr" if RUN["model"].startswith("rfdetr") else "yolo"
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", PINS[family]], check=True)
+    fetch(Path("/tmp/hituav_src"), ["normal_json/train", "normal_json/val", "normal_json/test",
+                                    "normal_json/annotations", "yolo_labels"])
+    split = RUN.get("split", "official")
+    counts = build_layout(Path("/tmp/hituav_src"), DATA, split)
+    if split == "official":
+        assert counts == EXPECTED, f"split sizes {counts} != official {EXPECTED}"
+    else:
+        assert sum(counts.values()) == sum(EXPECTED.values()) and min(counts.values()) > 0, counts
+    EXTRA["split_counts"] = counts
+    DATES.update(image_dates(Path("/tmp/hituav_src")))
+    if "monet" in RUN.get("data", "hit"):
+        EXTRA["monet"] = add_monet(DATA)
+        print("MONET added:", EXTRA["monet"])
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    import torch
+
+    n_gpu = torch.cuda.device_count()
+    print(f"run {run_name()}: {n_gpu} GPU(s), argv0={sys.argv[0] if sys.argv else None}")
+    if family == "yolo":
+        train_yolo(n_gpu)
+        return
+    script = Path(sys.argv[0]) if sys.argv and sys.argv[0].endswith(".py") else None
+    if n_gpu > 1 and script and script.exists():
+        # RF-DETR multi-GPU needs torchrun; workers re-enter this file and take the LOCAL_RANK branch
+        subprocess.run([sys.executable, "-m", "torch.distributed.run", f"--nproc_per_node={n_gpu}", str(script)],
+                       check=True)
+    else:
+        n_gpu = 1  # shortcut: no script path to relaunch (e.g. notebook executor), so train on one GPU
+        train_rfdetr(1)
+    test_rfdetr(n_gpu)
+
+
+if __name__ == "__main__":
+    if "--selfcheck" in sys.argv:
+        selfcheck()
+        check_copies()
+    else:
+        main()

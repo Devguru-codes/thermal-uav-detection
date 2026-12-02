@@ -146,6 +146,8 @@ kaggle/queue_runner.py       keeps both GPUs busy from kaggle/queue.txt
 kaggle/queue.txt             the run queue, with a note on why each batch was queued
 kaggle/thermal-extra-data/   Kaggle CPU notebook that builds MONET and BIRDSAI
 reports/                     data analysis, reviews, scorer outputs (scores_*.json)
+notebooks/                   every finished Kaggle notebook: the code that ran, metadata, log, result files
+models/                      weights manifest (SHA-256, metrics); the weights are on the GitHub release
 docs/                        PRD, roadmap, experiment log, original project plan
 DATA.md                      dataset sources, pinned versions, counts, licences
 ```
@@ -229,6 +231,8 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, running and next |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Run-by-run log with every number |
 | [docs/project_plan.md](docs/project_plan.md) | The original two-project plan (thermal detection and counter-drone) with sources |
+| [models/README.md](models/README.md) | Trained weights (25 checkpoints, named by notebook id) and how to load them |
+| [notebooks/README.md](notebooks/README.md) | Index of the 60 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [reports/data_analysis.md](reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
 | [reports/next_steps_review.md](reports/next_steps_review.md) | Review of the experiment plan |
@@ -240,4 +244,4 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 
 - **Datasets:** HIT-UAV (CC BY 4.0, Suo et al. 2023), MONET (CC BY 4.0, Riz et al. 2023), BIRDSAI (CDLA-Permissive-1.0, Bondi et al. 2020). Please cite the original papers if you use them.
 - **Models:** [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/) is AGPL-3.0 (or a commercial licence). [RF-DETR](https://github.com/roboflow/rf-detr) is Apache-2.0.
-- **This repository:** code and documents are released under [AGPL-3.0](LICENSE), matching Ultralytics. The datasets keep their own licences above. Trained weights are not included.
+- **This repository:** code and documents are released under [AGPL-3.0](LICENSE), matching Ultralytics. The datasets keep their own licences above. Trained weights are on the [`weights-2026-12-02` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02); see [models/README.md](models/README.md).
