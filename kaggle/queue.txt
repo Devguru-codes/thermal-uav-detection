@@ -1,0 +1,96 @@
+# Kaggle queue: one notebook folder per line, top = highest priority. queue_runner.py pushes lines as slots free.
+# GPU: plan run 1, YOLO26s on the three date folds
+# pushed 2026-11-30 03:05 hituav-yolo26s-date0-s0
+# pushed 2026-11-30 03:28 hituav-yolo26s-date1-s0
+# pushed 2026-11-30 03:31 hituav-yolo26s-date2-s0
+# CPU: domain statistics, cross-domain dumps (one notebook per model), then the scorer
+# pushed 2026-11-30 03:18 thermal-domain-stats after=thermal-extra-data
+# pushed 2026-11-30 03:18 eval-hituav-yolo26s-baseline after=thermal-extra-data
+# pushed 2026-11-30 03:18 eval-hituav-rfdetr-s-s0 after=thermal-extra-data
+# pushed 2026-11-30 03:28 eval-thermal-yolo26s-hitmonet-s0 after=thermal-extra-data,thermal-yolo26s-hitmonet-s0
+# pushed 2026-11-30 03:18 eval-hituav-yolo26n-s0 after=thermal-extra-data,hituav-yolo26n-s0
+# failed 2026-11-30 03:28 eval-hituav-yolo26s-date0-s0 after=thermal-extra-data,hituav-yolo26s-date0-s0: failed: dependency hituav-yolo26s-date0-s0 ended ERROR
+# failed 2026-11-30 03:57 eval-hituav-yolo26s-date1-s0 after=thermal-extra-data,hituav-yolo26s-date1-s0: failed: dependency hituav-yolo26s-date1-s0 ended ERROR
+# failed 2026-11-30 03:59 eval-hituav-yolo26s-date2-s0 after=thermal-extra-data,hituav-yolo26s-date2-s0: failed: dependency hituav-yolo26s-date2-s0 ended ERROR
+# failed 2026-11-30 03:29 thermal-score after=eval-hituav-yolo26s-baseline,eval-hituav-rfdetr-s-s0,eval-thermal-yolo26s-hitmonet-s0,eval-hituav-yolo26n-s0,eval-hituav-yolo26s-date0-s0,eval-hituav-yolo26s-date1-s0,eval-hituav-yolo26s-date2-s0,hituav-yolo26s-date0-s0,hituav-yolo26s-date1-s0,hituav-yolo26s-date2-s0: failed: dependency eval-hituav-yolo26s-baseline ended ERROR
+# 30 Nov 14:45 retry after the batching fix (dumps passed all images as one batch -> out of memory)
+# pushed 2026-11-30 14:39 hituav-yolo26s-date0-s0
+# pushed 2026-11-30 14:39 hituav-yolo26s-date1-s0
+# pushed 2026-11-30 17:06 hituav-yolo26s-date2-s0
+# pushed 2026-11-30 14:40 eval-hituav-yolo26s-baseline
+# pushed 2026-11-30 14:40 eval-thermal-yolo26s-hitmonet-s0
+# pushed 2026-11-30 14:41 eval-hituav-yolo26n-s0
+# pushed 2026-11-30 17:06 eval-hituav-yolo26s-date0-s0 after=hituav-yolo26s-date0-s0
+# pushed 2026-11-30 17:13 eval-hituav-yolo26s-date1-s0 after=hituav-yolo26s-date1-s0
+# pushed 2026-11-30 17:32 eval-hituav-yolo26s-date2-s0 after=hituav-yolo26s-date2-s0
+# pushed 2026-11-30 18:52 thermal-score after=eval-hituav-yolo26s-baseline,eval-hituav-rfdetr-s-s0,eval-thermal-yolo26s-hitmonet-s0,eval-hituav-yolo26n-s0,eval-hituav-yolo26s-date0-s0,eval-hituav-yolo26s-date1-s0,eval-hituav-yolo26s-date2-s0
+# pushed 2026-11-30 19:33 thermal-score (manual re-push after the class-id fix)
+# 30 Nov 23:00 plan: DontCare ignore regions + grey-image augmentation (reports/replication_review.md), YOLO26s on the 3 date folds
+# pushed 2026-11-30 22:42 hituav-yolo26s-date0-flipud-ignore-s0
+# pushed 2026-12-01 00:02 hituav-yolo26s-date1-flipud-ignore-s0
+# 1 Dec 00:10: RF-DETR-M full run, cap 50 epochs (smoke test: ~10 min/epoch on 2x T4 -> ~9 h); longest job first
+# pushed 2026-12-01 00:34 thermal-rfdetr-m-hitmonet-960-e50-s0
+# pushed 2026-12-01 eval-thermal-rfdetr-m: never pushed, the runner had stopped; re-queued below
+# pushed 2026-12-01 01:01 hituav-yolo26s-date2-flipud-ignore-s0
+# pushed 2026-12-01 01:01 eval-hituav-yolo26s-date0-flipud-ignore-s0 after=hituav-yolo26s-date0-flipud-ignore-s0
+# pushed 2026-12-01 00:35 eval-hituav-yolo26s-date1-flipud-ignore-s0 after=hituav-yolo26s-date1-flipud-ignore-s0
+# pushed 2026-12-01 01:39 eval-hituav-yolo26s-date2-flipud-ignore-s0 after=hituav-yolo26s-date2-flipud-ignore-s0
+# pushed 2026-12-01 02:46 thermal-score after=eval-hituav-yolo26s-date0-flipud-ignore-s0,eval-hituav-yolo26s-date1-flipud-ignore-s0,eval-hituav-yolo26s-date2-flipud-ignore-s0
+# 1 Dec 18:00: the first +ignore greyed nothing (YOLO labels have no DontCare lines), so the flipud-ignore runs are flipud-only.
+# ignore now reads the COCO files and asserts 148 boxes greyed. ignore-only folds, then one scorer with RF-DETR-M (flipud scores: reports/scores_2026-12-01.json)
+# pushed 2026-12-01 17:40 eval-thermal-rfdetr-m-hitmonet-960-e50-s0 after=thermal-rfdetr-m-hitmonet-960-e50-s0
+# pushed 2026-12-01 17:40 hituav-yolo26s-date0-ignore-s0
+# pushed 2026-12-01 17:40 hituav-yolo26s-date1-ignore-s0
+# pushed 2026-12-01 17:42 hituav-yolo26s-date2-ignore-s0
+# failed 2026-12-01 17:42 eval-hituav-yolo26s-date0-ignore-s0 after=hituav-yolo26s-date0-ignore-s0: failed: dependency hituav-yolo26s-date0-ignore-s0 ended ERROR
+# 1 Dec 18:10: resolution probe (review run 3), fold date0: YOLO26s at 1280 and 960, P2 head at 640. Compare with hituav-yolo26s-date0-s0
+# 1 Dec 18:25: first fixed ignore failed (HIT-UAV's COCO key is 'annotation'); fixed after a Kaggle check (hituav-coco-keys). Longest run first
+# pushed 2026-12-01 19:17 hituav-yolo26s-date0-1280-s0
+# pushed 2026-12-01 19:21 hituav-yolo26s-date0-ignore-s0
+# pushed 2026-12-01 20:47 hituav-yolo26s-date1-ignore-s0
+# pushed 2026-12-01 21:43 hituav-yolo26s-date2-ignore-s0
+# pushed 2026-12-01 22:09 hituav-yolo26s-date0-960-s0
+# pushed 2026-12-01 23:02 hituav-yolo26s-p2-date0-s0
+# data-mix probe (review run 4): HIT fold date0 + every 20th MONET train frame, 960 px; vs hituav-yolo26s-date0-960-s0
+# pushed 2026-12-01 23:29 thermal-yolo26s-hitmonet20-date0-960-s0
+# pushed 2026-12-01 21:43 eval-hituav-yolo26s-date0-ignore-s0 after=hituav-yolo26s-date0-ignore-s0
+# pushed 2026-12-01 23:29 eval-hituav-yolo26s-date1-ignore-s0 after=hituav-yolo26s-date1-ignore-s0
+# pushed 2026-12-01 22:09 eval-hituav-yolo26s-date2-ignore-s0 after=hituav-yolo26s-date2-ignore-s0
+# pushed 2026-12-01 20:47 eval-hituav-yolo26s-date0-1280-s0 after=hituav-yolo26s-date0-1280-s0
+# pushed 2026-12-01 23:02 eval-hituav-yolo26s-date0-960-s0 after=hituav-yolo26s-date0-960-s0
+# pushed 2026-12-02 05:38 eval-hituav-yolo26s-p2-date0-s0 after=hituav-yolo26s-p2-date0-s0
+# 2 Dec 05:45: RF-DETR-M eval on CPU hit Kaggle's 12 h limit; re-run on one T4
+# pushed 2026-12-02 06:06 eval-thermal-rfdetr-m-hitmonet-960-e50-s0
+# pushed 2026-12-02 06:52 thermal-score after=eval-thermal-rfdetr-m-hitmonet-960-e50-s0,eval-hituav-yolo26s-date0-ignore-s0,eval-hituav-yolo26s-date1-ignore-s0,eval-hituav-yolo26s-date2-ignore-s0
+# pushed 2026-12-02 00:22 eval-thermal-yolo26s-hitmonet20-date0-960-s0 after=thermal-yolo26s-hitmonet20-date0-960-s0
+# 2 Dec 00:25: seed spread on the plain folds (seed 1), so ablation gaps can be judged against seed noise (review item 8)
+# pushed 2026-12-02 00:22 hituav-yolo26s-date0-s1
+# pushed 2026-12-02 05:38 hituav-yolo26s-date1-s1
+# pushed 2026-12-02 05:38 hituav-yolo26s-date2-s1
+# pushed 2026-12-02 07:25 thermal-score-res after=eval-hituav-yolo26s-date0-1280-s0,eval-hituav-yolo26s-date0-960-s0,eval-hituav-yolo26s-p2-date0-s0,eval-thermal-yolo26s-hitmonet20-date0-960-s0,hituav-yolo26s-date0-s1,hituav-yolo26s-date1-s1,hituav-yolo26s-date2-s1
+# 2 Dec 05:55: hitmonet20 added only 219 MONET frames (MONET train is 4,373), not ~1:1. True 1:1 arm: every 2nd frame (~2,190)
+# pushed 2026-12-02 06:06 thermal-yolo26s-hitmonet2-date0-960-s0
+# pushed 2026-12-02 07:51 eval-thermal-yolo26s-hitmonet2-date0-960-s0 after=thermal-yolo26s-hitmonet2-date0-960-s0
+# pushed 2026-12-02 10:26 thermal-score-mix after=eval-thermal-yolo26s-hitmonet20-date0-960-s0,eval-thermal-yolo26s-hitmonet2-date0-960-s0
+# 2 Dec 08:05: does the small MONET dose (every 20th frame) help on all three folds? 640 px, so it compares directly with the 2-seed plain folds
+# pushed 2026-12-02 07:56 thermal-yolo26s-hitmonet20-date1-s0
+# pushed 2026-12-02 07:56 thermal-yolo26s-hitmonet20-date2-s0
+# pushed 2026-12-02 08:25 thermal-yolo26s-hitmonet20-date0-s0
+# pushed 2026-12-02 08:49 eval-thermal-yolo26s-hitmonet20-date0-s0 after=thermal-yolo26s-hitmonet20-date0-s0
+# pushed 2026-12-02 08:22 eval-thermal-yolo26s-hitmonet20-date1-s0 after=thermal-yolo26s-hitmonet20-date1-s0
+# pushed 2026-12-02 08:25 eval-thermal-yolo26s-hitmonet20-date2-s0 after=thermal-yolo26s-hitmonet20-date2-s0
+# pushed 2026-12-02 10:05 thermal-score-mix640 after=eval-thermal-yolo26s-hitmonet20-date0-s0,eval-thermal-yolo26s-hitmonet20-date1-s0,eval-thermal-yolo26s-hitmonet20-date2-s0
+# 2 Dec 10:30: mix seed 1 on all folds (mix s0 at 640: Person up on date0/date1, overall mAP flat), then P2 + mix as the people-first candidate. ~3.3 of 4.3 GPU-h left
+# pushed 2026-12-02 10:26 thermal-yolo26s-hitmonet20-date0-s1
+# pushed 2026-12-02 10:26 thermal-yolo26s-hitmonet20-date1-s1
+thermal-yolo26s-hitmonet20-date2-s1
+thermal-yolo26s-p2-hitmonet20-date0-s0
+thermal-yolo26s-p2-hitmonet20-date1-s0
+thermal-yolo26s-p2-hitmonet20-date2-s0
+eval-thermal-yolo26s-hitmonet20-date0-s1 after=thermal-yolo26s-hitmonet20-date0-s1
+eval-thermal-yolo26s-hitmonet20-date1-s1 after=thermal-yolo26s-hitmonet20-date1-s1
+eval-thermal-yolo26s-hitmonet20-date2-s1 after=thermal-yolo26s-hitmonet20-date2-s1
+eval-thermal-yolo26s-p2-hitmonet20-date0-s0 after=thermal-yolo26s-p2-hitmonet20-date0-s0
+eval-thermal-yolo26s-p2-hitmonet20-date1-s0 after=thermal-yolo26s-p2-hitmonet20-date1-s0
+eval-thermal-yolo26s-p2-hitmonet20-date2-s0 after=thermal-yolo26s-p2-hitmonet20-date2-s0
+thermal-score-mix2 after=eval-thermal-yolo26s-hitmonet20-date0-s1,eval-thermal-yolo26s-hitmonet20-date1-s1,eval-thermal-yolo26s-hitmonet20-date2-s1,eval-thermal-yolo26s-p2-hitmonet20-date0-s0,eval-thermal-yolo26s-p2-hitmonet20-date1-s0,eval-thermal-yolo26s-p2-hitmonet20-date2-s0

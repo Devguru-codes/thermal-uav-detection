@@ -1,0 +1,243 @@
+# Thermal UAV detection: people and vehicles in drone thermal imagery
+
+This project detects **people and vehicles in thermal (infrared) drone footage**. It reports how well each model does on capture dates, sites and countries it has never seen, not only on the standard test split. The core dataset is HIT-UAV, MONET adds training data, and BIRDSAI is a held-out test. The models are YOLO26 and RF-DETR, and everything is trained and evaluated on Kaggle's free tier (2x T4).
+
+It is built as **decision support with a human in the loop**: the model flags detections and an operator decides. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics. See the [PRD](docs/PRD.md).
+
+> Status: research in progress (2 Dec 2026). Baselines and the honest evaluation are done, and data-mix and resolution probes are running. See the [roadmap](docs/ROADMAP.md).
+
+---
+
+## Contents
+
+- [Key findings](#key-findings)
+- [Datasets](#datasets)
+- [Results](#results)
+- [Method](#method)
+- [Repository layout](#repository-layout)
+- [Reproduce on Kaggle](#reproduce-on-kaggle)
+- [Evaluation protocol](#evaluation-protocol)
+- [Limitations](#limitations)
+- [Documents](#documents)
+- [Licences and credits](#licences-and-credits)
+
+---
+
+## Key findings
+
+1. **HIT-UAV's official split hides the real accuracy.** Every model scores 0.88–0.89 mAP50 on it, because test frames neighbour training frames from the same flights. When whole capture dates are held out, YOLO26s drops to **about 0.50**.
+2. **Seed noise is large on held-out dates.** Two seeds of the same model differ by up to 0.06 mAP50 on one fold, mostly on Bicycle, which has only 137 test boxes on that fold. Single-seed gains below about 0.05 are not trusted.
+3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
+4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
+5. **A small dose of MONET helps people and transfers to MONET.** Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
+6. **Nothing transfers to BIRDSAI yet.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). The labels were checked, so this is a real failure, and the main open question.
+7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
+
+---
+
+## Datasets
+
+| Dataset | What it is | Our use | Links | Licence |
+|---|---|---|---|---|
+| **HIT-UAV** | 2,898 thermal drone images, 640x512; Person, Car, Bicycle, OtherVehicle; altitude 60–130 m, day and night | Core training and evaluation (official split and date-disjoint folds) | [GitHub](https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset) · [paper (Scientific Data 2023)](https://doi.org/10.1038/s41597-023-02066-6) · [arXiv](https://arxiv.org/abs/2204.03245) | CC BY 4.0 |
+| **MONET** | About 53k thermal drone frames, rural roads and runways, 20–130 m | Extra training data (every 10th frame; a 1-in-20 subset for mix probes); its test split measures new scenery | [GitHub](https://github.com/fabiopoiesi/monet_dataset) · [paper (CVPRW 2023)](https://arxiv.org/abs/2304.05417) | CC BY 4.0 |
+| **BIRDSAI** | Night thermal drone video of people and wildlife in African reserves | Held out: never trained on. TrainReal is the dev set; TestReal is scored once at the end | [LILA: Conservation Drones](https://lila.science/datasets/conservationdrones) · [project page](https://sites.google.com/view/elizabethbondi/dataset) | CDLA-Permissive-1.0 |
+
+[DATA.md](DATA.md) gives the pinned commit, counts per split and class, how labels are mapped, and which Kaggle copies were checked and rejected.
+
+Considered for later phases (not used yet): [VisDrone](https://github.com/VisDrone/VisDrone-Dataset), [DroneVehicle](https://github.com/VisDrone/DroneVehicle), [LLVIP](https://bupt-ai-cz.github.io/LLVIP), [Teledyne FLIR ADAS](https://www.flir.com/adasdataset), [KAIST Multispectral](https://github.com/SoonminHwang/rgbt-ped-detection) and [M3FD](https://arxiv.org/abs/2203.16220).
+
+---
+
+## Results
+
+### Official HIT-UAV test split (in-domain, seed 0)
+
+| Model | Train data | Size | mAP50 | mAP50-95 | Person AP50 | Car | Bicycle | OtherVehicle |
+|---|---|---|---|---|---|---|---|---|
+| YOLO26n | HIT | 640 | 0.880 | 0.582 | 0.916 | 0.964 | 0.913 | 0.726 |
+| YOLO26s | HIT | 640 | 0.881 | 0.593 | 0.932 | 0.953 | 0.918 | 0.719 |
+| YOLO26s | HIT + MONET | 640 | 0.880 | 0.593 | 0.925 | 0.971 | 0.920 | 0.706 |
+| RF-DETR-S | HIT | 640 | **0.887** | 0.594 | – | – | – | – |
+| RF-DETR-M | HIT + MONET | 960 | 0.879 | **0.599** | – | – | – | – |
+
+The HIT-UAV paper reports 0.8475 for YOLOv4 on this split. RF-DETR's per-class scores are AP50-95, so they are in [EXPERIMENTS.md](docs/EXPERIMENTS.md). YOLO26s inference is 10.3 ms per image on a T4.
+
+### Held-out capture dates (honest numbers, our scorer, mAP50)
+
+Each fold holds out a set of capture dates. The plain baseline is the mean of two seeds; the other rows are one seed.
+
+| Recipe (YOLO26s, 640 px) | date0 | date1 | date2 | Mean | Verdict |
+|---|---|---|---|---|---|
+| Plain (2-seed mean) | 0.507 | 0.469 | 0.525 | **0.500** | Baseline |
+| + vertical flips | 0.515 | 0.413 | 0.490 | 0.473 | Hurts, dropped |
+| + DontCare regions greyed out | 0.480 | 0.444 | 0.524 | 0.483 | No gain, dropped |
+| + every 20th MONET frame | 0.535 | 0.486 | 0.485 | **0.502** | Flat overall, better for people on 2 folds; seed 1 running |
+
+### Fold date0: resolution and data mix (our scorer)
+
+| Run | mAP50 | Person AP50 | Person recall at 0.1 false alarms per image | MONET Person AP50 |
+|---|---|---|---|---|
+| YOLO26s, 640 | 0.506 | 0.809 | 0.48 | 0.35 |
+| YOLO26s, 960 | 0.504 | 0.816 | 0.54 | 0.43 |
+| YOLO26s, 1280 | 0.511 | 0.857 | 0.53 | 0.38 |
+| YOLO26s-P2, 640 | 0.505 | 0.849 | **0.58** | 0.25 |
+| YOLO26s, 960, + every 20th MONET frame | **0.528** | **0.865** | 0.54 | 0.73 |
+| YOLO26s, 960, + 1:1 MONET | 0.500 | 0.833 | 0.53 | **0.86** |
+
+### Cross-domain: Person AP50 on data from new sites
+
+| Model (trained on) | MONET test | BIRDSAI dev (never trained on) |
+|---|---|---|
+| YOLO26n (HIT) | 0.198 | 0.005 |
+| YOLO26s (HIT) | 0.230 | 0.002 |
+| RF-DETR-S (HIT) | **0.389** | 0.025 |
+| YOLO26s date folds (HIT) | 0.28–0.38 | ≤ 0.011 |
+| YOLO26s date folds (HIT + every 20th MONET frame) | 0.60–0.71* | ≤ 0.013 |
+| YOLO26s (HIT + MONET) | 0.772* | 0.001 |
+| RF-DETR-M, 960 (HIT + MONET) | 0.837* | 0.004 |
+
+\* MONET was in the training data, so MONET test is in-domain for these rows.
+
+Inverting image polarity drops every model to zero, so the models rely on white-hot imagery. Contrast stretch and CLAHE change little. [EXPERIMENTS.md](docs/EXPERIMENTS.md) has the full log, including frozen-threshold recall, false alarms and confidence intervals.
+
+---
+
+## Method
+
+```mermaid
+flowchart LR
+    A[HIT-UAV<br/>pinned commit] --> P[train/hituav_train.py<br/>layout, folds, MONET mix]
+    M[MONET<br/>Kaggle CPU build] --> P
+    P --> T[Kaggle GPU notebook<br/>YOLO26 or RF-DETR]
+    T --> W[best weights +<br/>test metrics]
+    W --> E[eval/thermal_eval.py<br/>dumps on MONET test<br/>and BIRDSAI dev]
+    B[BIRDSAI<br/>held out] --> E
+    W --> S[eval/score.py<br/>one scorer for all models]
+    E --> S
+    S --> R[reports/scores_*.json]
+```
+
+- **Splits.** The official HIT-UAV split, plus three **date-disjoint folds** (date0–2). Each holds out a whole set of capture dates, so no flight appears in both train and test.
+- **Models.** Ultralytics YOLO26 (n, s, s-P2) and RF-DETR (S, M), trained on 2x T4 under one protocol. RF-DETR is Apache-2.0, so it is the handover-safe option.
+- **Data mix.** `data=hitmonet` adds MONET train and val (every 10th frame). `hitmonet<N>` adds every N-th MONET training frame and no MONET val.
+- **Options.** `+ignore` greys out the 148 DontCare boxes, read from the COCO files. `+flipud` turns on vertical flips.
+- **Scoring.** One scorer for every model family:
+  - AP25/AP50/AP50-95, per class, plus a merged vehicle view;
+  - a threshold frozen on validation (precision ≥ 0.9);
+  - recall by person size, altitude and day/night;
+  - recall at 0.1 and 1 false alarms per image;
+  - Person false alarms on animals;
+  - date-cluster bootstrap CIs.
+- **Compute.** `kaggle/queue_runner.py` pushes notebooks from `kaggle/queue.txt` as GPU and CPU slots free up, with `after=` dependencies. Evaluation and scoring run in CPU sessions, which cost no GPU quota.
+
+---
+
+## Repository layout
+
+```
+train/hituav_train.py        one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
+eval/thermal_eval.py         cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
+eval/score.py                the shared scorer
+eval/analyze_hituav.py       HIT-UAV statistics, figures and date folds
+eval/domain_stats.py         MONET and BIRDSAI statistics
+kaggle/make_kernels.py       writes one Kaggle notebook folder per run, eval or scorer
+kaggle/queue_runner.py       keeps both GPUs busy from kaggle/queue.txt
+kaggle/queue.txt             the run queue, with a note on why each batch was queued
+kaggle/thermal-extra-data/   Kaggle CPU notebook that builds MONET and BIRDSAI
+reports/                     data analysis, reviews, scorer outputs (scores_*.json)
+docs/                        PRD, roadmap, experiment log, original project plan
+DATA.md                      dataset sources, pinned versions, counts, licences
+```
+
+Generated notebook folders (`kaggle/*-s<seed>/`, `kaggle/eval-*/`, `kaggle/thermal-score*/`) are git-ignored. Recreate them with `make_kernels.py`.
+
+---
+
+## Reproduce on Kaggle
+
+Requirements: Python 3.11, the [Kaggle CLI](https://github.com/Kaggle/kaggle-api), and a Kaggle account with phone verification (needed for GPU). Point `KAGGLE_API_TOKEN` at your own token file and never commit it.
+
+1. Change `USER` in `kaggle/make_kernels.py` to your Kaggle username.
+2. Build MONET and BIRDSAI once (CPU notebook):
+   ```powershell
+   kaggle kernels push -p kaggle/thermal-extra-data
+   ```
+3. Generate and push training runs. The spec is `model:seed[:data[:split[:imgsz[:epochs]]]][+opt]`:
+   ```powershell
+   python kaggle/make_kernels.py yolo26s:0 yolo26s:0:hit:date1 rfdetr-m:0:hitmonet:official:960
+   ```
+   ```powershell
+   kaggle kernels push -p kaggle/hituav-yolo26s-s0
+   ```
+4. Cross-domain dumps and scoring (CPU):
+   ```powershell
+   python kaggle/make_kernels.py eval:hituav-yolo26s-s0 score:hituav-yolo26s-s0,eval-hituav-yolo26s-s0
+   ```
+5. Or list everything in `kaggle/queue.txt` and let the runner push it as slots free up:
+   ```powershell
+   python kaggle/queue_runner.py 48
+   ```
+
+Offline self-checks (a few seconds each; they also run at the start of every Kaggle notebook):
+
+```powershell
+python train/hituav_train.py --selfcheck
+```
+```powershell
+python kaggle/thermal-extra-data/prep_extra_data.py --selfcheck
+```
+```powershell
+python eval/thermal_eval.py --selfcheck
+```
+
+Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its notebook's output.
+
+---
+
+## Evaluation protocol
+
+- **Splits:** the official split for comparison with the paper; date-disjoint folds for every decision.
+- **Classes:** Person, Car, Bicycle, OtherVehicle. DontCare is left out unless `+ignore` is set.
+- **Training:**
+  - YOLO: up to 150 epochs, patience 50.
+  - RF-DETR: up to 100 epochs, patience 15.
+  - Runs that add MONET are capped at two-thirds of those epochs.
+  - Test metrics come from the best validation checkpoint.
+- **Seeds:** at least two per compared recipe, and three for headline results.
+- **Held-out data:** BIRDSAI is never trained on. TestReal is scored once, at the end (`FINAL = True`); all decisions use BIRDSAI dev (TrainReal).
+- **Pinned versions:** HIT-UAV commit `c5ce70a`, `ultralytics==8.4.221`, `rfdetr[train]==1.12.1`. Exceptions are recorded in each run's results file.
+
+---
+
+## Limitations
+
+- HIT-UAV scenes are urban and short-range (60–130 m). Results will not carry over to mountain, desert or forest backgrounds without new data, and no public Indian thermal dataset exists.
+- Each date fold has only three test capture dates, so confidence intervals are wide and seed noise is large.
+- OtherVehicle has 102 training boxes, so its AP is close to zero on held-out dates.
+- MONET has a single vehicle class, mapped to Car.
+- No model works on BIRDSAI yet. Field use at a new site is not supported by these results.
+- Jetson or Hailo speeds are not measured. Any edge figure is cited from published sources.
+
+---
+
+## Documents
+
+| Document | What it covers |
+|---|---|
+| [docs/PRD.md](docs/PRD.md) | Problem, users, goals, requirements, success metrics, risks |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, running and next |
+| [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Run-by-run log with every number |
+| [docs/project_plan.md](docs/project_plan.md) | The original two-project plan (thermal detection and counter-drone) with sources |
+| [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
+| [reports/data_analysis.md](reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
+| [reports/next_steps_review.md](reports/next_steps_review.md) | Review of the experiment plan |
+| [reports/replication_review.md](reports/replication_review.md) | Notes on replicating published HIT-UAV training settings |
+
+---
+
+## Licences and credits
+
+- **Datasets:** HIT-UAV (CC BY 4.0, Suo et al. 2023), MONET (CC BY 4.0, Riz et al. 2023), BIRDSAI (CDLA-Permissive-1.0, Bondi et al. 2020). Please cite the original papers if you use them.
+- **Models:** [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/) is AGPL-3.0 (or a commercial licence). [RF-DETR](https://github.com/roboflow/rf-detr) is Apache-2.0.
+- **This repository:** no licence file has been chosen yet. Because the training code uses Ultralytics, AGPL-3.0 is the natural fit if it is released under an open licence.

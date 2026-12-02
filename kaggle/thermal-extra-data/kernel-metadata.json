@@ -1,0 +1,13 @@
+{
+  "id": "devgurucodes/thermal-extra-data",
+  "title": "thermal-extra-data",
+  "code_file": "prep_extra_data.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}
