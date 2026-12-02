@@ -243,6 +243,23 @@ def bootstrap(images, n=200, seed=0):
     return {"clusters": len(clusters), "Person_AP50_CI95": ci(person), "mAP50_CI95": ci(mean)}
 
 
+def animal_split(images):
+    """BIRDSAI Person AP50 with and without animals: are animal confusions what sinks the score?
+
+    no_animal_frames: only frames with no animal box. animal_frames: the rest. animals_masked: every frame, with
+    Person predictions on an animal removed (an oracle mask, as if a perfect animal filter ran first).
+    """
+    free = {k: v for k, v in images.items() if not v["animals"]}
+    withn = {k: v for k, v in images.items() if v["animals"]}
+    masked = {k: {**v, "pred": [p for p in v["pred"] if not (p[0] == PERSON and any(on_animal(p[1:5], a[1:5]) for a in v["animals"]))]}
+              for k, v in images.items()}
+    npos = lambda ims: sum(1 for v in ims.values() for g in v["gt"] if g[0] == PERSON and not g[5])
+    r = lambda x: None if x is None else round(x, 4)
+    return {"all": r(ap(images, PERSON, 0.5)), "no_animal_frames": r(ap(free, PERSON, 0.5)),
+            "animal_frames": r(ap(withn, PERSON, 0.5)), "animals_masked": r(ap(masked, PERSON, 0.5)),
+            "frames": {"no_animal": len(free), "animal": len(withn)}, "persons": {"no_animal": npos(free), "animal": npos(withn)}}
+
+
 def score_set(raw, t, animal_set):
     images = prepare(raw)
     vehicle = ap_table(prepare(raw, VEHICLE_VIEW))
@@ -250,7 +267,8 @@ def score_set(raw, t, animal_set):
             "vehicle_view": {"mAP50": vehicle["mAP50"], "per_class_AP50": {k: v["AP50"] for k, v in vehicle["per_class"].items()}},
             "threshold": t, "at_threshold": at_threshold(images, t, animal_set) if t is not None else None,
             **(recall_at_fppi(images, PERSON) if PERSON in present(images) else {}),
-            "bootstrap": bootstrap(images)}
+            "bootstrap": bootstrap(images),
+            **({"person_ap50_animal_split": animal_split(images)} if animal_set else {})}
 
 
 def main():
@@ -320,6 +338,10 @@ def selfcheck():
     # person-on-animal: an unmatched person box centred on an animal counts once
     val["a"]["animals"] = [[0, 0.25, 0.05, 0.45, 0.25]]
     assert at_threshold(prepare(val), 0.75, animal_set=True)["person_on_animal_per_100_animal_frames"] == 100.0
+    # animal split: the 0.8 false positive sits on the animal; masking it lifts AP from 0.833 to 1.0
+    sp = animal_split(prepare(val))
+    assert sp["frames"] == {"no_animal": 0, "animal": 1} and sp["no_animal_frames"] is None, sp
+    assert sp["animals_masked"] > sp["all"], sp
     # HIT file names give condition keys
     hit = {"1_130_90_0_04077": {"w": 640, "h": 512, "cluster": "d", "animals": [], "gt": [box(0, 0.1)], "pred": [box(0, 0.1, 0.9)]}}
     assert at_threshold(prepare(hit), 0.5, False)["recall"]["Person_night"] == 1.0

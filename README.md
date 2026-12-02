@@ -30,7 +30,7 @@ It is built as **decision support with a human in the loop**: the model flags de
 3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
 4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
 5. **A small dose of MONET helps people and transfers to MONET.** Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
-6. **Nothing transfers to BIRDSAI yet.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). The labels were checked, so this is a real failure, and the main open question.
+6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`reports/scores_2026-12-02_birdsai_animals.json`).
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
 
 ---

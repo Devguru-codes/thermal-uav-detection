@@ -70,3 +70,22 @@ These four runs have no HIT validation dumps, so there are no frozen-threshold n
   - **A frozen threshold doesn't carry over to a new date.** The threshold is set for precision ≥ 0.9 on each fold's validation date, and it lands at 0.47-0.75. At that threshold, Person recall on the held-out dates swings from 0.65 to 0.10 to 0.27.
   - **The fold CIs are too narrow to trust.** Each fold's test set has only 3 capture dates, so the date-cluster bootstrap resamples just 3 clusters.
 - **Scorer fix:** RF-DETR sometimes returns class id 4 (its extra "no class" slot) on low-score boxes. `score.py` now drops it.
+
+### BIRDSAI: with and without animals (2 Dec, `thermal-score-birdsai`, Person AP50 on BIRDSAI dev)
+
+In BIRDSAI dev, all 1,261 scored people are in the 2,754 frames without animals; the 1,325 animal frames hold no people. So animal frames can only add false positives.
+
+| Model (trained on) | All frames | Animal-free frames only | All frames, Person boxes on animals removed |
+|---|---|---|---|
+| RF-DETR-S (HIT) | 0.025 | **0.155** | 0.113 |
+| RF-DETR-M, 960 (HIT + MONET) | 0.004 | 0.062 | 0.031 |
+| YOLO26n (HIT) | 0.005 | 0.029 | 0.015 |
+| YOLO26s (HIT) | 0.002 | 0.015 | 0.013 |
+| YOLO26s date0 (HIT) | 0.007 | 0.022 | 0.017 |
+| YOLO26s date0 (HIT + every 20th MONET frame) | 0.004 | 0.023 | 0.013 |
+| YOLO26s (HIT + MONET) | 0.001 | 0.015 | 0.005 |
+
+- **Animals cost a lot:** they cut RF-DETR-S's score about 6x. The models read any warm, person-sized blob as a person.
+- **Animals are not the whole story:** even on animal-free frames the best score is 0.155. People in these frames are missed or out-ranked by background false positives.
+- **Inverted polarity is near zero in every view**, so the models depend on white-hot people.
+- **Next step:** add animal hard negatives to training. They could come from some BIRDSAI TrainReal sequences, with the dev set re-cut from the others so the two never overlap, or from another thermal animal dataset. BIRDSAI TestReal stays untouched either way.
