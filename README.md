@@ -240,4 +240,4 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 
 - **Datasets:** HIT-UAV (CC BY 4.0, Suo et al. 2023), MONET (CC BY 4.0, Riz et al. 2023), BIRDSAI (CDLA-Permissive-1.0, Bondi et al. 2020). Please cite the original papers if you use them.
 - **Models:** [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/) is AGPL-3.0 (or a commercial licence). [RF-DETR](https://github.com/roboflow/rf-detr) is Apache-2.0.
-- **This repository:** no licence file has been chosen yet. Because the training code uses Ultralytics, AGPL-3.0 is the natural fit if it is released under an open licence.
+- **This repository:** code and documents are released under [AGPL-3.0](LICENSE), matching Ultralytics. The datasets keep their own licences above. Trained weights are not included.
