@@ -42,7 +42,7 @@ def make(model, seed, data="hit", split="official", imgsz=640, epochs=None, opts
     parts = ["hituav" if data == "hit" else "thermal", model] + ([data] if data != "hit" else [])
     slug = "-".join(parts + ([split] if split != "official" else []) + ([str(imgsz)] if imgsz != 640 else []) + tag + sorted(opts) + [f"s{seed}"])
     folder = write_meta(HERE / slug, slug, "hituav_train.py", True, True,
-                        ["thermal-extra-data"] if "monet" in data else [])
+                        ["thermal-extra-data"] if "monet" in data or "animalneg" in opts else [])
     (folder / "hituav_train.py").write_text(code)
     return folder
 
@@ -73,6 +73,6 @@ if __name__ == "__main__":
         else:
             # model:seed[:data[:split[:imgsz[:epochs]]]][+opt...], e.g. yolo26s:0:hit:date1+ignore+flipud
             spec, *opts = arg.split("+")
-            assert set(opts) <= {"ignore", "flipud"}, opts
+            assert set(opts) <= {"ignore", "flipud", "animalneg"}, opts
             model, seed, *rest = spec.split(":")
             print(make(model, int(seed), *rest[:2], *map(int, rest[2:]), opts=opts))

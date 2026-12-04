@@ -17,7 +17,8 @@ from pathlib import Path
 
 RUN = {"model": "yolo26s", "seed": 0, "epochs": 150, "data": "hit", "split": "official", "imgsz": 640, "opts": []}
 # split: official | date0-2.  opts (reports/replication_review.md): "ignore" greys out DontCare regions in every split;
-# "flipud" = YOLO augmentation for grey top-down frames (vertical flips; hue/saturation jitter off, a no-op on grey)
+# "flipud" = YOLO augmentation for grey top-down frames (vertical flips; hue/saturation jitter off, a no-op on grey);
+# "animalneg" adds BIRDSAI animal frames (no people) to train as hard negatives; score on birdsai_devB, not birdsai_dev
 
 REPO = "https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset.git"
 COMMIT = "c5ce70a049d38036fe767b68692c3411ef04e900"  # pinned so reruns see the same labels
@@ -150,6 +151,33 @@ def add_monet(data_dir, input_root=Path("/kaggle/input"), stride=1):
             shutil.copy2(monet / "labels" / split / f"{img.stem}.txt", data_dir / "labels" / split / f"{img.stem}.txt")
         added[split] = len(imgs)
     return added
+
+
+def negative_sequences(persons_by_seq):
+    """BIRDSAI TrainReal sequences given to training as animal hard negatives: every other sequence, in name order,
+    among those with no person box. The rest stay in the dev set (birdsai_devB). Identical in hituav_train.py and score.py."""
+    return set(sorted(s for s, n in persons_by_seq.items() if n == 0)[::2])
+
+
+def add_animal_negatives(data_dir, input_root=Path("/kaggle/input"), stride=2):
+    """Every stride-th animal frame of the negative BIRDSAI TrainReal sequences, added to train with an empty label."""
+    found = sorted(input_root.rglob("birdsai_dev/data.yaml"))
+    assert found, f"birdsai_dev not found under {input_root}: attach the thermal-extra-data notebook output"
+    dev = found[0].parent
+    persons, animal_frames = Counter(), defaultdict(list)
+    for lab in sorted((dev / "labels/test").glob("*.txt")):
+        seq = "_".join(lab.stem.split("_")[1:-1])  # birdsai_<seq>_<frame>, as sequence() in thermal_eval.py
+        persons[seq] += sum(1 for ln in lab.read_text().splitlines() if ln.strip())
+        animals = dev / "animals/test" / lab.name
+        if animals.exists() and animals.read_text().strip():
+            animal_frames[seq].append(lab.stem)
+    neg = negative_sequences(persons)
+    picked = [s for seq in sorted(neg) for s in animal_frames[seq]][::stride]
+    assert picked, f"no animal frames in negative sequences {sorted(neg)}"
+    for stem in picked:
+        shutil.copy2(dev / "images/test" / f"{stem}.jpg", data_dir / "images/train" / f"{stem}.jpg")
+        (data_dir / "labels/train" / f"{stem}.txt").write_text("")
+    return {"sequences": sorted(neg), "frames": len(picked), "dev_sequences": len(persons) - len(neg)}
 
 
 def run_name():
@@ -361,6 +389,20 @@ def selfcheck():
             (thin / "labels" / s).mkdir(parents=True)
         assert {k: v for k, v in add_monet(thin, Path(t) / "input", stride=2).items() if k != "prep_stats"} == {"train": 2}
         assert sorted(f.name for f in (thin / "images/train").iterdir()) == ["monet_a0.jpg", "monet_a2.jpg"]
+        bd = Path(t) / "input" / "notebooks" / "u" / "thermal-extra-data" / "birdsai_dev"
+        for sub in ("images/test", "labels/test", "animals/test"):
+            (bd / sub).mkdir(parents=True)
+        (bd / "data.yaml").write_text("")
+        for stem, person, animal in [("birdsai_s1_000000", 1, 0), ("birdsai_s1_000010", 0, 1), ("birdsai_s2_000000", 0, 1),
+                                     ("birdsai_s2_000010", 0, 1), ("birdsai_s2_000020", 0, 0), ("birdsai_s3_000000", 0, 1)]:
+            (bd / "images/test" / f"{stem}.jpg").write_bytes(b"x")
+            (bd / "labels/test" / f"{stem}.txt").write_text("0 0.5 0.5 0.1 0.1\n" if person else "")
+            (bd / "animals/test" / f"{stem}.txt").write_text("0 0.2 0.2 0.1 0.1\n" if animal else "")
+        assert negative_sequences({"s1": 1, "s2": 0, "s3": 0}) == {"s2"}
+        neg = add_animal_negatives(thin, Path(t) / "input", stride=1)
+        assert neg == {"sequences": ["s2"], "frames": 2, "dev_sequences": 2}, neg
+        assert (thin / "labels/train/birdsai_s2_000010.txt").read_text() == ""
+        assert not (thin / "images/train/birdsai_s2_000020.jpg").exists() and not (thin / "images/train/birdsai_s3_000000.jpg").exists()
     print("selfcheck ok")
 
 
@@ -378,9 +420,10 @@ def check_copies():
     assert classes in score, "scorer class list differs"
     assert "".join(f"  {i}: {n}\\n" for i, n in enumerate(CLASSES)) in prep, "prep class list differs"
     assert all(pin in evals for pin in PINS.values()), "eval library pins differ"
+    src = lambda fn, text: re.search(rf"^def {fn}\(.*?(?=^def |\Z)", text, re.S | re.M).group(0)
     for fn in ("read_boxes", "dump_set"):  # the prediction dump must be byte-identical in training and eval
-        src = lambda text: re.search(rf"^def {fn}\(.*?(?=^def |\Z)", text, re.S | re.M).group(0)
-        assert src(this) == src(evals), f"{fn} differs between hituav_train.py and thermal_eval.py"
+        assert src(fn, this) == src(fn, evals), f"{fn} differs between hituav_train.py and thermal_eval.py"
+    assert src("negative_sequences", this) == src("negative_sequences", score), "negative_sequences differs in score.py"
     print("copies ok")
 
 
@@ -410,6 +453,9 @@ def main():
     if "monet" in RUN.get("data", "hit"):
         EXTRA["monet"] = add_monet(DATA, stride=int(RUN["data"].removeprefix("hitmonet") or 1))
         print("MONET added:", EXTRA["monet"])
+    if "animalneg" in RUN.get("opts", []):
+        EXTRA["animal_negatives"] = add_animal_negatives(DATA)
+        print("animal negatives added:", EXTRA["animal_negatives"])
     OUT.mkdir(parents=True, exist_ok=True)
 
     import torch

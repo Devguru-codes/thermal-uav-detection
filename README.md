@@ -121,7 +121,7 @@ flowchart LR
 - **Splits.** The official HIT-UAV split, plus three **date-disjoint folds** (date0–2). Each holds out a whole set of capture dates, so no flight appears in both train and test.
 - **Models.** Ultralytics YOLO26 (n, s, s-P2) and RF-DETR (S, M), trained on 2x T4 under one protocol. RF-DETR is Apache-2.0, so it is the handover-safe option.
 - **Data mix.** `data=hitmonet` adds MONET train and val (every 10th frame). `hitmonet<N>` adds every N-th MONET training frame and no MONET val.
-- **Options.** `+ignore` greys out the 148 DontCare boxes, read from the COCO files. `+flipud` turns on vertical flips.
+- **Options.** `+ignore` greys out the 148 DontCare boxes, read from the COCO files. `+flipud` turns on vertical flips. `+animalneg` adds BIRDSAI animal frames as hard negatives, from half the animal-only TrainReal sequences. Those runs are compared on `birdsai_devB`, the dev set without those sequences, which the scorer reports for every model.
 - **Scoring.** One scorer for every model family:
   - AP25/AP50/AP50-95, per class, plus a merged vehicle view;
   - a threshold frozen on validation (precision ≥ 0.9);

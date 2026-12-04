@@ -17,7 +17,7 @@ Per run and set:
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -260,6 +260,21 @@ def animal_split(images):
             "frames": {"no_animal": len(free), "animal": len(withn)}, "persons": {"no_animal": npos(free), "animal": npos(withn)}}
 
 
+def negative_sequences(persons_by_seq):
+    """BIRDSAI TrainReal sequences given to training as animal hard negatives: every other sequence, in name order,
+    among those with no person box. The rest stay in the dev set (birdsai_devB). Identical in hituav_train.py and score.py."""
+    return set(sorted(s for s, n in persons_by_seq.items() if n == 0)[::2])
+
+
+def dev_b(images):
+    """birdsai_dev without the sequences that animalneg runs train on, so every model is scored on the same frames."""
+    persons = Counter()
+    for im in images.values():
+        persons[im["cluster"]] += sum(1 for g in im["gt"] if g[0] == PERSON)
+    neg = negative_sequences(persons)
+    return {k: v for k, v in images.items() if v["cluster"] not in neg}
+
+
 def score_set(raw, t, animal_set):
     images = prepare(raw)
     vehicle = ap_table(prepare(raw, VEHICLE_VIEW))
@@ -276,6 +291,8 @@ def main():
     for p in sorted(INPUT.rglob("*_preds_*.json")):
         d = json.loads(p.read_text())
         dumps[d["run"]][d["set"]] = d["images"]
+        if d["set"] == "birdsai_dev":
+            dumps[d["run"]]["birdsai_devB"] = dev_b(d["images"])
     assert dumps, "no prediction dumps attached"
     scores = {}
     for run, sets in dumps.items():
@@ -339,6 +356,8 @@ def selfcheck():
     val["a"]["animals"] = [[0, 0.25, 0.05, 0.45, 0.25]]
     assert at_threshold(prepare(val), 0.75, animal_set=True)["person_on_animal_per_100_animal_frames"] == 100.0
     # animal split: the 0.8 false positive sits on the animal; masking it lifts AP from 0.833 to 1.0
+    seqs = {f"{c}{i}": {"cluster": c, "gt": [box(0, 0.1)] if c == "s1" else []} for i, c in enumerate(["s1", "s2", "s3", "s2"])}
+    assert sorted(dev_b(seqs)) == ["s10", "s32"]  # s2 (first animal-only sequence by name) goes to training
     sp = animal_split(prepare(val))
     assert sp["frames"] == {"no_animal": 0, "animal": 1} and sp["no_animal_frames"] is None, sp
     assert sp["animals_masked"] > sp["all"], sp
