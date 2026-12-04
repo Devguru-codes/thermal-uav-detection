@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -72,12 +73,22 @@ def readiness(deps, status_of, pushed, started, pending=()):
     return "go"
 
 
+def write_back(path, orig, lines):
+    """Apply this pass's changes (orig[i] -> lines[i]) to the file as it is now, so lines added mid-pass survive."""
+    cur = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    for o, n in zip(orig, lines):
+        if o != n and o in cur:  # a line deleted by hand mid-pass stays deleted
+            cur[cur.index(o)] = n
+    path.write_text("\n".join(cur) + "\n", encoding="utf-8")
+
+
 def mark(lines, i, prefix, extra=""):
     lines[i] = f"# {prefix} {time.strftime('%Y-%m-%d %H:%M')} {lines[i]}{extra}"
 
 
 def one_pass(pushed, started, tries):
     lines = QUEUE.read_text(encoding="utf-8").splitlines() if QUEUE.exists() else []
+    orig = list(lines)
     full = set()  # slot types refused this pass: "gpu" / "cpu"
     cache = {}
     status_of = lambda s: cache.setdefault(s, status(s))
@@ -108,16 +119,17 @@ def one_pass(pushed, started, tries):
             pushed[slug], started[slug] = time.time(), False
             pending.discard(slug)
             mark(lines, i, "pushed")
-            QUEUE.write_text("\n".join(lines) + "\n", encoding="utf-8")  # record each push at once
+            write_back(QUEUE, orig, lines)  # record each push at once
+            orig = list(lines)
             log(f"pushed {folder} ({kind})")
-        elif "session count" in out:
+        elif "session count" in out or "quota" in out.lower():  # slots full or weekly GPU hours used up: retry later
             full.add(kind)
         else:
             tries[folder] = tries.get(folder, 0) + 1
             log(f"push {folder} failed ({tries[folder]}/{MAX_TRIES}): {out[:300]}")
             if tries[folder] >= MAX_TRIES:
                 mark(lines, i, "failed", f": {out[:120]}")
-    QUEUE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_back(QUEUE, orig, lines)
     for slug in pushed:  # learn when our own pushes start, for later "after=" checks
         s = status_of(slug)  # a run can start and end between two passes; trust a final state after 30 min
         if not started.get(slug) and s in ("QUEUED", "RUNNING", "COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"):
@@ -142,6 +154,11 @@ def selfcheck():
     # a retry: the dependency still shows its old ERROR but is queued again, or pushed and not yet seen running
     assert readiness(["c"], get, {}, {}, pending={"c"}) == "wait"
     assert readiness(["c"], get, {"c": 0}, {}) == "wait"
+    with tempfile.TemporaryDirectory() as d:  # a line appended during a pass must survive the runner's write
+        q = Path(d) / "queue.txt"
+        q.write_text("a\nb\nnew\n", encoding="utf-8")
+        write_back(q, ["a", "b"], ["# pushed a", "b"])
+        assert q.read_text(encoding="utf-8") == "# pushed a\nb\nnew\n"
     print("selfcheck ok")
 
 

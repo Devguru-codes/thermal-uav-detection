@@ -275,6 +275,15 @@ def dev_b(images):
     return {k: v for k, v in images.items() if v["cluster"] not in neg}
 
 
+def add_dump(dumps, d):
+    """File one prediction dump under its run; birdsai_dev also gives birdsai_devB."""
+    if d["set"] == "birdsai_dev":
+        dumps[d["run"]]["birdsai_devB"] = dev_b(d["images"])
+    if "_animalneg" in d["run"] and d["set"].startswith("birdsai_dev"):
+        return  # these runs trained on some birdsai_dev sequences: only birdsai_devB is a fair score
+    dumps[d["run"]][d["set"]] = d["images"]
+
+
 def score_set(raw, t, animal_set):
     images = prepare(raw)
     vehicle = ap_table(prepare(raw, VEHICLE_VIEW))
@@ -289,10 +298,7 @@ def score_set(raw, t, animal_set):
 def main():
     dumps = defaultdict(dict)
     for p in sorted(INPUT.rglob("*_preds_*.json")):
-        d = json.loads(p.read_text())
-        dumps[d["run"]][d["set"]] = d["images"]
-        if d["set"] == "birdsai_dev":
-            dumps[d["run"]]["birdsai_devB"] = dev_b(d["images"])
+        add_dump(dumps, json.loads(p.read_text()))
     assert dumps, "no prediction dumps attached"
     scores = {}
     for run, sets in dumps.items():
@@ -358,6 +364,12 @@ def selfcheck():
     # animal split: the 0.8 false positive sits on the animal; masking it lifts AP from 0.833 to 1.0
     seqs = {f"{c}{i}": {"cluster": c, "gt": [box(0, 0.1)] if c == "s1" else []} for i, c in enumerate(["s1", "s2", "s3", "s2"])}
     assert sorted(dev_b(seqs)) == ["s10", "s32"]  # s2 (first animal-only sequence by name) goes to training
+    filed = defaultdict(dict)
+    for run in ("m_s0", "m_animalneg_s0"):
+        for st in ("birdsai_dev", "birdsai_dev@invert", "monet_test"):
+            add_dump(filed, {"run": run, "set": st, "images": seqs})
+    assert sorted(filed["m_s0"]) == ["birdsai_dev", "birdsai_dev@invert", "birdsai_devB", "monet_test"]
+    assert sorted(filed["m_animalneg_s0"]) == ["birdsai_devB", "monet_test"]
     sp = animal_split(prepare(val))
     assert sp["frames"] == {"no_animal": 0, "animal": 1} and sp["no_animal_frames"] is None, sp
     assert sp["animals_masked"] > sp["all"], sp

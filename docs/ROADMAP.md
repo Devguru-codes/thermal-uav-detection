@@ -31,7 +31,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 | Vertical flips (`flipud`) | Mean 0.514 → 0.473 | ✅ Dropped |
 | DontCare regions greyed out (`ignore`) | 0.483 vs 0.500 | ✅ Dropped |
 | 960 / 1280 px, P2 head (date0) | mAP flat; Person recall at 0.1 FPPI 0.48 → 0.53–0.58 | ✅ Kept as a people-first option |
-| HIT + small MONET dose (every 20th frame) | Mean 0.502 vs 0.500; Person better on 2 of 3 folds; MONET Person 0.3 → 0.6–0.7 | 🔄 Seed 1 running |
+| HIT + small MONET dose (every 20th frame) | Mean 0.502 vs 0.500; Person better on 2 of 3 folds; MONET Person 0.3 → 0.6–0.7 | ✅ See seed 1 below |
 | HIT + 1:1 MONET | 0.500 on date0, cars worse | ✅ Dropped |
 | HIT + small MONET dose, seed 1 | Ultralytics, 2-seed means: 0.530/0.494/0.497 vs plain 0.508/0.486/0.512 (mean 0.507 vs 0.502); Person 0.845/0.819/0.690 vs 0.798/0.800/0.706 | ✅ People better on 2 of 3 folds; keep |
 | P2 head + small MONET mix, 3 folds | date0 0.529 (Person 0.838), date1 0.548 (Person 0.826); date2 running | 🔄 Scorer `thermal-score-mix2` queued |
