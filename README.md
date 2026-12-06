@@ -29,7 +29,7 @@ It is built as **decision support with a human in the loop**: the model flags de
 2. **Seed noise is large on held-out dates.** Two seeds of the same model differ by up to 0.06 mAP50 on one fold, mostly on Bicycle, which has only 137 test boxes on that fold. Single-seed gains below about 0.05 are not trusted.
 3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
 4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
-5. **A small dose of MONET helps people and transfers to MONET.** Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
+5. **A small dose of MONET helps people and transfers to MONET; with a P2 head it is the best recipe so far** (0.523 mean held-out mAP50 vs 0.500, one seed). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
 6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`reports/scores_2026-12-02_birdsai_animals.json`).
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
 
@@ -72,7 +72,8 @@ Each fold holds out a set of capture dates. The plain baseline is the mean of tw
 | Plain (2-seed mean) | 0.507 | 0.469 | 0.525 | **0.500** | Baseline |
 | + vertical flips | 0.515 | 0.413 | 0.490 | 0.473 | Hurts, dropped |
 | + DontCare regions greyed out | 0.480 | 0.444 | 0.524 | 0.483 | No gain, dropped |
-| + every 20th MONET frame | 0.535 | 0.486 | 0.485 | **0.502** | Flat overall, better for people on 2 folds; seed 1 running |
+| + every 20th MONET frame (2-seed mean) | 0.526 | 0.478 | 0.499 | 0.501 | Flat overall; Person AP50 0.846/0.809/0.718 vs 0.807/0.801/0.735 |
+| P2 head + every 20th MONET frame (seed 0) | 0.529 | 0.520 | 0.521 | **0.523** | Best and steadiest so far; Person recall at 0.1 FPPI 0.61/0.41/0.32; seed 1 queued |
 
 ### Fold date0: resolution and data mix (our scorer)
 
