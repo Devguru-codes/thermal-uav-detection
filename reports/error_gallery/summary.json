@@ -1,0 +1,165 @@
+{
+  "run": "yolo26s-p2_hitmonet20_date0_s0",
+  "threshold": 0.5646443367004395,
+  "iou": 0.5,
+  "hit_test": {
+    "images": 1215,
+    "misses": {
+      "by_class": {
+        "Bicycle": 1091,
+        "Car": 740,
+        "OtherVehicle": 75,
+        "Person": 1737
+      },
+      "person_by_size": {
+        "12-16px": 566,
+        "16+px": 671,
+        "8-12px": 471,
+        "<8px": 29
+      },
+      "by_daynight": {
+        "day": 1289,
+        "night": 2354
+      },
+      "person_by_daynight": {
+        "day": 114,
+        "night": 1623
+      },
+      "by_altitude": {
+        "alt120-130": 962,
+        "alt60-80": 1626,
+        "alt90-110": 1055
+      },
+      "person_by_altitude": {
+        "alt120-130": 124,
+        "alt60-80": 1580,
+        "alt90-110": 33
+      }
+    },
+    "ground_truth": {
+      "by_class": {
+        "Bicycle": 1477,
+        "Car": 2412,
+        "OtherVehicle": 77,
+        "Person": 5583
+      },
+      "person_by_size": {
+        "12-16px": 2033,
+        "16+px": 2651,
+        "8-12px": 870,
+        "<8px": 29
+      },
+      "by_daynight": {
+        "day": 2317,
+        "night": 7232
+      },
+      "person_by_daynight": {
+        "day": 149,
+        "night": 5434
+      },
+      "by_altitude": {
+        "alt120-130": 1645,
+        "alt60-80": 5554,
+        "alt90-110": 2350
+      },
+      "person_by_altitude": {
+        "alt120-130": 179,
+        "alt60-80": 5357,
+        "alt90-110": 47
+      }
+    },
+    "false_alarms": {
+      "by_class": {
+        "Bicycle": 75,
+        "Car": 154,
+        "OtherVehicle": 28,
+        "Person": 229
+      },
+      "by_type": {
+        "background": 255,
+        "loc/dup": 169,
+        "other class": 62
+      },
+      "by_daynight": {
+        "day": 171,
+        "night": 315
+      }
+    }
+  },
+  "birdsai_dev": {
+    "images": 4079,
+    "misses": {
+      "by_class": {
+        "Person": 1247
+      },
+      "person_by_size": {
+        "12-16px": 204,
+        "16+px": 730,
+        "8-12px": 220,
+        "<8px": 93
+      }
+    },
+    "ground_truth": {
+      "by_class": {
+        "Person": 1261
+      },
+      "person_by_size": {
+        "12-16px": 206,
+        "16+px": 742,
+        "8-12px": 220,
+        "<8px": 93
+      }
+    },
+    "false_alarms": {
+      "by_class": {
+        "Bicycle": 149,
+        "Car": 146,
+        "OtherVehicle": 18,
+        "Person": 1176
+      },
+      "by_type": {
+        "background": 1449,
+        "loc/dup": 40
+      }
+    },
+    "person_false_alarms_on_animals": 947,
+    "frames_with_animals": 1325
+  },
+  "monet_test": {
+    "images": 724,
+    "misses": {
+      "by_class": {
+        "Car": 227,
+        "Person": 1065
+      },
+      "person_by_size": {
+        "12-16px": 264,
+        "16+px": 21,
+        "8-12px": 753,
+        "<8px": 27
+      }
+    },
+    "ground_truth": {
+      "by_class": {
+        "Car": 958,
+        "Person": 2238
+      },
+      "person_by_size": {
+        "12-16px": 607,
+        "16+px": 48,
+        "8-12px": 1510,
+        "<8px": 73
+      }
+    },
+    "false_alarms": {
+      "by_class": {
+        "Car": 12,
+        "Person": 49
+      },
+      "by_type": {
+        "background": 19,
+        "loc/dup": 42
+      }
+    }
+  }
+}

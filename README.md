@@ -235,6 +235,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [models/README.md](models/README.md) | Trained weights (25 checkpoints, named by notebook id) and how to load them |
 | [notebooks/README.md](notebooks/README.md) | Index of the 60 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
+| [reports/error_gallery/error_gallery.md](reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
 | [reports/data_analysis.md](reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
 | [reports/next_steps_review.md](reports/next_steps_review.md) | Review of the experiment plan |
 | [reports/replication_review.md](reports/replication_review.md) | Notes on replicating published HIT-UAV training settings |
