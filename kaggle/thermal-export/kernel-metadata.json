@@ -1,0 +1,18 @@
+{
+  "id": "devgurucodes/thermal-export",
+  "title": "thermal-export",
+  "code_file": "../../export/export_latency.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "devgurucodes/hituav-yolo26n-s0",
+    "devgurucodes/hituav-yolo26s-baseline",
+    "devgurucodes/hituav-rfdetr-s-s0"
+  ]
+}

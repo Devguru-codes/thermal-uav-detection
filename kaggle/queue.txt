@@ -97,28 +97,42 @@
 # 6 Dec 20:50: animal hard negatives (built 4 Dec, held for the GPU reset)
 # pushed 2026-12-06 20:47 hituav-rfdetr-s-animalneg-s0
 # pushed 2026-12-06 20:47 thermal-yolo26s-hitmonet20-date0-animalneg-s0
-thermal-yolo26s-hitmonet20-date0-animalneg-s1
-eval-thermal-yolo26s-hitmonet20-date0-animalneg-s0 after=thermal-yolo26s-hitmonet20-date0-animalneg-s0
-eval-thermal-yolo26s-hitmonet20-date0-animalneg-s1 after=thermal-yolo26s-hitmonet20-date0-animalneg-s1
-eval-hituav-rfdetr-s-animalneg-s0 after=hituav-rfdetr-s-animalneg-s0
-thermal-score-animalneg after=eval-thermal-yolo26s-hitmonet20-date0-animalneg-s0,eval-thermal-yolo26s-hitmonet20-date0-animalneg-s1,eval-hituav-rfdetr-s-animalneg-s0
+# pushed 2026-12-06 21:24 thermal-yolo26s-hitmonet20-date0-animalneg-s1
+# pushed 2026-12-06 21:22 eval-thermal-yolo26s-hitmonet20-date0-animalneg-s0 after=thermal-yolo26s-hitmonet20-date0-animalneg-s0
+# pushed 2026-12-07 06:48 eval-thermal-yolo26s-hitmonet20-date0-animalneg-s1 after=thermal-yolo26s-hitmonet20-date0-animalneg-s1
+# pushed 2026-12-07 06:48 eval-hituav-rfdetr-s-animalneg-s0 after=hituav-rfdetr-s-animalneg-s0
+# pushed 2026-12-07 11:43 thermal-score-animalneg after=eval-thermal-yolo26s-hitmonet20-date0-animalneg-s0,eval-thermal-yolo26s-hitmonet20-date0-animalneg-s1,eval-hituav-rfdetr-s-animalneg-s0
 # 6 Dec 20:50: Phase 4 model pick on the date folds, all with the small MONET mix: RF-DETR-S (Apache-2.0), YOLO26n (edge), YOLO26s-P2 seed 1
-thermal-rfdetr-s-hitmonet20-date0-s0
-thermal-rfdetr-s-hitmonet20-date1-s0
-thermal-rfdetr-s-hitmonet20-date2-s0
-thermal-yolo26n-hitmonet20-date0-s0
-thermal-yolo26s-p2-hitmonet20-date0-s1
-thermal-yolo26n-hitmonet20-date1-s0
-thermal-yolo26s-p2-hitmonet20-date1-s1
-thermal-yolo26n-hitmonet20-date2-s0
-thermal-yolo26s-p2-hitmonet20-date2-s1
-eval-thermal-rfdetr-s-hitmonet20-date0-s0 after=thermal-rfdetr-s-hitmonet20-date0-s0
-eval-thermal-yolo26n-hitmonet20-date0-s0 after=thermal-yolo26n-hitmonet20-date0-s0
-eval-thermal-yolo26s-p2-hitmonet20-date0-s1 after=thermal-yolo26s-p2-hitmonet20-date0-s1
-eval-thermal-rfdetr-s-hitmonet20-date1-s0 after=thermal-rfdetr-s-hitmonet20-date1-s0
-eval-thermal-yolo26n-hitmonet20-date1-s0 after=thermal-yolo26n-hitmonet20-date1-s0
-eval-thermal-yolo26s-p2-hitmonet20-date1-s1 after=thermal-yolo26s-p2-hitmonet20-date1-s1
-eval-thermal-rfdetr-s-hitmonet20-date2-s0 after=thermal-rfdetr-s-hitmonet20-date2-s0
-eval-thermal-yolo26n-hitmonet20-date2-s0 after=thermal-yolo26n-hitmonet20-date2-s0
-eval-thermal-yolo26s-p2-hitmonet20-date2-s1 after=thermal-yolo26s-p2-hitmonet20-date2-s1
-thermal-score-pick after=eval-thermal-rfdetr-s-hitmonet20-date0-s0,eval-thermal-yolo26n-hitmonet20-date0-s0,eval-thermal-yolo26s-p2-hitmonet20-date0-s1,eval-thermal-rfdetr-s-hitmonet20-date1-s0,eval-thermal-yolo26n-hitmonet20-date1-s0,eval-thermal-yolo26s-p2-hitmonet20-date1-s1,eval-thermal-rfdetr-s-hitmonet20-date2-s0,eval-thermal-yolo26n-hitmonet20-date2-s0,eval-thermal-yolo26s-p2-hitmonet20-date2-s1
+# pushed 2026-12-07 06:48 thermal-export
+# pushed 2026-12-07 06:48 thermal-track
+# pushed 2026-12-07 06:55 thermal-rfdetr-s-hitmonet20-date0-s0
+# pushed 2026-12-07 07:00 thermal-rfdetr-s-hitmonet20-date1-s0
+# pushed 2026-12-07 08:00 thermal-rfdetr-s-hitmonet20-date2-s0
+# pushed 2026-12-07 08:41 thermal-yolo26n-hitmonet20-date0-s0
+# pushed 2026-12-07 15:18 thermal-yolo26s-p2-hitmonet20-date0-s1
+# pushed 2026-12-07 20:42 thermal-yolo26n-hitmonet20-date1-s0
+# pushed 2026-12-09 19:18 thermal-yolo26s-p2-hitmonet20-date1-s1
+# pushed 2026-12-09 19:18 thermal-yolo26n-hitmonet20-date2-s0
+# pushed 2026-12-09 20:20 thermal-yolo26s-p2-hitmonet20-date2-s1
+# pushed 2026-12-07 15:18 eval-thermal-rfdetr-s-hitmonet20-date0-s0 after=thermal-rfdetr-s-hitmonet20-date0-s0
+# pushed 2026-12-07 23:01 eval-thermal-yolo26n-hitmonet20-date0-s0 after=thermal-yolo26n-hitmonet20-date0-s0
+# pushed 2026-12-09 19:18 eval-thermal-yolo26s-p2-hitmonet20-date0-s1 after=thermal-yolo26s-p2-hitmonet20-date0-s1
+# pushed 2026-12-07 08:00 eval-thermal-rfdetr-s-hitmonet20-date1-s0 after=thermal-rfdetr-s-hitmonet20-date1-s0
+# pushed 2026-12-09 19:18 eval-thermal-yolo26n-hitmonet20-date1-s0 after=thermal-yolo26n-hitmonet20-date1-s0
+# pushed 2026-12-09 20:21 eval-thermal-yolo26s-p2-hitmonet20-date1-s1 after=thermal-yolo26s-p2-hitmonet20-date1-s1
+# pushed 2026-12-07 08:41 eval-thermal-rfdetr-s-hitmonet20-date2-s0 after=thermal-rfdetr-s-hitmonet20-date2-s0
+# pushed 2026-12-09 23:22 eval-thermal-yolo26n-hitmonet20-date2-s0 after=thermal-yolo26n-hitmonet20-date2-s0
+# pushed 2026-12-10 00:18 eval-thermal-yolo26s-p2-hitmonet20-date2-s1 after=thermal-yolo26s-p2-hitmonet20-date2-s1
+# pushed 2026-12-10 01:59 thermal-score-pick after=eval-thermal-rfdetr-s-hitmonet20-date0-s0,eval-thermal-yolo26n-hitmonet20-date0-s0,eval-thermal-yolo26s-p2-hitmonet20-date0-s1,eval-thermal-rfdetr-s-hitmonet20-date1-s0,eval-thermal-yolo26n-hitmonet20-date1-s0,eval-thermal-yolo26s-p2-hitmonet20-date1-s1,eval-thermal-rfdetr-s-hitmonet20-date2-s0,eval-thermal-yolo26n-hitmonet20-date2-s0,eval-thermal-yolo26s-p2-hitmonet20-date2-s1
+# 6 Dec: export ONNX/TensorRT + latency (export/export_latency.py), one T4
+# 6 Dec: ByteTrack + N-of-M track confirmation on raw MONET test / BIRDSAI TrainReal sequences (eval/track_alerts.py)
+# 9 Dec: export re-run, onnxruntime pinned to 1.30.0 (7 Dec run segfaulted after a mid-run onnxruntime-gpu swap)
+# pushed 2026-12-09 23:22 thermal-export
+# 10 Dec: YOLO26s-P2 + mix seed 2 (3 seeds of the picked deploy model), then score all P2 seeds
+# pushed 2026-12-10 05:09 thermal-yolo26s-p2-hitmonet20-date0-s2
+# pushed 2026-12-10 05:09 thermal-yolo26s-p2-hitmonet20-date1-s2
+thermal-yolo26s-p2-hitmonet20-date2-s2
+eval-thermal-yolo26s-p2-hitmonet20-date0-s2 after=thermal-yolo26s-p2-hitmonet20-date0-s2
+eval-thermal-yolo26s-p2-hitmonet20-date1-s2 after=thermal-yolo26s-p2-hitmonet20-date1-s2
+eval-thermal-yolo26s-p2-hitmonet20-date2-s2 after=thermal-yolo26s-p2-hitmonet20-date2-s2
+thermal-score-p2seeds after=eval-thermal-yolo26s-p2-hitmonet20-date0-s2,eval-thermal-yolo26s-p2-hitmonet20-date1-s2,eval-thermal-yolo26s-p2-hitmonet20-date2-s2
