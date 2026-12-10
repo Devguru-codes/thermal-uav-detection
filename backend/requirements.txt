@@ -1,0 +1,13 @@
+# Runtime. Install ONE ONNX Runtime build: onnxruntime-gpu (CUDA / TensorRT providers) or onnxruntime (CPU only).
+fastapi>=0.135,<1
+uvicorn[standard]>=0.42,<1
+pydantic>=2.12,<3
+pydantic-settings>=2.13,<3
+python-multipart>=0.0.26
+aiosqlite>=0.22,<1
+numpy>=1.26,<3
+opencv-python>=4.10,<5
+onnxruntime-gpu>=1.26,<2
+ultralytics==8.4.221      # ByteTrack tracker and .pt -> .onnx export (same version as training)
+lap>=0.5.12               # ByteTrack assignment
+# For PROVIDER=tensorrt also install TensorRT 10.x (pip install tensorrt) matching your CUDA.
