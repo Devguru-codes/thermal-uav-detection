@@ -26,7 +26,7 @@ Notes:
 - Images with no boxes stay in their split as background images.
 - OtherVehicle is rare (102 training boxes, 34 test boxes). Expect its per-class AP to be noisy.
 - Filenames carry the capture conditions as `daynight_altitude_angle_weather_frame`, e.g. `0_100_30_0_03307.jpg` is day, 100 m, 30 degrees, sunny, frame 3307. The field meanings are inferred from the order in the repo's `tools/info/scenario.txt` and `weather.txt`. Capture dates are in the COCO JSON (`date_captured`).
-- Frames from the same flights appear in train, val and test. See `reports/data_analysis.md`, finding 1.
+- Frames from the same flights appear in train, val and test. See `research/reports/data_analysis.md`, finding 1.
 
 ## MONET (added to training)
 
@@ -38,7 +38,7 @@ Notes:
 | Content | About 53k thermal drone frames, 162k boxes, rural dirt-road and runway sites, 20-130 m altitude |
 | Official split | 14 train sequences (24.6 GB), 2 val (0.9 GB), 2 test (3.6 GB), one zip per sequence |
 | Our use | Every 10th frame in frame-number order. person -> Person, vehicle -> Car, `exclude` regions greyed out. Train and val are merged into HIT-UAV's train and val. MONET test is scored separately. |
-| Built by | Kaggle notebook `devgurucodes/thermal-extra-data` (`kaggle/thermal-extra-data/prep_extra_data.py`), **version 2** (30 Nov 2026). Training runs copy its `stats.json` into their results file. |
+| Built by | Kaggle notebook `devgurucodes/thermal-extra-data` (`research/kaggle/thermal-extra-data/prep_extra_data.py`), **version 2** (30 Nov 2026). Training runs copy its `stats.json` into their results file. |
 
 Counts in the version 2 build:
 

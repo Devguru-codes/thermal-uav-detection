@@ -1,0 +1,373 @@
+# Backend reference
+
+The API contract for the frontend developer and the map of the backend code. FastAPI also serves the live, generated version of this contract at `/docs` (Swagger UI) and `/openapi.json`.
+
+> Status (10 Dec 2026): written before the code, as the contract for milestones M1–M5 in [development_plan_for_backend.md](development_plan_for_backend.md). Each milestone updates this file to match what was built.
+
+## Conventions
+
+| Item | Rule |
+|---|---|
+| Base URL | `http://{HOST}:{PORT}{API_PREFIX}`; default `http://127.0.0.1:8000/api/v1` |
+| Auth | If `API_KEY` is set in `.env`, every endpoint except `/health` needs header `X-API-Key: <key>`; otherwise `401`. Empty `API_KEY` turns auth off |
+| Request ID | Send `X-Request-ID` to trace a request; the server generates one if missing and returns it on every response and in error bodies |
+| Content | JSON in and out (UTF-8) unless stated; file uploads are `multipart/form-data` |
+| Time | ISO 8601 in UTC, e.g. `2026-12-10T18:04:05.123Z` |
+| IDs | Strings with a type prefix: `vid_…` (video), `ses_…` (session), `alr_…` (alert) |
+| Boxes | `[x1, y1, x2, y2]` in pixels of the source frame, floats, origin top-left |
+| Classes | `Person`, `Car`, `Bicycle`, `OtherVehicle` (ids 0–3); taken from the model, not hard-coded |
+| Paging | List endpoints take `limit` and `cursor` and return `next_cursor` (`null` on the last page) |
+
+### Error body
+
+Every 4xx and 5xx response uses the same shape:
+
+```json
+{"error": {"code": "session_limit", "message": "Only 1 session may run at a time", "details": null, "request_id": "f3c1…"}}
+```
+
+| Status | `code` values | When |
+|---|---|---|
+| 400 | `bad_source`, `source_type_disabled`, `path_not_allowed` | Source cannot be used |
+| 401 | `unauthorized` | Missing or wrong `X-API-Key` |
+| 404 | `not_found` | Unknown id |
+| 409 | `session_limit`, `already_decided`, `video_in_use`, `session_not_running` | State conflict |
+| 413 | `too_large` | Upload over `MAX_UPLOAD_MB` |
+| 415 | `unsupported_media_type` | File type not allowed |
+| 422 | `validation_error`, `unreadable_media` | Bad field values, or a file that cannot be decoded |
+| 503 | `not_ready` | Model not loaded yet |
+| 500 | `internal_error` | Bug; details are in the server log under the request ID |
+
+## Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness (no auth) |
+| GET | `/ready` | Model loaded and warm |
+| GET | `/metrics` | Counters and latency percentiles |
+| GET | `/model` | Model, runtime and default thresholds |
+| POST | `/detect` | Detect objects in one image |
+| POST | `/videos` | Upload a video clip |
+| GET | `/videos` | List uploaded clips |
+| GET | `/videos/{video_id}` | One clip |
+| DELETE | `/videos/{video_id}` | Delete a clip |
+| POST | `/sessions` | Start detection, tracking and alerts on a source |
+| GET | `/sessions` | List sessions |
+| GET | `/sessions/{session_id}` | One session with live stats |
+| POST | `/sessions/{session_id}/stop` | Stop a session |
+| PATCH | `/sessions/{session_id}/alert-rule` | Change N, M or threshold while running |
+| GET | `/sessions/{session_id}/stream.mjpg` | Annotated live video |
+| GET | `/sessions/{session_id}/events` | Server-sent events: alerts, status, stats |
+| GET | `/sessions/{session_id}/summary` | Counts and operator decision stats |
+| GET | `/sessions/{session_id}/alerts.csv` | All alerts of a session as CSV |
+| GET | `/alerts` | List alerts with filters |
+| GET | `/alerts/{alert_id}` | One alert |
+| GET | `/alerts/{alert_id}/snapshot.jpg` | Frame crop saved when the alert fired |
+| POST | `/alerts/{alert_id}/decision` | Operator confirms or dismisses an alert |
+
+### GET /health
+
+No auth. Always `200` while the process runs.
+
+```json
+{"status": "ok", "version": "0.1.0", "uptime_s": 132.4}
+```
+
+### GET /ready
+
+`200` when the model is loaded and warmed up, else `503` with `not_ready`.
+
+```json
+{"ready": true, "provider": "tensorrt", "precision": "fp16", "warmup_ms": 3120.5}
+```
+
+### GET /metrics
+
+| Field | Type | Meaning |
+|---|---|---|
+| `uptime_s` | float | Seconds since start |
+| `requests_total` | int | HTTP requests served |
+| `detect` | object | `{count: int, latency_ms: {p50, p95, p99}}` for `/detect` |
+| `inference_ms` | object | `{p50, p95, p99}` of the model forward pass, all callers |
+| `sessions_active` | int | Running sessions |
+| `frames_processed_total` | int | Frames through the model in sessions |
+| `frames_dropped_total` | int | Frames dropped by backpressure |
+| `sse_clients` / `mjpeg_clients` | int | Connected viewers |
+| `gpu_memory_mb` | float or null | Used GPU memory, null on CPU |
+
+### GET /model
+
+```json
+{
+  "name": "yolo26s-p2-hitmonet20",
+  "file": "yolo26s-p2-hitmonet20-s0.onnx",
+  "sha256": "…",
+  "runtime": "onnxruntime",
+  "provider": "tensorrt",
+  "precision": "fp16",
+  "input_size": 640,
+  "classes": ["Person", "Car", "Bicycle", "OtherVehicle"],
+  "alert_classes": ["Person"],
+  "defaults": {"conf_threshold": 0.25, "alert": {"n": 5, "m": 10, "threshold": 0.40}},
+  "licence": "AGPL-3.0",
+  "tested_limits": "Held-out HIT-UAV dates mAP50 0.51; MONET 0.77; BIRDSAI night reserves about 0.01 (does not work there)"
+}
+```
+
+### POST /detect
+
+`multipart/form-data`.
+
+| Field | In | Type | Required | Default | Rule |
+|---|---|---|---|---|---|
+| `file` | form | file | yes | – | JPEG, PNG, BMP or TIFF (8- or 16-bit, grey or colour); at most `MAX_IMAGE_MB` |
+| `conf` | query | float | no | `CONF_THRESHOLD` | 0 < conf ≤ 1 |
+| `classes` | query | string | no | all | Comma list of class names, e.g. `Person,Car` |
+| `format` | query | string | no | `json` | `json` or `jpeg` (returns the image with boxes drawn) |
+
+`200` JSON:
+
+```json
+{
+  "width": 640, "height": 512,
+  "inference_ms": 4.8, "total_ms": 9.1,
+  "detections": [{"class_id": 0, "class_name": "Person", "score": 0.83, "box": [312.5, 140.2, 324.1, 166.0]}]
+}
+```
+
+Errors: `413`, `415`, `422 unreadable_media`, `503`.
+
+### POST /videos
+
+`multipart/form-data` with field `file`. Allowed extensions come from `ALLOWED_VIDEO_EXT` (default `mp4,avi,mkv,mov`); size up to `MAX_UPLOAD_MB`. The server checks that OpenCV can open the file and read one frame.
+
+`201`:
+
+```json
+{"video_id": "vid_8f2c…", "filename": "monet_test_clip.mp4", "size_bytes": 18234112,
+ "frames": 900, "fps": 30.0, "width": 640, "height": 512, "duration_s": 30.0,
+ "created_at": "2026-12-10T18:04:05.123Z"}
+```
+
+Errors: `413`, `415`, `422 unreadable_media`.
+
+### GET /videos, GET /videos/{video_id}, DELETE /videos/{video_id}
+
+`GET /videos?limit=50&cursor=` returns `{"items": [Video], "next_cursor": null}`. `DELETE` returns `204`, or `409 video_in_use` while a session reads it.
+
+### POST /sessions
+
+Starts reading the source, detecting, tracking and raising alerts.
+
+| Field | Type | Required | Default | Rule |
+|---|---|---|---|---|
+| `source.type` | string | yes | – | `video` (an uploaded clip), `file` (a path under `SOURCE_ALLOWED_DIRS`), `stream` (RTSP/HTTP URL), `webcam`; each type can be turned off in `ALLOWED_SOURCE_TYPES` |
+| `source.video_id` | string | for `video` | – | From `POST /videos` |
+| `source.path` | string | for `file` | – | Relative to an allowed folder; `..` is rejected |
+| `source.url` | string | for `stream` | – | `rtsp://`, `http://` or `https://` |
+| `source.index` | int | for `webcam` | 0 | ≥ 0 |
+| `alert.n` | int | no | `ALERT_N` (5) | 1 ≤ n ≤ m |
+| `alert.m` | int | no | `ALERT_M` (10) | 1 ≤ m ≤ `ALERT_M_MAX` |
+| `alert.threshold` | float | no | `ALERT_THRESHOLD` (0.40) | 0 < t ≤ 1 |
+| `conf_threshold` | float | no | `CONF_THRESHOLD` (0.25) | Lowest score passed to the tracker and drawn |
+| `realtime` | bool | no | `true` | For files: pace frames at the clip's fps (`false` = as fast as possible, for benchmarks) |
+| `loop` | bool | no | `false` | For files: restart at the end |
+| `max_fps` | float or null | no | `null` | Cap on processed frames per second |
+
+`201` returns a **Session**:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | `ses_…` |
+| `status` | string | `starting`, `running`, `stopping`, `stopped`, `finished` (source ended), `failed` |
+| `source` | object | As sent |
+| `alert` | object | `{n, m, threshold}` in force |
+| `conf_threshold` | float | In force |
+| `created_at`, `started_at`, `ended_at` | string or null | Times |
+| `error` | string or null | Reason when `failed` |
+| `stats` | object | `{frames_read, frames_processed, frames_dropped, fps, inference_ms_p50, latency_ms_p95, alerts_total, viewers}` |
+
+Errors: `400`, `404` (unknown `video_id`), `409 session_limit` (more than `MAX_SESSIONS`), `422`, `503`.
+
+### GET /sessions, GET /sessions/{session_id}
+
+`GET /sessions?status=running&limit=50&cursor=` returns `{"items": [Session], "next_cursor": null}`. Stats are live for running sessions and final for ended ones.
+
+### POST /sessions/{session_id}/stop
+
+Idempotent. `200` with the Session (`stopping` or `stopped`). The video file is kept.
+
+### PATCH /sessions/{session_id}/alert-rule
+
+Body: any of `{"n": int, "m": int, "threshold": float}`, same rules as above. Applies from the next frame. Tracks that already alerted stay confirmed and do not alert again. `200` with the Session; `409 session_not_running` if it has ended.
+
+### GET /sessions/{session_id}/stream.mjpg
+
+`multipart/x-mixed-replace; boundary=frame` stream of JPEG frames with boxes, track IDs and alert highlights; use it directly as an `<img src>`. Each viewer gets its own small queue: a slow viewer skips frames and never slows the pipeline.
+
+| Query | Type | Default | Rule |
+|---|---|---|---|
+| `quality` | int | `STREAM_JPEG_QUALITY` (80) | 10–95 |
+| `max_fps` | float | `STREAM_MAX_FPS` (15) | 1–60 |
+| `width` | int | source width | 160–1920, keeps aspect |
+| `draw` | string | `all` | `all` (every track), `alerts` (only alerting tracks), `none` (raw video) |
+
+The stream ends when the session ends. Browsers send no API-key header for `<img>`, so with `API_KEY` set this endpoint and `/events` also accept `?api_key=` (use only on a trusted network).
+
+### GET /sessions/{session_id}/events
+
+`text/event-stream` (server-sent events). A comment line `: ping` is sent every `SSE_HEARTBEAT_S` seconds. Each event has `id`, `event` and a JSON `data` line. To recover after a reconnect, reload `GET /alerts?session_id=…`.
+
+| `event` | `data` | When |
+|---|---|---|
+| `session.status` | `{"session_id", "status", "error"}` | On every status change |
+| `session.stats` | Session `stats` object plus `session_id` | Every `STATS_INTERVAL_S` seconds |
+| `alert.created` | An **Alert** | A track is confirmed by the N-of-M rule (after the row is saved) |
+| `alert.decided` | An **Alert** with its `decision` | After `POST /alerts/{id}/decision` |
+
+### GET /sessions/{session_id}/summary
+
+```json
+{"session_id": "ses_…", "status": "finished", "duration_s": 30.1, "frames_processed": 903, "fps_mean": 29.9,
+ "alerts_total": 12, "confirmed": 7, "dismissed": 4, "pending": 1,
+ "dismiss_rate": 0.364, "median_decision_s": 3.2}
+```
+
+### GET /sessions/{session_id}/alerts.csv
+
+`text/csv` download with one row per alert: `alert_id, session_id, track_id, class_name, score, x1, y1, x2, y2, frame_index, frame_time_s, created_at, status, decision, note, operator, decided_at, decision_s`.
+
+### GET /alerts
+
+| Query | Type | Default | Rule |
+|---|---|---|---|
+| `session_id` | string | all | – |
+| `status` | string | all | `pending`, `confirmed`, `dismissed` |
+| `limit` | int | 50 | 1–200 |
+| `cursor` | string | – | From `next_cursor` |
+
+Returns `{"items": [Alert], "next_cursor": null}`, newest first.
+
+**Alert**:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | `alr_…` |
+| `session_id` | string | Session that raised it |
+| `track_id` | int | ByteTrack ID within the session |
+| `class_name` | string | `Person` unless `ALERT_CLASSES` adds more |
+| `score` | float | Detector score on the confirming frame |
+| `box` | float[4] | Box on the confirming frame |
+| `frame_index` | int | Frame number in the source |
+| `frame_time_s` | float | Position in the source, seconds |
+| `created_at` | string | Time the alert was raised |
+| `status` | string | `pending`, `confirmed`, `dismissed` |
+| `decision` | object or null | `{decision, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
+| `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg` |
+
+### GET /alerts/{alert_id}, GET /alerts/{alert_id}/snapshot.jpg
+
+The alert as above, or the JPEG crop (box plus `SNAPSHOT_PAD` context) saved when it fired.
+
+### POST /alerts/{alert_id}/decision
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `decision` | string | yes | `confirm` or `dismiss` |
+| `note` | string | no | ≤ 500 characters |
+| `operator` | string | no | ≤ 64 characters |
+
+`200` with the updated Alert, and an `alert.decided` event. `409 already_decided` on a second decision.
+
+## Configuration (`.env`)
+
+All settings are read from environment variables or `backend/.env` at start-up and validated; an invalid value stops the server with a message naming the variable. `backend/.env.example` lists every key.
+
+| Variable | Type | Default | Meaning |
+|---|---|---|---|
+| `APP_ENV` | `development` / `production` | `development` | Production turns off `/docs` unless `DOCS_ENABLED=true` and requires `API_KEY` |
+| `HOST`, `PORT` | str, int | `127.0.0.1`, `8000` | Bind address |
+| `API_PREFIX` | str | `/api/v1` | Route prefix |
+| `API_KEY` | secret str | empty | Empty = auth off |
+| `CORS_ORIGINS` | comma list | empty | Allowed browser origins for the frontend |
+| `DOCS_ENABLED` | bool | `true` | Swagger UI at `/docs` |
+| `FRONTEND_ENABLED` | bool | `true` | Serve the basic page from `frontend/` at `/` |
+| `LOG_LEVEL`, `LOG_JSON` | str, bool | `INFO`, `false` | Logging |
+| `MODEL_NAME` | str | `yolo26s-p2-hitmonet20` | Name shown by `/model` |
+| `MODEL_PATH` | path | `../models/weights/yolo26s-p2-hitmonet20-s0.onnx` | ONNX file |
+| `MODEL_CLASSES` | comma list | `Person,Car,Bicycle,OtherVehicle` | Class names by id |
+| `MODEL_INPUT_SIZE` | int | `640` | Square input size the model was exported at |
+| `PROVIDER` | `cpu` / `cuda` / `tensorrt` | `cpu` | ONNX Runtime execution provider |
+| `PRECISION` | `fp32` / `fp16` | `fp32` | `fp16` applies to `tensorrt` |
+| `PROVIDER_FALLBACK` | bool | `false` | If the provider fails to load, fall back to the next one (`tensorrt` → `cuda` → `cpu`) instead of stopping |
+| `TRT_CACHE_DIR` | path | `../models/trt_cache` | TensorRT engine cache |
+| `TRT_WORKSPACE_MB` | int | `1024` | TensorRT build workspace |
+| `CPU_THREADS` | int | `0` | ONNX Runtime intra-op threads (0 = library default) |
+| `WARMUP_RUNS` | int | `10` | Forward passes at start-up |
+| `CONF_THRESHOLD` | float | `0.25` | Lowest detection score kept |
+| `ALERT_N`, `ALERT_M`, `ALERT_THRESHOLD` | int, int, float | `5`, `10`, `0.40` | N-of-M rule defaults |
+| `ALERT_M_MAX` | int | `300` | Largest window a client may ask for |
+| `ALERT_CLASSES` | comma list | `Person` | Classes that can raise alerts |
+| `TRACK_HIGH_THRESH`, `TRACK_LOW_THRESH`, `NEW_TRACK_THRESH`, `TRACK_BUFFER`, `MATCH_THRESH` | float/int | ByteTrack defaults as in the research | Tracker |
+| `MAX_SESSIONS` | int | `1` | Sessions running at once |
+| `FRAME_QUEUE_SIZE` | int | `2` | Frames waiting for the model; older ones are dropped |
+| `ALLOWED_SOURCE_TYPES` | comma list | `video,file` | Enabled source types |
+| `SOURCE_ALLOWED_DIRS` | comma list of paths | `../data/videos` | Folders `file` sources may read |
+| `UPLOAD_DIR` | path | `../data/uploads` | Uploaded clips |
+| `MAX_UPLOAD_MB`, `MAX_IMAGE_MB` | int | `500`, `20` | Upload limits |
+| `ALLOWED_VIDEO_EXT` | comma list | `mp4,avi,mkv,mov` | Upload types |
+| `DB_PATH` | path | `../data/backend.sqlite3` | SQLite database |
+| `SNAPSHOT_DIR`, `SNAPSHOT_PAD` | path, float | `../data/snapshots`, `0.5` | Alert crops and their context margin (fraction of box size) |
+| `STREAM_JPEG_QUALITY`, `STREAM_MAX_FPS`, `STREAM_CLIENT_QUEUE` | int, float, int | `80`, `15`, `2` | MJPEG defaults |
+| `SSE_HEARTBEAT_S`, `STATS_INTERVAL_S` | float | `15`, `1` | Event stream timing |
+
+Relative paths resolve from the `backend/` folder.
+
+## Code map
+
+```
+backend/app/
+  main.py              create_app(): app factory, lifespan (load model, open DB, stop sessions on shutdown)
+  config.py            Settings (pydantic-settings), get_settings()
+  errors.py            ApiError and the handlers that produce the error body
+  security.py          API-key dependency
+  logging.py           logging set-up, request-ID middleware
+  schemas.py           Pydantic request and response models (the contract above)
+  api/                 routers: system.py, detect.py, videos.py, sessions.py, alerts.py
+  inference/
+    engine.py          Detector (ONNX Runtime session)
+    processing.py      letterbox(), preprocess(), postprocess(), draw()
+  tracking/
+    tracker.py         Tracker (ByteTrack wrapper)
+    alerts.py          AlertRule (N-of-M)
+  pipeline/
+    sources.py         FrameSource and open_source()
+    session.py         Session (threads, queues, stats)
+    broadcast.py       FrameBroadcaster (MJPEG), EventBus (SSE)
+    manager.py         SessionManager
+  storage/
+    db.py              Database (aiosqlite): schema, sessions, alerts, decisions
+    files.py           upload and snapshot storage, safe paths
+  metrics.py           counters and latency percentiles
+```
+
+### Main classes and functions
+
+| Name | Signature | Returns | Notes |
+|---|---|---|---|
+| `create_app` | `create_app(settings: Settings \| None = None)` | `FastAPI` | Tests pass their own `Settings` |
+| `get_settings` | `get_settings()` | `Settings` | Cached; reads `.env` |
+| `Detector` | `Detector(model_path: Path, classes: list[str], input_size: int, provider: Literal["cpu","cuda","tensorrt"], precision: Literal["fp32","fp16"], trt_cache_dir: Path, trt_workspace_mb: int, cpu_threads: int, fallback: bool)` | – | Loads the ONNX session; `provider_in_use` says what actually loaded |
+| `Detector.warmup` | `warmup(runs: int)` | `float` (ms) | Runs dummy frames |
+| `Detector.detect` | `detect(frame: np.ndarray, conf: float)` | `list[Detection]` | `frame`: `uint8`/`uint16`, `H×W` or `H×W×3`; thread-safe for one caller at a time |
+| `Detection` | dataclass `(class_id: int, score: float, box: tuple[float, float, float, float])` | – | Pixel `xyxy` in the input frame |
+| `letterbox` | `letterbox(img: np.ndarray, size: int)` | `(np.ndarray, LetterboxMeta)` | Resize with aspect kept, pad to square |
+| `preprocess` | `preprocess(frame: np.ndarray, size: int)` | `(np.ndarray[1,3,S,S] float32, LetterboxMeta)` | Grey and 16-bit frames converted to 8-bit, 3-channel |
+| `postprocess` | `postprocess(out: np.ndarray, meta: LetterboxMeta, conf: float)` | `list[Detection]` | YOLO26 end-to-end output `[1, N, 6]` = `x1, y1, x2, y2, score, class`; no NMS needed |
+| `Tracker` | `Tracker(frame_rate: float, cfg: TrackerConfig)` / `update(dets: list[Detection], frame_shape: tuple[int, int])` | `list[Track]` | `Track(track_id: int, class_id: int, score: float, box: tuple)` |
+| `AlertRule` | `AlertRule(n: int, m: int, threshold: float, classes: set[int])` / `update(tracks: list[Track])` | `list[AlertHit]` | `AlertHit(track: Track, new: bool)`; same output as the research `alerts()` |
+| `AlertRule.reconfigure` | `reconfigure(n: int, m: int, threshold: float)` | `None` | Keeps confirmed tracks |
+| `open_source` | `open_source(spec: SourceSpec, settings: Settings)` | `FrameSource` | `FrameSource.read() -> tuple[np.ndarray, float] \| None`, `.fps`, `.size`, `.close()` |
+| `Session` | `Session(spec: SessionCreate, detector: Detector, db: Database, settings: Settings)` / `start()`, `stop()`, `reconfigure(rule)`, `frames(quality, max_fps, width, draw)`, `events()` | – | `frames()` and `events()` are async iterators for the streaming endpoints |
+| `SessionManager` | `create(spec)`, `get(id)`, `stop(id)`, `shutdown()` | `Session` | Enforces `MAX_SESSIONS` |
+| `Database` | `connect()`, `create_session(...)`, `finish_session(...)`, `insert_alert(...)`, `decide(alert_id, decision, note, operator)`, `list_alerts(session_id, status, limit, cursor)`, `summary(session_id)` | dicts / models | `decide` raises `AlreadyDecided` → `409` |

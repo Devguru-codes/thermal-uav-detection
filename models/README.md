@@ -60,7 +60,7 @@ results = model("thermal_frame.jpg", imgsz=640)
 
 ```python
 from rfdetr import RFDETRSmall        # rfdetr[train]==1.12.1; RFDETRMedium for the -m checkpoint
-model = RFDETRSmall().from_checkpoint("hituav-rfdetr-s-s0.pth", trust_checkpoint=True)  # as in train/hituav_train.py
+model = RFDETRSmall().from_checkpoint("hituav-rfdetr-s-s0.pth", trust_checkpoint=True)  # as in research/train/hituav_train.py
 detections = model.predict("thermal_frame.jpg", threshold=0.5)
 ```
 

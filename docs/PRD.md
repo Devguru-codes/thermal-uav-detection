@@ -47,7 +47,7 @@ A detector that marks people and vehicles in thermal drone frames and passes the
 |---|---|---|
 | F1 | Train YOLO26 and RF-DETR on HIT-UAV with one script and pinned library versions | Done |
 | F2 | Splits that hold out whole capture dates, so test frames never neighbour training frames | Done (folds date0–2) |
-| F3 | One scorer for every model family: AP25/AP50/AP50-95, per class, per size, altitude and day/night | Done (`eval/score.py`) |
+| F3 | One scorer for every model family: AP25/AP50/AP50-95, per class, per size, altitude and day/night | Done (`research/eval/score.py`) |
 | F4 | An operating threshold frozen on validation data (precision ≥ 0.9), then recall and false alarms at it | Done |
 | F5 | Cross-domain tests: MONET test (new scenery) and BIRDSAI (held out, never trained on) | Done |
 | F6 | Person false alarms on animals (BIRDSAI), the main night-time confuser | Done |

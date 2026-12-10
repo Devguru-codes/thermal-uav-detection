@@ -2,7 +2,7 @@
 
 Every notebook from this project that finished on Kaggle, pulled with `kaggle kernels pull` (the exact code that ran) and its metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json` or `scores.json`. Weights are in [models/](../models/README.md).
 
-The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `kaggle/make_kernels.py`. Runs still training on 2 Dec 2026 are not included yet.
+The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. Runs still training on 2 Dec 2026 are not included yet.
 
 ## Data preparation and analysis (3)
 

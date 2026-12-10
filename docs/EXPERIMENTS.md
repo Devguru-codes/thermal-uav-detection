@@ -1,20 +1,20 @@
 # Experiment log
 
-The full record behind the summary in the [README](../README.md). Numbers marked "Ultralytics" come from the training run's own test pass; "our scorer" means `eval/score.py`, which scores every model family the same way. Raw scorer outputs are in `reports/scores_*.json`.
+The full record behind the summary in the [README](../README.md). Numbers marked "Ultralytics" come from the training run's own test pass; "our scorer" means `research/eval/score.py`, which scores every model family the same way. Raw scorer outputs are in `research/reports/scores_*.json`.
 
 ## Run-by-run status (2 Dec 2026)
 
 | Step | State |
 |---|---|
-| Data checked, pinned and analysed (`reports/data_analysis.md`) | Done |
+| Data checked, pinned and analysed (`research/reports/data_analysis.md`) | Done |
 | MONET + BIRDSAI prep (`thermal-extra-data` v3, Kaggle CPU) | Done (`DATA.md`) |
 | Baselines on the official split: YOLO26s, YOLO26n, RF-DETR-S, YOLO26s on HIT+MONET | Done (see Results) |
 | Date-disjoint folds, YOLO26s on folds date0-2 | Done |
-| Shared evaluator (prediction dumps + `eval/score.py`) | Done; first full scoring 30 Nov |
-| Next-steps review (`reports/next_steps_review.md`, Fable 5.2) | Done; two-week plan in progress |
+| Shared evaluator (prediction dumps + `research/eval/score.py`) | Done; first full scoring 30 Nov |
+| Next-steps review (`research/reports/next_steps_review.md`, Fable 5.2) | Done; two-week plan in progress |
 | RF-DETR-M, 960 px, HIT+MONET (plan headline model) | Seed 0 done: 0.879 mAP50 official test (best epoch 20, early-stopped ~35, 6.2 h on 2x T4). Cross-domain (our scorer, Person AP50): MONET test 0.837 (MONET was in its training data), BIRDSAI dev 0.004. Every model so far scores ≤ 0.03 on BIRDSAI |
 | YOLO26m | On hold (the review recommends the date-disjoint split instead) |
-| DontCare ignore regions + grey-image augmentation (`reports/replication_review.md`) | `flipud` tested: it hurts (see the date folds). The first `ignore` greyed nothing, now fixed (HIT-UAV's COCO files use the key `annotation`). `ignore`-only folds (148 greyed), our scorer: 0.480/0.444/0.524 vs plain 2-seed means 0.507/0.469/0.525. No gain; Bicycle drops. Dropped |
+| DontCare ignore regions + grey-image augmentation (`research/reports/replication_review.md`) | `flipud` tested: it hurts (see the date folds). The first `ignore` greyed nothing, now fixed (HIT-UAV's COCO files use the key `annotation`). `ignore`-only folds (148 greyed), our scorer: 0.480/0.444/0.524 vs plain 2-seed means 0.507/0.469/0.525. No gain; Bicycle drops. Dropped |
 | Resolution probe, fold date0: YOLO26s at 960 and 1280, `yolo26s-p2` at 640 | 960 and 1280 done: 0.509 and 0.515 vs 0.507 at 640 (Ultralytics, date0); Person AP50 0.797 → 0.802 → 0.855. P2 at 640: 0.511 (Person 0.834). Our scorer: 640 0.506, 960 0.504, 1280 0.511, P2 0.505; Person recall at 0.1 false alarms per image 0.48 → 0.54/0.53/0.58. Helps people, not overall mAP |
 | Seed spread: plain folds at seed 1 | Our scorer, seed 0 vs 1: date0 0.506/0.508, date1 0.499/0.439, date2 0.536/0.514. date1 and date2 swing 0.02–0.06, mostly Bicycle (137 test boxes on date1), so one-seed differences under ~0.05 are noise |
 | Data-mix probe, fold date0, 960 px: HIT + every 20th MONET frame (`data=hitmonet20`, 219 frames) vs HIT-only | Our scorer: 0.528 vs 0.504 (Person 0.865 vs 0.816; MONET Person 0.730 vs 0.426). 1:1 arm (`hitmonet2`), our scorer: 0.500 (Car 0.76 vs 0.79; MONET Person 0.855), so more MONET buys MONET accuracy at HIT-UAV's cost; keep the small dose. At 640 on all three folds (our scorer, seed 0): mAP50 0.535/0.486/0.485 vs plain 2-seed means 0.507/0.469/0.525 (mean 0.502 vs 0.500); Person AP50 0.872/0.823/0.718 vs 0.807/0.801/0.735; Person recall at 0.1 FPPI 0.57/0.48/0.31 vs 0.49/0.36/0.34; MONET Person 0.60–0.71 vs 0.28–0.38. So: better for people on 2 of 3 folds, overall flat. Seed 1 and P2 + mix queued (`thermal-score-mix2`); pretrain-then-fine-tune arm not built |
@@ -47,7 +47,7 @@ RF-DETR's own per-class scores are AP50-95, so they aren't comparable with the A
 
 - **Most of the drop is on rare classes.** Holding out whole capture dates drops mAP50 from 0.88 to about 0.52. OtherVehicle collapses (102 training boxes, spread across dates) and Bicycle halves. People and cars fall less, from about 0.93/0.95 to 0.77/0.85.
 - **The folds agree closely** (0.507-0.521), so 0.52 is a stable honest number for YOLO26s.
-- **Vertical flips hurt** (`flipud=0.5`, hue/saturation jitter off; runs named `…-flipud-ignore-s0`, but their `ignore` greyed nothing). Our scorer, held-out dates: mAP50 0.506/0.499/0.536 → 0.515/0.413/0.490 (mean 0.514 → 0.473). Person AP50 is flat (0.787 → 0.795), Bicycle drops (0.429 → 0.299, date1 0.355 → 0.034), MONET test drops (0.223 → 0.178). One seed, but no fold gains more than 0.01. Scores: `reports/scores_2026-12-01.json`.
+- **Vertical flips hurt** (`flipud=0.5`, hue/saturation jitter off; runs named `…-flipud-ignore-s0`, but their `ignore` greyed nothing). Our scorer, held-out dates: mAP50 0.506/0.499/0.536 → 0.515/0.413/0.490 (mean 0.514 → 0.473). Person AP50 is flat (0.787 → 0.795), Bicycle drops (0.429 → 0.299, date1 0.355 → 0.034), MONET test drops (0.223 → 0.178). One seed, but no fold gains more than 0.01. Scores: `research/reports/scores_2026-12-01.json`.
 
 ### Cross-domain, preliminary (30 Nov; `thermal-score-prelim`, seed 0, AP only)
 

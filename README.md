@@ -29,8 +29,8 @@ It is built as **decision support with a human in the loop**: the model flags de
 2. **Seed noise is large on held-out dates.** Two seeds of the same model differ by up to 0.06 mAP50 on one fold, mostly on Bicycle, which has only 137 test boxes on that fold. Single-seed gains below about 0.05 are not trusted.
 3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
 4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
-5. **A small dose of MONET helps people and transfers to MONET, but no recipe beats the plain baseline on overall held-out mAP.** With a P2 head the first seed scored 0.523; over three seeds it is 0.507 ± 0.014 vs 0.500, inside seed noise (`reports/scores_2026-12-10_p2seeds.json`). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
-6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`reports/scores_2026-12-02_birdsai_animals.json`).
+5. **A small dose of MONET helps people and transfers to MONET, but no recipe beats the plain baseline on overall held-out mAP.** With a P2 head the first seed scored 0.523; over three seeds it is 0.507 ± 0.014 vs 0.500, inside seed noise (`research/reports/scores_2026-12-10_p2seeds.json`). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
+6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`research/reports/scores_2026-12-02_birdsai_animals.json`).
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
 
 ---
@@ -53,7 +53,7 @@ Considered for later phases (not used yet): [VisDrone](https://github.com/VisDro
 
 ### Models tested and the one we chose
 
-Every model below trained on HIT-UAV plus every 20th MONET frame and was scored by the same scorer on the three held-out date folds (means over date0–2). Latency is end-to-end on a T4, batch 1, 640 px (`reports/export_latency_2026-12-10.md`).
+Every model below trained on HIT-UAV plus every 20th MONET frame and was scored by the same scorer on the three held-out date folds (means over date0–2). Latency is end-to-end on a T4, batch 1, 640 px (`research/reports/export_latency_2026-12-10.md`).
 
 | Model | Licence | Seeds | HIT mAP50 | HIT mAP50-95 | HIT Person AP50 | MONET mAP50 | Person false alarms on BIRDSAI animals /100 frames | T4 latency | Weights |
 |---|---|---|---|---|---|---|---|---|---|
@@ -132,15 +132,15 @@ Inverting image polarity drops every model to zero, so the models rely on white-
 
 ```mermaid
 flowchart LR
-    A[HIT-UAV<br/>pinned commit] --> P[train/hituav_train.py<br/>layout, folds, MONET mix]
+    A[HIT-UAV<br/>pinned commit] --> P[research/train/hituav_train.py<br/>layout, folds, MONET mix]
     M[MONET<br/>Kaggle CPU build] --> P
     P --> T[Kaggle GPU notebook<br/>YOLO26 or RF-DETR]
     T --> W[best weights +<br/>test metrics]
-    W --> E[eval/thermal_eval.py<br/>dumps on MONET test<br/>and BIRDSAI dev]
+    W --> E[research/eval/thermal_eval.py<br/>dumps on MONET test<br/>and BIRDSAI dev]
     B[BIRDSAI<br/>held out] --> E
-    W --> S[eval/score.py<br/>one scorer for all models]
+    W --> S[research/eval/score.py<br/>one scorer for all models]
     E --> S
-    S --> R[reports/scores_*.json]
+    S --> R[research/reports/scores_*.json]
 ```
 
 - **Splits.** The official HIT-UAV split, plus three **date-disjoint folds** (date0–2). Each holds out a whole set of capture dates, so no flight appears in both train and test.
@@ -154,30 +154,35 @@ flowchart LR
   - recall at 0.1 and 1 false alarms per image;
   - Person false alarms on animals;
   - date-cluster bootstrap CIs.
-- **Compute.** `kaggle/queue_runner.py` pushes notebooks from `kaggle/queue.txt` as GPU and CPU slots free up, with `after=` dependencies. Evaluation and scoring run in CPU sessions, which cost no GPU quota.
+- **Compute.** `research/kaggle/queue_runner.py` pushes notebooks from `research/kaggle/queue.txt` as GPU and CPU slots free up, with `after=` dependencies. Evaluation and scoring run in CPU sessions, which cost no GPU quota.
 
 ---
 
 ## Repository layout
 
 ```
-train/hituav_train.py        one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
-eval/thermal_eval.py         cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
-eval/score.py                the shared scorer
-eval/analyze_hituav.py       HIT-UAV statistics, figures and date folds
-eval/domain_stats.py         MONET and BIRDSAI statistics
-kaggle/make_kernels.py       writes one Kaggle notebook folder per run, eval or scorer
-kaggle/queue_runner.py       keeps both GPUs busy from kaggle/queue.txt
-kaggle/queue.txt             the run queue, with a note on why each batch was queued
-kaggle/thermal-extra-data/   Kaggle CPU notebook that builds MONET and BIRDSAI
-reports/                     data analysis, reviews, scorer outputs (scores_*.json)
-notebooks/                   every finished Kaggle notebook: the code that ran, metadata, log, result files
-models/                      weights manifest (SHA-256, metrics); the weights are on the GitHub release
-docs/                        PRD, roadmap, experiment log, original project plan
-DATA.md                      dataset sources, pinned versions, counts, licences
+backend/                              FastAPI inference service: API, inference (ONNX Runtime: CPU / CUDA / TensorRT), tracking, alerts, storage
+frontend/                             basic operator test page served by the backend; the real frontend replaces it
+research/                             everything that produced the results above
+  train/hituav_train.py               one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
+  eval/thermal_eval.py                cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
+  eval/score.py                       the shared scorer
+  eval/track_alerts.py                ByteTrack + N-of-M alert analysis
+  eval/analyze_hituav.py              HIT-UAV statistics, figures and date folds
+  eval/domain_stats.py                MONET and BIRDSAI statistics
+  export/export_latency.py            ONNX / TensorRT export and T4 latency
+  kaggle/make_kernels.py              writes one Kaggle notebook folder per run, eval or scorer
+  kaggle/queue_runner.py              keeps both GPUs busy from kaggle/queue.txt
+  kaggle/queue.txt                    the run queue, with a note on why each batch was queued
+  kaggle/thermal-extra-data/          Kaggle CPU notebook that builds MONET and BIRDSAI
+  reports/                            data analysis, reviews, scorer outputs (scores_*.json), latency, tracking
+notebooks/                            every Kaggle notebook that ran: the code, metadata, log and result files
+models/                               model manifest (SHA-256, metrics), model card, download script; weights/ is git-ignored
+docs/                                 PRD, roadmap, experiment log, backend reference and plan, original project plan
+DATA.md                               dataset sources, pinned versions, counts, licences
 ```
 
-Generated notebook folders (`kaggle/*-s<seed>/`, `kaggle/eval-*/`, `kaggle/thermal-score*/`) are git-ignored. Recreate them with `make_kernels.py`.
+Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-*/`, `research/kaggle/thermal-score*/`) are git-ignored. Recreate them with `make_kernels.py`.
 
 ---
 
@@ -185,37 +190,37 @@ Generated notebook folders (`kaggle/*-s<seed>/`, `kaggle/eval-*/`, `kaggle/therm
 
 Requirements: Python 3.11, the [Kaggle CLI](https://github.com/Kaggle/kaggle-api), and a Kaggle account with phone verification (needed for GPU). Point `KAGGLE_API_TOKEN` at your own token file and never commit it.
 
-1. Change `USER` in `kaggle/make_kernels.py` to your Kaggle username.
+1. Change `USER` in `research/kaggle/make_kernels.py` to your Kaggle username.
 2. Build MONET and BIRDSAI once (CPU notebook):
    ```powershell
-   kaggle kernels push -p kaggle/thermal-extra-data
+   kaggle kernels push -p research/kaggle/thermal-extra-data
    ```
 3. Generate and push training runs. The spec is `model:seed[:data[:split[:imgsz[:epochs]]]][+opt]`:
    ```powershell
-   python kaggle/make_kernels.py yolo26s:0 yolo26s:0:hit:date1 rfdetr-m:0:hitmonet:official:960
+   python research/kaggle/make_kernels.py yolo26s:0 yolo26s:0:hit:date1 rfdetr-m:0:hitmonet:official:960
    ```
    ```powershell
-   kaggle kernels push -p kaggle/hituav-yolo26s-s0
+   kaggle kernels push -p research/kaggle/hituav-yolo26s-s0
    ```
 4. Cross-domain dumps and scoring (CPU):
    ```powershell
-   python kaggle/make_kernels.py eval:hituav-yolo26s-s0 score:hituav-yolo26s-s0,eval-hituav-yolo26s-s0
+   python research/kaggle/make_kernels.py eval:hituav-yolo26s-s0 score:hituav-yolo26s-s0,eval-hituav-yolo26s-s0
    ```
-5. Or list everything in `kaggle/queue.txt` and let the runner push it as slots free up:
+5. Or list everything in `research/kaggle/queue.txt` and let the runner push it as slots free up:
    ```powershell
-   python kaggle/queue_runner.py 48
+   python research/kaggle/queue_runner.py 48
    ```
 
 Offline self-checks (a few seconds each; they also run at the start of every Kaggle notebook):
 
 ```powershell
-python train/hituav_train.py --selfcheck
+python research/train/hituav_train.py --selfcheck
 ```
 ```powershell
-python kaggle/thermal-extra-data/prep_extra_data.py --selfcheck
+python research/kaggle/thermal-extra-data/prep_extra_data.py --selfcheck
 ```
 ```powershell
-python eval/thermal_eval.py --selfcheck
+python research/eval/thermal_eval.py --selfcheck
 ```
 
 Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its notebook's output.
@@ -254,15 +259,17 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | Problem, users, goals, requirements, success metrics, risks |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, running and next |
+| [docs/backend.md](docs/backend.md) | Backend API reference: every endpoint, field, type, status code and setting |
+| [docs/development_plan_for_backend.md](docs/development_plan_for_backend.md) | Backend milestones, tests and what was dropped and why |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Run-by-run log with every number |
 | [docs/project_plan.md](docs/project_plan.md) | The original two-project plan (thermal detection and counter-drone) with sources |
 | [models/README.md](models/README.md) | Trained weights (25 checkpoints, named by notebook id) and how to load them |
 | [notebooks/README.md](notebooks/README.md) | Index of the 60 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
-| [reports/error_gallery/error_gallery.md](reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
-| [reports/data_analysis.md](reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
-| [reports/next_steps_review.md](reports/next_steps_review.md) | Review of the experiment plan |
-| [reports/replication_review.md](reports/replication_review.md) | Notes on replicating published HIT-UAV training settings |
+| [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
+| [research/reports/data_analysis.md](research/reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
+| [research/reports/next_steps_review.md](research/reports/next_steps_review.md) | Review of the experiment plan |
+| [research/reports/replication_review.md](research/reports/replication_review.md) | Notes on replicating published HIT-UAV training settings |
 
 ---
 
