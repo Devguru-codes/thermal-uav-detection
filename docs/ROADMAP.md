@@ -34,7 +34,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 | HIT + small MONET dose (every 20th frame) | Mean 0.502 vs 0.500; Person better on 2 of 3 folds; MONET Person 0.3 → 0.6–0.7 | ✅ See seed 1 below |
 | HIT + 1:1 MONET | 0.500 on date0, cars worse | ✅ Dropped |
 | HIT + small MONET dose, seed 1 | Our scorer, 2-seed means: 0.526/0.478/0.499 (mean 0.501 vs 0.500); Person 0.846/0.809/0.718 vs 0.807/0.801/0.735 | ✅ People better on 2 of 3 folds; keep |
-| P2 head + small MONET mix, 3 folds (seed 0) | Our scorer: 0.529/0.520/0.521, mean **0.523** vs 0.500; Person recall at 0.1 FPPI 0.61/0.41/0.32 (`scores_2026-12-05_mix2.json`) | ✅ Best and steadiest so far; seeds 1–2 in Phase 4 |
+| P2 head + small MONET mix, 3 folds (seed 0) | Our scorer: 0.529/0.520/0.521, mean **0.523** vs 0.500; Person recall at 0.1 FPPI 0.61/0.41/0.32 (`scores_2026-12-05_mix2.json`) | ✅ Seed 0 was lucky: 3-seed mean 0.507 ± 0.014 (Phase 4), the same as the baseline on HIT; kept for MONET and false alarms |
 | Animal hard negatives (`+animalneg`): BIRDSAI TrainReal split by sequence; half the animal-only sequences train as negatives, the rest form `birdsai_devB` | YOLO26s mix date0, 2 seeds: person-on-animal false alarms on `birdsai_devB` 104/96 → 42/32 per 100 frames; HIT date0 unchanged (0.530/0.522 vs 0.535/0.517); BIRDSAI Person AP still ≤ 0.002. RF-DETR-S: 316 per 100 frames, AP 0.006, no help (`reports/scores_2026-12-07_animalneg.json`) | ✅ Cuts animal false alarms for YOLO but finds no more people; not in the final recipe |
 | Pretrain on MONET, then fine-tune on HIT | – | 💤 Not needed for the pick |
 
@@ -42,15 +42,17 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
 - ✅ Model-pick runs, all with the small MONET mix on the three date folds (`thermal-score-pick`, 10 Dec; `reports/scores_2026-12-10_pick.json`). Means over date0–2 on our scorer:
 
-  | Model | HIT mAP50 | HIT mAP50-95 | MONET mAP50 | BIRDSAI person-on-animal /100 frames | T4 latency |
+  | Model | HIT mAP50 | HIT mAP50-95 | MONET mAP50 | BIRDSAI person-on-animal /100 frames (`birdsai_devB`, fold mean) | T4 latency |
   |---|---|---|---|---|---|
-  | RF-DETR-S (seed 0) | **0.628** | **0.362** | 0.731 | ~185 | 47 ms PyTorch |
-  | YOLO26s-P2 seed 0 | 0.523 | 0.291 | **0.804** | ~70 | ~5 ms TensorRT FP16 (YOLO26s) |
-  | YOLO26s-P2 seed 1 | 0.500 | 0.275 | 0.756 | ~90 | same |
-  | YOLO26n (seed 0) | 0.495 | 0.269 | 0.717 | ~38 | 4.3 ms TensorRT FP16 |
+  | RF-DETR-S (seed 0) | **0.628** | **0.362** | 0.731 | 216 | 47 ms PyTorch |
+  | YOLO26s-P2 seed 0 | 0.523 | 0.291 | **0.804** | 52 | ~5 ms TensorRT FP16 (YOLO26s) |
+  | YOLO26s-P2 seed 1 | 0.500 | 0.275 | 0.756 | 82 | same |
+  | YOLO26s-P2 seed 2 | 0.499 | 0.271 | 0.755 | 48 | same |
+  | **YOLO26s-P2, 3-seed mean** | **0.507 ± 0.014** | 0.279 | **0.772** | 61 | same |
+  | YOLO26n (seed 0) | 0.495 | 0.269 | 0.717 | 39 | 4.3 ms TensorRT FP16 |
 
 - ✅ Pick: **YOLO26s-P2 + mix is the deployed model** (better on MONET, fewer false alarms, about 9x faster with TensorRT). RF-DETR-S is reported as the accuracy ceiling: +0.10 HIT mAP50, well beyond the 0.02 seed spread
-- 🔄 Third seed of the pick: YOLO26s-P2 + mix seed 2 on date0–2, then `thermal-score-p2seeds` over all three seeds (queued 10 Dec)
+- ✅ Three seeds of the pick (`thermal-score-p2seeds`, `reports/scores_2026-12-10_p2seeds.json`): HIT mAP50 0.520/0.483/0.519 by fold, mean 0.507 ± 0.014 across seeds, level with plain YOLO26s (0.500). Seed 0's 0.523 was the best of the three. The pick stands on MONET, false alarms and speed, not on HIT accuracy
 - 💤 HIT-only control, to see what MONET adds on BIRDSAI
 - ✅ Edge model: YOLO26n on the date folds (above); D-FINE-N not started
 - ⏳ Augmentation ablation for the final recipe

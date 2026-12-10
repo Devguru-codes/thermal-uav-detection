@@ -29,7 +29,7 @@ It is built as **decision support with a human in the loop**: the model flags de
 2. **Seed noise is large on held-out dates.** Two seeds of the same model differ by up to 0.06 mAP50 on one fold, mostly on Bicycle, which has only 137 test boxes on that fold. Single-seed gains below about 0.05 are not trusted.
 3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
 4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
-5. **A small dose of MONET helps people and transfers to MONET; with a P2 head it is the best recipe so far** (0.523 mean held-out mAP50 vs 0.500, one seed). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
+5. **A small dose of MONET helps people and transfers to MONET, but no recipe beats the plain baseline on overall held-out mAP.** With a P2 head the first seed scored 0.523; over three seeds it is 0.507 ± 0.014 vs 0.500, inside seed noise (`reports/scores_2026-12-10_p2seeds.json`). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
 6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`reports/scores_2026-12-02_birdsai_animals.json`).
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
 
@@ -65,7 +65,7 @@ The HIT-UAV paper reports 0.8475 for YOLOv4 on this split. RF-DETR's per-class s
 
 ### Held-out capture dates (honest numbers, our scorer, mAP50)
 
-Each fold holds out a set of capture dates. The plain baseline is the mean of two seeds; the other rows are one seed.
+Each fold holds out a set of capture dates. Rows say how many seeds they average; the rest are one seed.
 
 | Recipe (YOLO26s, 640 px) | date0 | date1 | date2 | Mean | Verdict |
 |---|---|---|---|---|---|
@@ -73,7 +73,9 @@ Each fold holds out a set of capture dates. The plain baseline is the mean of tw
 | + vertical flips | 0.515 | 0.413 | 0.490 | 0.473 | Hurts, dropped |
 | + DontCare regions greyed out | 0.480 | 0.444 | 0.524 | 0.483 | No gain, dropped |
 | + every 20th MONET frame (2-seed mean) | 0.526 | 0.478 | 0.499 | 0.501 | Flat overall; Person AP50 0.846/0.809/0.718 vs 0.807/0.801/0.735 |
-| P2 head + every 20th MONET frame (seed 0) | 0.529 | 0.520 | 0.521 | **0.523** | Best and steadiest so far; Person recall at 0.1 FPPI 0.61/0.41/0.32; seed 1 queued |
+| P2 head + every 20th MONET frame (3-seed mean) | 0.520 | 0.483 | 0.519 | 0.507 | Flat overall (seed means 0.523/0.500/0.499); Person AP50 0.854/0.815/0.731; MONET mAP50 0.772. The deployed model |
+
+Model pick, all with every 20th MONET frame (`reports/scores_2026-12-10_pick.json`): RF-DETR-S scores 0.647/0.604/0.634 (mean **0.628**, one seed), 0.12 above YOLO26s-P2, but is about 9x slower (47 ms vs about 5 ms with TensorRT on a T4) and makes 3–4x more Person false alarms on BIRDSAI animals. YOLO26n scores 0.495. YOLO26s-P2 + mix is the deployed model; RF-DETR-S is the accuracy ceiling.
 
 ### Fold date0: resolution and data mix (our scorer)
 

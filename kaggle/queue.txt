@@ -131,8 +131,8 @@
 # 10 Dec: YOLO26s-P2 + mix seed 2 (3 seeds of the picked deploy model), then score all P2 seeds
 # pushed 2026-12-10 05:09 thermal-yolo26s-p2-hitmonet20-date0-s2
 # pushed 2026-12-10 05:09 thermal-yolo26s-p2-hitmonet20-date1-s2
-thermal-yolo26s-p2-hitmonet20-date2-s2
-eval-thermal-yolo26s-p2-hitmonet20-date0-s2 after=thermal-yolo26s-p2-hitmonet20-date0-s2
-eval-thermal-yolo26s-p2-hitmonet20-date1-s2 after=thermal-yolo26s-p2-hitmonet20-date1-s2
-eval-thermal-yolo26s-p2-hitmonet20-date2-s2 after=thermal-yolo26s-p2-hitmonet20-date2-s2
-thermal-score-p2seeds after=eval-thermal-yolo26s-p2-hitmonet20-date0-s2,eval-thermal-yolo26s-p2-hitmonet20-date1-s2,eval-thermal-yolo26s-p2-hitmonet20-date2-s2
+# pushed 2026-12-10 05:52 thermal-yolo26s-p2-hitmonet20-date2-s2
+# pushed 2026-12-10 05:52 eval-thermal-yolo26s-p2-hitmonet20-date0-s2 after=thermal-yolo26s-p2-hitmonet20-date0-s2
+# pushed 2026-12-10 06:07 eval-thermal-yolo26s-p2-hitmonet20-date1-s2 after=thermal-yolo26s-p2-hitmonet20-date1-s2
+# pushed 2026-12-10 06:36 eval-thermal-yolo26s-p2-hitmonet20-date2-s2 after=thermal-yolo26s-p2-hitmonet20-date2-s2
+# pushed 2026-12-10 11:42 thermal-score-p2seeds after=eval-thermal-yolo26s-p2-hitmonet20-date0-s2,eval-thermal-yolo26s-p2-hitmonet20-date1-s2,eval-thermal-yolo26s-p2-hitmonet20-date2-s2
