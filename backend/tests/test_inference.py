@@ -123,3 +123,25 @@ def test_gpu_providers_agree_with_cpu(provider, precision):
     assert abs(len(a) - len(b)) <= 1
     for (s1, c1), (s2, c2) in zip(a, b, strict=False):
         assert c1 == c2 and s1 == pytest.approx(s2, abs=tol)
+
+
+@pytest.mark.model
+@pytest.mark.skipif(not MODEL.is_file(), reason="model file not downloaded")
+def test_unavailable_provider_fails_clearly_or_falls_back(monkeypatch):
+    import onnxruntime as ort
+
+    from app.inference.engine import Detector
+
+    real = ort.InferenceSession
+
+    def no_gpu(path, sess_options=None, providers=None):  # as on a machine without CUDA/TensorRT
+        first = providers[0][0] if isinstance(providers[0], tuple) else providers[0]
+        if first != "CPUExecutionProvider":
+            raise RuntimeError(f"{first} not available")
+        return real(path, sess_options=sess_options, providers=providers)
+
+    monkeypatch.setattr(ort, "InferenceSession", no_gpu)
+    with pytest.raises(RuntimeError, match="PROVIDER_FALLBACK"):
+        Detector(MODEL, CLASSES, 640, "tensorrt", "fp16")
+    det = Detector(MODEL, CLASSES, 640, "tensorrt", "fp16", fallback=True)
+    assert det.provider_in_use == "cpu" and det.precision == "fp32"

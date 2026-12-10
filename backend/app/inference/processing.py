@@ -107,21 +107,11 @@ def postprocess(out: np.ndarray, meta: LetterboxMeta, conf: float, iou: float = 
 
 
 def _nms_by_class(xyxy: np.ndarray, scores: np.ndarray, cls: np.ndarray, iou: float) -> np.ndarray:
-    """Greedy NMS within each class (Ultralytics offsets boxes by class; same result). Input sorted by score."""
-    off = xyxy + (cls[:, None] * 7680.0)  # Ultralytics' max_wh offset trick
-    x1, y1, x2, y2 = off.T
-    area = (x2 - x1).clip(0) * (y2 - y1).clip(0)
-    order, keep = np.arange(len(off)), []
-    while order.size:
-        i = order[0]
-        keep.append(i)
-        rest = order[1:]
-        w = (np.minimum(x2[i], x2[rest]) - np.maximum(x1[i], x1[rest])).clip(0)
-        h = (np.minimum(y2[i], y2[rest]) - np.maximum(y1[i], y1[rest])).clip(0)
-        inter = w * h
-        ov = inter / (area[i] + area[rest] - inter + 1e-9)
-        order = rest[ov <= iou]
-    return np.asarray(keep, dtype=np.int64)
+    """Greedy NMS within each class (OpenCV, C++; same kept set as Ultralytics/torchvision). Input sorted by score,
+    output indices in score order."""
+    xywh = np.concatenate([xyxy[:, :2], xyxy[:, 2:] - xyxy[:, :2]], 1).astype(np.float64)
+    keep = cv2.dnn.NMSBoxesBatched(xywh, scores.astype(np.float32), cls.astype(np.int32), 0.0, iou)
+    return np.sort(np.asarray(keep, np.int64).reshape(-1))
 
 
 COLOURS = [(0, 200, 255), (255, 160, 0), (80, 220, 80), (200, 80, 255)]  # BGR per class id
