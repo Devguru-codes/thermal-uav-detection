@@ -42,6 +42,37 @@ def test_alert_rule_equals_research(seed, n, m, t):
         assert [(h.track.score, list(h.track.box), h.new) for h in hits] == expected[f], f"frame {f}"
 
 
+def random_walk_frames(seed: int, n_frames: int = 1500):
+    """People that walk, vanish and come back under a new track id (an ID switch), plus newcomers."""
+    rng = random.Random(seed)
+    people = {k: [rng.uniform(0, 600), rng.uniform(0, 400)] for k in range(12)}
+    tid, frames = {k: k for k in people}, []
+    next_id = 100
+    for _ in range(n_frames):
+        tracks = []
+        for k, (x, y) in people.items():
+            people[k] = [x + rng.uniform(-3, 3), y + rng.uniform(-3, 3)]
+            if rng.random() < 0.01:  # tracker loses this person and later gives a new id
+                tid[k], next_id = next_id, next_id + 1
+            if rng.random() < 0.85:
+                tracks.append([tid[k], round(rng.random(), 3), x, y, x + 12, y + 30])
+        frames.append({"tracks": tracks})
+    return frames
+
+
+@pytest.mark.parametrize("seed, merge_frames, merge_dist", [(0, 30, 2.0), (1, 10, 1.0), (2, 90, 3.0), (3, 0, 0.0)])
+def test_alert_merge_equals_research(seed, merge_frames, merge_dist):
+    frames = random_walk_frames(seed)
+    expected = research_alerts()(frames, 3, 6, 0.4, merge_frames, merge_dist)
+    rule = AlertRule(3, 6, 0.4, classes={0}, merge_frames=merge_frames, merge_dist=merge_dist)
+    for f, fr in enumerate(frames):
+        hits = rule.update([Track(i, 0, s, tuple(box)) for i, s, *box in fr["tracks"]])
+        assert [(h.track.score, list(h.track.box), h.new) for h in hits] == expected[f], f"frame {f}"
+    if merge_frames:  # merging must actually have removed some alerts on this data
+        plain = research_alerts()(frames, 3, 6, 0.4)
+        assert sum(new for c in expected for *_, new in c) < sum(new for c in plain for *_, new in c)
+
+
 def test_alert_rule_classes_reconfigure_and_errors():
     rule = AlertRule(2, 3, 0.5, classes={0})
     car, person = Track(7, 1, 0.9, (0, 0, 1, 1)), Track(1, 0, 0.9, (0, 0, 1, 1))

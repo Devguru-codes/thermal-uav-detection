@@ -1,6 +1,6 @@
 # Kaggle notebooks
 
-All 112 notebooks from this project that finished on Kaggle (30 Nov – 10 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
+All 113 notebooks from this project that finished on Kaggle (30 Nov – 10 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
 
 The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. What each run found: [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
 
@@ -127,13 +127,14 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-score-prelim`](thermal-score-prelim/) | first scoring, 30 Nov |
 | [`thermal-score-res`](thermal-score-res/) | resolution and P2 probes (`scores_2026-12-02_res.json`) |
 
-## Analysis, export and deployment (4)
+## Analysis, export and deployment (5)
 
 | Notebook | Notes |
 |---|---|
 | [`thermal-demo-clips`](thermal-demo-clips/) | renders the four demo clips for the backend (mp4 outputs not archived) |
 | [`thermal-error-gallery`](thermal-error-gallery/) | error gallery for YOLO26s-P2 + mix, date0 ([report](../research/reports/error_gallery/error_gallery.md)) |
 | [`thermal-export`](thermal-export/) | ONNX / TensorRT export and T4 latency ([report](../research/reports/export_latency_2026-12-10.md)) |
+| [`thermal-track-merge`](thermal-track-merge/) | alert merging across tracker ID switches, from `thermal-track`'s saved tracks ([report](../research/reports/alert_merge_2026-12-11.md)) |
 | [`thermal-track`](thermal-track/) | ByteTrack + N-of-M alert rule on MONET and BIRDSAI video ([report](../research/reports/tracking_2026-12-10.md)) |
 
 ## One-off checks (5)

@@ -291,7 +291,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [models/README.md](models/README.md) | Trained weights (named by notebook id), the serving model, `download.py` |
 | [models/MODEL_CARD.md](models/MODEL_CARD.md) | The served model: intended use, data, results, where it fails |
 | [docs/backend_benchmarks.md](docs/backend_benchmarks.md) | Backend speed per runtime, pipeline and load results, test coverage |
-| [notebooks/README.md](notebooks/README.md) | Index of the 112 Kaggle notebooks that ran, with code and logs |
+| [notebooks/README.md](notebooks/README.md) | Index of the 113 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
 | [research/reports/data_analysis.md](research/reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |

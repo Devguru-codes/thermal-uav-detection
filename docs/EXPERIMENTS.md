@@ -199,6 +199,22 @@ ByteTrack on YOLO26s-P2 + mix (date0, seed 0) detections at score ≥ 0.1, over 
 - **5-of-10 at 0.40 is the default alert rule**: it cuts false alerts 3.6x against 1-of-2 and still alerts on 81 of 100 people tracks within about 0.6 s.
 - **On BIRDSAI the rule cannot help**: the detector finds almost no one, and most false alerts are animals.
 
+### Merging alerts across tracker ID switches (11 Dec, `thermal-track-merge`)
+
+At the default rule (5 of 10 at 0.40) MONET test raised 555 alert events in 4 minutes for 81 alerted people, about 6.6 per person, mostly because ByteTrack gives a person a new ID after losing them for a moment. The merge rule: a track confirmed within `merge_frames` of where an alerted track was lost, with its centre within `merge_dist` x that track's box size, continues the old alert. Tracks still visible are never merged into, so people walking side by side keep separate alerts. Re-scored on CPU from `thermal-track`'s saved tracks. Full grid: [research/reports/alert_merge_2026-12-11.md](../research/reports/alert_merge_2026-12-11.md).
+
+| MONET test | Alert events | False alerts / min | People with an alert box | People with their own alert event |
+|---|---|---|---|---|
+| No merging | 555 | 6.2 | 81 / 100 | 80 |
+| 30 frames, 1 box size | 364 (−34%) | 4.2 | 81 | 80 |
+| **60 frames, 1 box size (backend default)** | **348 (−37%)** | **3.7** | 81 | **80** |
+| 60 frames, 2 box sizes | 213 (−62%) | 3.0 | 81 | 73 |
+| 90 frames, 3 box sizes | 163 (−71%) | 2.5 | 81 | 71 |
+
+- **One box size is the safe setting:** wider merges cut more alerts but take away 6–9 people's own alert by merging them into a neighbour's.
+- **Still about 4 alerts per person** at the default: the rest are not short ID switches (longer losses, or new tracks far from the old box).
+- **BIRDSAI:** 164 → 110 events, but one of the only 3 alerted people loses their own alert at every merge setting. With 3 people the number is too small to judge.
+
 ### Deploy model (10 Dec, `thermal-yolo26s-p2-hitmonet20-s0`)
 
 The picked recipe, YOLO26s-P2 + every 20th MONET frame, seed 0, retrained on the **official** train split (all capture dates), because a served model should see every date. Its held-out-date accuracy is the 3-seed fold result above; the official test split is the only score it can have, and it is in-domain.

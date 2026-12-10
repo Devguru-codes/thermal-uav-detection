@@ -317,6 +317,7 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALERT_N`, `ALERT_M`, `ALERT_THRESHOLD` | int, int, float | `5`, `10`, `0.40` | N-of-M rule defaults |
 | `ALERT_M_MAX` | int | `300` | Largest window a client may ask for |
 | `ALERT_CLASSES` | comma list | `Person` | Classes that can raise alerts |
+| `ALERT_MERGE_FRAMES`, `ALERT_MERGE_DIST` | int, float | `60`, `1.0` | One alert per person across tracker ID switches: a track confirmed within this many processed frames of where an alerted track was lost, and within this many of its box sizes, continues that alert instead of raising a new one. `0` frames = off. Measured on MONET test video: 37% fewer alert events, no person loses their own alert ([report](../research/reports/alert_merge_2026-12-11.md)) |
 | `TRACK_HIGH_THRESH`, `TRACK_LOW_THRESH`, `NEW_TRACK_THRESH`, `TRACK_BUFFER`, `MATCH_THRESH`, `FUSE_SCORE` | float/int/bool | `0.25`, `0.1`, `0.25`, `30`, `0.8`, `true` (Ultralytics `bytetrack.yaml`, as in the research) | Tracker |
 | `MAX_SESSIONS` | int | `1` | Sessions running at once |
 | `FRAME_QUEUE_SIZE` | int | `2` | Frames waiting for the model; in real time the oldest is dropped (counted), offline the reader waits |

@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     alert_threshold: float = Field(0.40, gt=0, le=1)
     alert_m_max: int = Field(300, ge=1)
     alert_classes: CommaList = ["Person"]
+    # one alert per person across tracker ID switches (research/reports/alert_merge_2026-12-11.md); 0 = off
+    alert_merge_frames: int = Field(60, ge=0)
+    alert_merge_dist: float = Field(1.0, ge=0)
     track_high_thresh: float = Field(0.25, ge=0, le=1)  # ByteTrack defaults, as Ultralytics bytetrack.yaml (research)
     track_low_thresh: float = Field(0.1, ge=0, le=1)
     new_track_thresh: float = Field(0.25, ge=0, le=1)

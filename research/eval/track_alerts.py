@@ -39,7 +39,8 @@ CONF, IMGSZ, IOU_THR = 0.1, 640, 0.5
 FPS = {"monet": 30.0, "birdsai": 30.0}
 MAX_FRAMES = {"monet": 4000, "birdsai": 1500}  # contiguous window from the first frame of each sequence
 BIRDSAI_PEOPLE, BIRDSAI_ANIMALS = 3, 3
-MODE = "track"  # "clips": write short demo videos for the backend instead (notebook thermal-demo-clips)
+MODE = "track"  # "clips": demo videos for the backend (thermal-demo-clips); "merge": the alert-merge study
+MERGE_GRID = [(0, 0.0)] + [(g, d) for g in (15, 30, 60, 90) for d in (1.0, 2.0, 3.0)]  # (frames, box sizes)
 CLIPS = {"monet": (2, 900), "birdsai": (2, 450)}  # (videos, frames each) at the assumed 30 fps
 BUDGET_S = 110 * 60  # whole-session wall time; after it no new frames are taken and results cover what was done
 NS, TS = [1, 3, 5, 10], [0.25, 0.4, 0.5, 0.6]  # ByteTrack starts tracks only at score >= 0.25 (new_track_thresh)
@@ -60,11 +61,30 @@ def iou(a, b):  # as eval/score.py
     return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-12)
 
 
-def alerts(frames, n, m, t):
-    """N-of-M confirmation. Per frame, the alerting Person tracks as [(score, box, newly_confirmed)]."""
+def near_group(groups, present, box, f, merge_frames, merge_dist):
+    """Alert group a newly confirmed track continues: one whose tracks are all gone this frame, last seen at most
+    merge_frames ago, with its last box centre within merge_dist x that box's larger side. None if there is none."""
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    best, best_d = None, None
+    for g, (gbox, gf) in groups.items():
+        if g in present or f - gf > merge_frames:
+            continue
+        d = ((cx - (gbox[0] + gbox[2]) / 2) ** 2 + (cy - (gbox[1] + gbox[3]) / 2) ** 2) ** 0.5
+        if d <= merge_dist * max(gbox[2] - gbox[0], gbox[3] - gbox[1]) and (best_d is None or d < best_d):
+            best, best_d = g, d
+    return best
+
+
+def alerts(frames, n, m, t, merge_frames=0, merge_dist=0.0):
+    """N-of-M confirmation. Per frame, the alerting Person tracks as [(score, box, newly_confirmed)].
+
+    merge_frames > 0: a track confirmed close to where an alerted track was lost (see near_group) continues that
+    alert instead of raising a new one, so a tracker ID switch does not alert the operator twice."""
     hits, confirmed, out = defaultdict(deque), set(), []
+    group_of, groups = {}, {}  # track -> alert group; group -> (last box, last frame seen)
     for f, fr in enumerate(frames):
         cur = []
+        present = {group_of[tr[0]] for tr in fr["tracks"] if tr[0] in group_of}
         for tid, s, *box in fr["tracks"]:
             h = hits[tid]
             if s >= t:
@@ -74,7 +94,11 @@ def alerts(frames, n, m, t):
             new = tid not in confirmed and len(h) >= n
             if new:
                 confirmed.add(tid)
+                g = near_group(groups, present, box, f, merge_frames, merge_dist) if merge_frames else None
+                new = g is None
+                group_of[tid] = len(groups) if new else g
             if tid in confirmed:
+                groups[group_of[tid]] = (box, f)
                 cur.append((s, box, new))
         out.append(cur)
     return out
@@ -110,7 +134,8 @@ def evaluate(frames, per_frame):
     """Counts for one sequence. gt rows are [gid, x0, y0, x1, y1, ignore]; a box matched to an ignore box is neither
     a hit nor a false alarm. An alert event is a track's confirmation; it is false if its box matches no person."""
     c = dict(frames=len(frames), npos=0, tp=0, fp=0, fp_animal=0, ev_true=0, ev_false=0, ev_false_animal=0, tta=[],
-             gt_tracks=0)
+             gt_tracks=0, gt_with_event=0)
+    with_event = set()  # GT people that got their own alert event (a merge must not take this away)
     first_seen, first_alert = {}, {}
     for f, (fr, cur) in enumerate(zip(frames, per_frame)):
         gt = fr["gt"]
@@ -131,8 +156,11 @@ def evaluate(frames, per_frame):
                 c["ev_true"] += bool(new)
                 if gt[j][0] is not None:
                     first_alert.setdefault(gt[j][0], f)
+                    if new:
+                        with_event.add(gt[j][0])
     c["tta"] = [first_alert[g] - first_seen[g] for g in first_seen if g in first_alert]
     c["gt_tracks"] = len(first_seen)
+    c["gt_with_event"] = len(with_event & set(first_seen))
     return c
 
 
@@ -146,6 +174,7 @@ def rates(c, fps):
             "false_alerts": c["ev_false"], "false_alerts_per_min": permin("ev_false"),
             "false_alerts_per_100f": per100("ev_false"), "false_alerts_on_animals_per_min": permin("ev_false_animal"),
             "true_alerts": c["ev_true"], "gt_tracks": c["gt_tracks"], "gt_tracks_alerted": len(c["tta"]),
+            "gt_tracks_with_alert_event": c["gt_with_event"], "alert_events": c["ev_true"] + c["ev_false"],
             "tta_median_frames": float(np.median(c["tta"])) if c["tta"] else None,
             "tta_median_s": float(np.median(c["tta"])) / fps if c["tta"] else None}
 
@@ -486,6 +515,37 @@ def clips():
     (OUT / "clips" / "clips.json").write_text(json.dumps(index, indent=2))
 
 
+def merge_study():
+    """MODE = "merge" (CPU notebook thermal-track-merge): re-score the tracks saved by thermal-track (frames.json.gz,
+    a kernel source) at the default alert rule (5 of 10 at 0.40), with and without merging alerts across tracker
+    ID switches. The harm check is gt_tracks_with_alert_event: a merge must not take a person's own alert away."""
+    src = sorted(INPUT.rglob("frames.json.gz"))
+    assert src, "attach the thermal-track notebook output"
+    data = json.load(gzip.open(src[0], "rt"))["data"]
+    rows = []
+    for ds, seqs in data.items():
+        for gap, dist in MERGE_GRID:
+            tot = None
+            for frames in seqs.values():
+                c = evaluate(frames, alerts(frames, 5, 10, 0.40, gap, dist))
+                tot = c if tot is None else {k: tot[k] + c[k] for k in c}
+            rows.append({"dataset": ds, "merge_frames": gap, "merge_dist": dist, **rates(tot, FPS[ds])})
+    (OUT / "merge.json").write_text(json.dumps(rows, indent=1, default=float))
+    md = ["# Merging alerts across tracker ID switches (5 of 10 at 0.40)", "",
+          "merge_frames 0 = no merging. People alerted = GT people inside an alerting box at least once; with own "
+          "alert = GT people that got their own alert event (a merge that hides a different person lowers it).", "",
+          "| data | merge frames | merge dist (box sizes) | alert events | events/min | false alerts/min | true alerts "
+          "| GT people | people alerted | with own alert | true alerts per person |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        per = r["true_alerts"] / r["gt_tracks_with_alert_event"] if r["gt_tracks_with_alert_event"] else None
+        md.append(f"| {r['dataset']} | {r['merge_frames']} | {r['merge_dist']} | {r['alert_events']} | "
+                  f"{fmt(r['alert_events'] / r['minutes'] if r['minutes'] else None)} | {fmt(r['false_alerts_per_min'])} | "
+                  f"{r['true_alerts']} | {r['gt_tracks']} | {r['gt_tracks_alerted']} | {r['gt_tracks_with_alert_event']} | "
+                  f"{fmt(per)} |")
+    (OUT / "merge.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+
+
 def selfcheck():
     box, far = [10, 10, 20, 30], [50, 50, 60, 60]
     frames = []
@@ -519,6 +579,19 @@ def selfcheck():
     assert res["N3_M6_t0.25"]["recall"] == 58 / 60 and len(res) == len(TS) * (len(NS) + 1)
     assert inside(far, [45, 45, 65, 65]) and not inside(box, [45, 45, 65, 65])
     assert match([(0.5, box), (0.9, box)], [[7, *box, 0]]) == [None, 0]  # higher score takes the GT box
+    # merging: an ID switch (track 1 lost at frame 29, track 4 on the same person from 31) alerts once, not twice
+    sw = [{"tracks": [] if f == 30 else [[1 if f < 30 else 4, 0.9, *box]], "raw": [], "gt": [[7, *box, 0]],
+           "animals": []} for f in range(60)]
+    base, merged = evaluate(sw, alerts(sw, 3, 6, 0.25)), evaluate(sw, alerts(sw, 3, 6, 0.25, 30, 1.0))
+    assert (base["ev_true"], merged["ev_true"], base["gt_with_event"], merged["gt_with_event"]) == (2, 1, 1, 1)
+    assert evaluate(sw, alerts(sw, 3, 6, 0.25, 1, 1.0))["ev_true"] == 2  # gap longer than merge_frames
+    far_sw = [dict(fr, tracks=[[4, 0.9, *far]] if f > 30 else fr["tracks"]) for f, fr in enumerate(sw)]
+    assert sum(new for cur in alerts(far_sw, 3, 6, 0.25, 30, 1.0) for *_, new in cur) == 2  # too far: new alert
+    # a second person beside a still-visible alerted track is never merged into it
+    side = [12, 10, 22, 30]
+    two = [{"tracks": [[1, 0.9, *box]] + ([[2, 0.9, *side]] if f >= 10 else []), "raw": [],
+            "gt": [[7, *box, 0], [8, *side, 0]], "animals": []} for f in range(30)]
+    assert evaluate(two, alerts(two, 3, 6, 0.25, 30, 3.0))["gt_with_event"] == 2
     print("selfcheck ok")
 
 
@@ -529,4 +602,4 @@ if __name__ == "__main__":
         d = json.load(gzip.open(p, "rt"))
         print("\n".join(write(d["data"], d["meta"], p.parent)))
     elif "--selfcheck" not in sys.argv:
-        clips() if MODE == "clips" else main()
+        {"clips": clips, "merge": merge_study}.get(MODE, main)()

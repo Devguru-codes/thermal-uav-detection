@@ -50,7 +50,8 @@ class Session:
         alert = alert if isinstance(alert, dict) else alert.model_dump()
         names = detector.classes
         self.rule = AlertRule(alert["n"], alert["m"], alert["threshold"],
-                              {names.index(c) for c in settings.alert_classes})
+                              {names.index(c) for c in settings.alert_classes},
+                              settings.alert_merge_frames, settings.alert_merge_dist)
         self.conf = spec.conf_threshold or settings.session_conf_threshold
         self.tracker = Tracker.from_settings(settings)
         self.status, self.error = "starting", None
