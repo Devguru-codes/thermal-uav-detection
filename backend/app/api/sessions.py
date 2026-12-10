@@ -6,6 +6,7 @@ import asyncio
 import csv
 import io
 import json
+import shutil
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -58,6 +59,22 @@ async def list_sessions(request: Request, status: SessionStatus | None = None,
 @router.get("/sessions/{session_id}", response_model=Session, dependencies=auth, responses={404: {"model": ErrorOut}})
 async def get_session(request: Request, session_id: str):
     return await _session_dict(request, session_id)
+
+
+@router.delete("/sessions/{session_id}", status_code=204, dependencies=auth,
+               responses={404: {"model": ErrorOut}, 409: {"model": ErrorOut}})
+async def delete_session(request: Request, session_id: str):
+    """An ended session, its alerts and their snapshots. Alert data otherwise grows for as long as the server runs."""
+    state = request.app.state
+    live = state.manager.get(session_id)
+    if live is not None and live.active:
+        raise ApiError(409, "session_running", "Stop the session before deleting it")
+    if live is None and await state.db.get_session(session_id) is None:
+        raise not_found("session", session_id)
+    await state.db.delete_session(session_id)  # rows first: a failed file delete leaves files, never dangling rows
+    state.manager.sessions.pop(session_id, None)
+    await asyncio.to_thread(shutil.rmtree, state.settings.snapshot_dir / session_id, ignore_errors=True)
+    return Response(status_code=204)
 
 
 @router.post("/sessions/{session_id}/stop", response_model=Session, dependencies=auth,

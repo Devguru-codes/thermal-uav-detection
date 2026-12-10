@@ -143,6 +143,12 @@ class Database:
         rows, nxt = await self._page("sessions", where, args, limit, cursor)
         return [self._session(r) for r in rows], nxt
 
+    async def delete_session(self, session_id: str) -> None:
+        """The session and its alerts, in one transaction."""
+        await self.conn.execute("DELETE FROM alerts WHERE session_id=?", (session_id,))
+        await self.conn.execute("DELETE FROM sessions WHERE id=?", (session_id,))
+        await self.conn.commit()
+
     @staticmethod
     def _session(r) -> dict:
         d = dict(r)

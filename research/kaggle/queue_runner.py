@@ -14,6 +14,7 @@ Log:  kaggle/queue.log
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,9 +22,13 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from make_kernels import USER  # noqa: E402 - one place to set the Kaggle username
+
 QUEUE, LOG = HERE / "queue.txt", HERE / "queue.log"
-KAGGLE = str(Path(os.environ.get("APPDATA", "")) / "Python/Python311/Scripts/kaggle.exe")
-USER = "devgurucodes"
+# on PATH, else the Windows per-user pip install location
+KAGGLE = shutil.which("kaggle") or str(Path(os.environ.get("APPDATA", "")) / "Python/Python311/Scripts/kaggle.exe")
+CALL_TIMEOUT_S = 300  # a hung CLI call fails one pass instead of stalling the queue
 PASS_SECONDS = 120
 MAX_TRIES = 3  # unexpected push errors before a line is marked failed
 
@@ -36,7 +41,7 @@ def log(msg):
 
 
 def kaggle(*args):
-    r = subprocess.run([KAGGLE, *args], capture_output=True, text=True)
+    r = subprocess.run([KAGGLE, *args], capture_output=True, text=True, timeout=CALL_TIMEOUT_S)
     return (r.stdout + r.stderr).strip()
 
 

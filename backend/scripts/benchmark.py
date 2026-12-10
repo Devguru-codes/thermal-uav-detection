@@ -55,8 +55,8 @@ def bench_model(a) -> list[str]:
     for spec in a.providers:
         prov, _, prec = spec.partition(":")
         try:
-            det = Detector(s.model_path, s.model_classes, s.model_input_size, prov, prec or "fp32", s.trt_cache_dir,
-                           s.trt_workspace_mb, s.trt_lib_dir, s.cpu_threads)
+            det = Detector.from_settings(s.model_copy(update={"provider": prov, "precision": prec or "fp32",
+                                                              "provider_fallback": False}))
         except Exception as e:  # noqa: BLE001
             rows.append(f"| {prov} | {prec or 'fp32'} | – | unavailable: {str(e)[:80]} | | | |")
             continue

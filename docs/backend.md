@@ -31,7 +31,7 @@ Every 4xx and 5xx response uses the same shape:
 | 400 | `bad_source`, `source_type_disabled`, `path_not_allowed` | Source cannot be used |
 | 401 | `unauthorized` | Missing or wrong `X-API-Key` |
 | 404 | `not_found` | Unknown id |
-| 409 | `session_limit`, `already_decided`, `video_in_use`, `session_not_running` | State conflict |
+| 409 | `session_limit`, `already_decided`, `video_in_use`, `session_not_running`, `session_running` | State conflict |
 | 413 | `too_large` | Upload over `MAX_UPLOAD_MB` / `MAX_IMAGE_MB` (refused while it arrives, before it is stored), or an image, video or stream frame over `MAX_FRAME_PIXELS` |
 | 415 | `unsupported_media_type` | File type not allowed |
 | 422 | `validation_error`, `unreadable_media` | Bad field values, or a file that cannot be decoded |
@@ -55,6 +55,7 @@ Every 4xx and 5xx response uses the same shape:
 | GET | `/sessions` | List sessions |
 | GET | `/sessions/{session_id}` | One session with live stats |
 | POST | `/sessions/{session_id}/stop` | Stop a session |
+| DELETE | `/sessions/{session_id}` | Delete an ended session, its alerts and snapshots |
 | PATCH | `/sessions/{session_id}/alert-rule` | Change N, M or threshold while running |
 | GET | `/sessions/{session_id}/stream.mjpg` | Annotated live video |
 | GET | `/sessions/{session_id}/events` | Server-sent events: alerts, status, stats |
@@ -196,6 +197,10 @@ Errors: `400`, `404` (unknown `video_id`), `409 session_limit` (more than `MAX_S
 ### POST /sessions/{session_id}/stop
 
 Idempotent. `200` with the Session (`stopping` or `stopped`). The video file is kept.
+
+### DELETE /sessions/{session_id}
+
+Deletes an ended session, all its alerts and their snapshot images; nothing else removes them, so a long-running server should delete sessions it no longer needs (download `alerts.csv` first to keep a record). `204`; `404` if unknown; `409 session_running` while it is still active (stop it first). The video file is kept.
 
 ### PATCH /sessions/{session_id}/alert-rule
 

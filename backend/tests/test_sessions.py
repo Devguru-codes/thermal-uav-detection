@@ -239,3 +239,24 @@ def test_lost_stream_fails_the_session_and_hides_its_password(tmp_path, monkeypa
         assert "s3cret" not in c.get(f"{P}/sessions").text
     with sqlite3.connect(s.db_path) as db:
         assert "s3cret" not in str(db.execute("SELECT source FROM sessions").fetchall())
+
+
+def test_delete_ended_session_removes_alerts_and_snapshots(setup):
+    c, video, s, _ = setup
+    sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]},
+                                        "realtime": False, "loop": True}).json()["id"]
+    end = time.time() + 10
+    while not c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"] and time.time() < end:
+        time.sleep(0.05)
+    r = c.delete(f"{P}/sessions/{sid}")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "session_running"
+    c.post(f"{P}/sessions/{sid}/stop")
+    wait_status(c, sid, {"stopped"})
+    assert c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"]
+    assert (s.snapshot_dir / sid).is_dir()
+    assert c.delete(f"{P}/sessions/{sid}").status_code == 204
+    assert c.get(f"{P}/sessions/{sid}").status_code == 404
+    assert c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"] == []
+    assert not (s.snapshot_dir / sid).exists()
+    assert c.delete(f"{P}/sessions/{sid}").status_code == 404
+    assert c.get(f"{P}/videos/{video['video_id']}").status_code == 200  # the video is kept

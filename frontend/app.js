@@ -275,5 +275,13 @@ $("saveConn").addEventListener("click", () => {
   loadVideos();
 });
 
+async function reattach() {  // a page reload must not lose a running session (only MAX_SESSIONS may run)
+  try {
+    const page = await api("/sessions?status=running&limit=1");
+    if (page.items.length) { session = page.items[0]; attach(session); }
+  } catch { /* loadModel already reports an unreachable backend */ }
+}
+
 loadModel();
 loadVideos();
+reattach();

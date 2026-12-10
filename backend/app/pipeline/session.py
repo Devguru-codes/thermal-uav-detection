@@ -55,7 +55,9 @@ class Session:
         self.tracker = Tracker.from_settings(settings)
         self.status, self.error = "starting", None
         self.created_at, self.started_at, self.ended_at = now_iso(), None, None
-        self.frames_read = self.frames_processed = self.frames_dropped = self.alerts_total = 0
+        self.frames_read = self.frames_processed = self.alerts_total = 0
+        # one drop counter per thread (reader / event loop): += from two threads can lose counts
+        self._dropped_read = self._dropped_display = 0
         self.inference, self.latency = Window(512), Window(512)
         self._fps_t: deque[float] = deque(maxlen=120)
         self._rule_lock = threading.Lock()
@@ -69,6 +71,10 @@ class Session:
         self._drop_oldest = spec.realtime or source.live
 
     # ---- public ----
+    @property
+    def frames_dropped(self) -> int:
+        return self._dropped_read + self._dropped_display
+
     @property
     def alert_rule(self) -> dict:
         return {"n": self.rule.n, "m": self.rule.m, "threshold": self.rule.threshold}
@@ -189,7 +195,7 @@ class Session:
     def _evict(self) -> None:
         try:
             self._frames.get_nowait()
-            self.frames_dropped += 1
+            self._dropped_read += 1
             self.metrics.add_frames(dropped=1)
         except queue.Empty:
             pass
@@ -219,7 +225,7 @@ class Session:
     # ---- event loop ----
     def _on_result(self, r: FrameResult) -> None:
         if self._results.qsize() >= self.settings.result_queue_size and not any(h.new for h in r.hits):
-            self.frames_dropped += 1  # the loop is behind: skip display of this frame, never an alert
+            self._dropped_display += 1  # the loop is behind: skip display of this frame, never an alert
             self.metrics.add_frames(dropped=1)
             return
         self._results.put_nowait(r)

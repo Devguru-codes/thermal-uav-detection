@@ -76,7 +76,7 @@ These numbers are lower than the table above because another heavy process was u
 
 ## Test suite
 
-`pytest` (71 tests, about 45 s including real-model and GPU tests), statement coverage of `app/` **94%**:
+`pytest` (72 tests, about 45 s including real-model and GPU tests), statement coverage of `app/` **94%**:
 
 | Area | Covered by |
 |---|---|
@@ -84,5 +84,5 @@ These numbers are lower than the table above because another heavy process was u
 | API contract | Every endpoint; status codes 200/201/204/400/401/404/409/413/415/422/503; one error body; request IDs |
 | Security | API key on/off (header only, query only on stream endpoints), CORS allow/deny, upload size and type, oversized bodies refused while they arrive (with and without Content-Length), images, videos and files over `MAX_FRAME_PIXELS` (a few-KB PNG that decodes to 25 MP), stream passwords masked in responses and the database, path traversal (`..`, absolute paths), unknown classes, extra fields rejected |
 | Concurrency | Session limit, slow MJPEG viewer does not block, shared encodes, bounded event queues, slow model drops and counts frames in real time, offline mode drops none |
-| Robustness | Corrupt image/video, empty files, a stream that stops sending frames fails the session with a reason, inference crash fails the session with its reason and frees the slot, TensorRT unavailable (clear error or fallback), restart keeps data and marks interrupted sessions failed, graceful shutdown stops threads |
+| Robustness | Deleting an ended session removes its alerts and snapshots (409 while running), corrupt image/video, empty files, a stream that stops sending frames fails the session with a reason, inference crash fails the session with its reason and frees the slot, TensorRT unavailable (clear error or fallback), restart keeps data and marks interrupted sessions failed, graceful shutdown stops threads |
 | Settings | Every validation rule fails start-up with the variable named; comma lists, prefixes, relative paths |

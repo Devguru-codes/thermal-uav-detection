@@ -142,7 +142,7 @@ Inverting image polarity drops every model to zero, so the models rely on white-
 | Speed (RTX 3050 laptop, TensorRT FP16) | 8.4 ms forward pass; 30 fps real time with no dropped frames and 32 ms p95 latency; ~100 req/s on `/detect` ([benchmarks](docs/backend_benchmarks.md)) |
 | Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
 | Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream fails its session with a reason |
-| Tests | 71 tests, 94% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code |
+| Tests | 72 tests, 94% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code |
 | API reference | [docs/backend.md](docs/backend.md) (every endpoint, field, type and setting); live at `/docs` |
 
 [`frontend/`](frontend/) is a basic operator test page (upload, live video, alert feed with confirm/dismiss, single-image detect) served by the backend at `/`. The production frontend is being built separately against [docs/backend.md](docs/backend.md).
@@ -214,7 +214,7 @@ Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-
 
 Requirements: Python 3.11, the [Kaggle CLI](https://github.com/Kaggle/kaggle-api), and a Kaggle account with phone verification (needed for GPU). Point `KAGGLE_API_TOKEN` at your own token file and never commit it.
 
-1. Change `USER` in `research/kaggle/make_kernels.py` to your Kaggle username.
+1. Change `USER` in `research/kaggle/make_kernels.py` to your Kaggle username (the queue runner reads it from there). The `kaggle` command must be on your PATH.
 2. Build MONET and BIRDSAI once (CPU notebook):
    ```powershell
    kaggle kernels push -p research/kaggle/thermal-extra-data
