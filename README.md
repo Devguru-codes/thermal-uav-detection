@@ -284,6 +284,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [docs/PRD.md](docs/PRD.md) | Problem, users, goals, requirements, success metrics, risks |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, running and next |
 | [docs/backend.md](docs/backend.md) | Backend API reference: every endpoint, field, type, status code and setting |
+| [docs/frontend.md](docs/frontend.md) | Suggested features for the production operator frontend, and which API calls they use |
 | [docs/development_plan_for_backend.md](docs/development_plan_for_backend.md) | Backend milestones, tests and what was dropped and why |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Run-by-run log with every number |
 | [docs/project_plan.md](docs/project_plan.md) | The original two-project plan (thermal detection and counter-drone) with sources |
