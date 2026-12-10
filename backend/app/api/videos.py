@@ -30,7 +30,7 @@ async def upload_video(request: Request, file: UploadFile = File(..., descriptio
         raise ApiError(415, "unsupported_media_type", f"Allowed video types: {', '.join(s.allowed_video_ext)}")
     path, size = await save_limited(file, s.upload_dir, ext, s.max_upload_mb << 20)
     try:
-        info = await asyncio.to_thread(probe_video, path)
+        info = await asyncio.to_thread(probe_video, path, s.max_frame_pixels)
     except BaseException:
         path.unlink(missing_ok=True)
         raise

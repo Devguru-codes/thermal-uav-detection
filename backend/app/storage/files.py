@@ -1,12 +1,16 @@
-"""Size-limited uploads and safe paths."""
+"""Size-limited uploads, the request-body limit, image size checks and safe paths."""
 
 from __future__ import annotations
 
+import io
+import json
 import os
 import uuid
 from pathlib import Path
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
+from PIL import Image, UnidentifiedImageError
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ..errors import ApiError
 
@@ -43,6 +47,56 @@ async def save_limited(upload: UploadFile, dest_dir: Path, ext: str, max_bytes: 
         path.unlink(missing_ok=True)
         raise
     return path, size
+
+
+class BodyLimit:
+    """Pure ASGI: refuses a POST body over its route's limit while it arrives. Starlette would otherwise write the
+    whole multipart upload to a temporary file before the endpoint could check its size."""
+
+    def __init__(self, app: ASGIApp, limits: dict[str, int]):
+        self.app, self.limits = app, limits  # request path -> max body bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        limit = self.limits.get(scope["path"]) if scope["type"] == "http" and scope["method"] == "POST" else None
+        if limit is None:
+            return await self.app(scope, receive, send)
+        message = f"Request body is larger than {limit >> 20} MB"
+        declared = dict(scope["headers"]).get(b"content-length")
+        if declared and declared.isdigit() and int(declared) > limit:
+            body = json.dumps({"error": {"code": "too_large", "message": message, "details": None,
+                                         "request_id": scope.get("state", {}).get("request_id")}}).encode()
+            await send({"type": "http.response.start", "status": 413,
+                        "headers": [(b"content-type", b"application/json"), (b"connection", b"close")]})
+            await send({"type": "http.response.body", "body": body})
+            return
+        seen = 0
+
+        async def limited() -> dict:  # chunked uploads have no Content-Length: count as they stream in
+            nonlocal seen
+            msg = await receive()
+            seen += len(msg.get("body", b""))
+            if seen > limit:
+                raise HTTPException(413, message)  # FastAPI passes HTTPException through body parsing unchanged
+            return msg
+
+        await self.app(scope, limited, send)
+
+
+def image_size(data: bytes) -> tuple[int, int]:
+    """(width, height) from the image header, without decoding the pixels. 422 if it is not an image."""
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            return im.size
+    except Image.DecompressionBombError as e:  # Pillow's own guard, far above MAX_FRAME_PIXELS
+        raise ApiError(413, "too_large", "The image has too many pixels (MAX_FRAME_PIXELS)") from e
+    except (UnidentifiedImageError, OSError) as e:
+        raise ApiError(422, "unreadable_media", "The file could not be read as an image") from e
+
+
+def check_pixels(width: int, height: int, max_pixels: int, what: str) -> None:
+    if width * height > max_pixels:
+        raise ApiError(413, "too_large", f"{what} is {width}x{height}; the limit is {max_pixels:,} pixels "
+                                         "(MAX_FRAME_PIXELS)")
 
 
 def safe_join(roots: list[Path], rel: str) -> Path:

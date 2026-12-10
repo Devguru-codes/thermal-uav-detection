@@ -18,7 +18,7 @@ from ..config import Settings
 from ..inference.processing import draw, to_bgr8
 from ..metrics import Metrics, Window
 from ..schemas import SessionCreate
-from ..serialize import alert_out
+from ..serialize import alert_out, public_source
 from ..storage.db import Database, new_id, now_iso
 from ..tracking.alerts import AlertHit, AlertRule
 from ..tracking.tracker import Track, Tracker
@@ -88,13 +88,14 @@ class Session:
                 "viewers": self.broadcaster.viewers + self.events.subscribers}
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "status": self.status, "source": self.spec.source.model_dump(),
+        return {"id": self.id, "status": self.status, "source": public_source(self.spec.source.model_dump()),
                 "alert": self.alert_rule, "conf_threshold": self.conf, "created_at": self.created_at,
                 "started_at": self.started_at, "ended_at": self.ended_at, "error": self.error, "stats": self.stats()}
 
     async def start(self) -> None:
         loop = asyncio.get_running_loop()
-        await self.db.create_session({"id": self.id, "status": "starting", "source": self.spec.source.model_dump(),
+        await self.db.create_session({"id": self.id, "status": "starting",
+                                      "source": public_source(self.spec.source.model_dump()),
                                       "alert": self.alert_rule, "conf_threshold": self.conf,
                                       "options": {"realtime": self.spec.realtime, "loop": self.spec.loop,
                                                   "max_fps": self.spec.max_fps},
@@ -137,6 +138,12 @@ class Session:
                 if item is None:
                     if spec.loop and src.rewind():
                         continue
+                    if src.live and not self._stop.is_set():  # a camera or stream has no natural end
+                        self.error = "the stream stopped sending frames (disconnected or timed out)"
+                    break
+                frame = item[0]
+                if frame.shape[0] * frame.shape[1] > self.settings.max_frame_pixels:  # streams can change size
+                    self.error = f"frame {frame.shape[1]}x{frame.shape[0]} is over MAX_FRAME_PIXELS"
                     break
                 now = time.monotonic()
                 if src.live and interval:  # live: thin to max_fps by skipping
@@ -150,7 +157,9 @@ class Session:
                     else:
                         next_t = now
                 self.frames_read += 1
-                self._put((self.frames_read - 1, item[1], item[0], time.monotonic()))
+                read_t = time.monotonic()
+                # pre-process here, so it overlaps the inference thread's forward pass on the previous frame
+                self._put((self.frames_read - 1, item[1], frame, read_t, self.detector.prepare(frame)))
         except Exception as e:  # noqa: BLE001
             log.exception("reader failed")
             self.error = f"source error: {e}"
@@ -191,8 +200,8 @@ class Session:
                 item = self._frames.get()
                 if item is _END:
                     break
-                idx, pos, frame, read_t = item
-                dets, ms = self.detector.detect(frame, self.conf)
+                idx, pos, frame, read_t, prepared = item
+                dets, ms = self.detector.infer(prepared, self.conf)
                 tracks = self.tracker.update(dets, frame.shape[:2])
                 with self._rule_lock:
                     hits = self.rule.update(tracks)
@@ -293,15 +302,17 @@ class Session:
 
     def _encode(self, r: FrameResult, params: dict) -> bytes:
         img = to_bgr8(r.frame)
-        mode = params.get("draw", "all")
+        mode, width, scale = params.get("draw", "all"), params.get("width"), 1.0
+        if width and width != img.shape[1]:  # resize first: drawing and encoding then touch fewer pixels
+            scale = width / img.shape[1]
+            img = cv2.resize(img, (width, round(img.shape[0] * scale)), interpolation=cv2.INTER_AREA)
+        elif mode != "none":
+            img = img.copy()  # never draw on the frame other viewers and snapshots share
         if mode != "none":
-            img = img.copy()
             shown = [t for t in r.tracks if mode == "all" or t.track_id in r.confirmed]
             names = self.detector.classes
-            items = [(t.box, t.class_id, f"{names[t.class_id]} #{t.track_id} {t.score:.2f}") for t in shown]
+            items = [(tuple(v * scale for v in t.box), t.class_id, f"{names[t.class_id]} #{t.track_id} {t.score:.2f}")
+                     for t in shown]
             alerting = frozenset(k for k, t in enumerate(shown) if t.track_id in r.confirmed)
             draw(img, items, alerting)
-        width = params.get("width")
-        if width and width != img.shape[1]:
-            img = cv2.resize(img, (width, round(img.shape[0] * width / img.shape[1])), interpolation=cv2.INTER_AREA)
         return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, params.get("quality", 80)])[1].tobytes()

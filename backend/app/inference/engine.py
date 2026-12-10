@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from ..config import Settings
-from .processing import postprocess, preprocess
+from .processing import LetterboxMeta, postprocess, preprocess
 from .types import Detection
 
 log = logging.getLogger(__name__)
@@ -24,11 +24,8 @@ CHAIN = ["tensorrt", "cuda", "cpu"]  # fallback order
 
 
 def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
     with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def _prepare_gpu_libraries(trt_lib_dir: Path | None) -> None:
@@ -148,7 +145,16 @@ class Detector:
 
     def detect(self, frame: np.ndarray, conf: float, classes: set[int] | None = None) -> tuple[list[Detection], float]:
         """Boxes on one frame (uint8/uint16, grey or BGR) and the forward-pass time in ms. Thread-safe."""
-        x, meta = preprocess(frame, self.input_size, self._input_dtype)
+        return self.infer(self.prepare(frame), conf, classes)
+
+    def prepare(self, frame: np.ndarray) -> tuple[np.ndarray, LetterboxMeta]:
+        """CPU pre-processing only, so a video reader thread can run it while the GPU works on the previous frame."""
+        return preprocess(frame, self.input_size, self._input_dtype)
+
+    def infer(self, prepared: tuple[np.ndarray, LetterboxMeta], conf: float,
+              classes: set[int] | None = None) -> tuple[list[Detection], float]:
+        """Forward pass and post-processing of a prepare() result. Thread-safe."""
+        x, meta = prepared
         with self._lock:
             t = time.perf_counter()
             out = self.session.run(None, {self._input_name: x})[0]

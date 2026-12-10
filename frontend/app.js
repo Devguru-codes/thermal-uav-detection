@@ -18,6 +18,10 @@ function withKey(url) {  // <img> and EventSource cannot send headers
   return conn.key ? `${url}${url.includes("?") ? "&" : "?"}api_key=${encodeURIComponent(conn.key)}` : url;
 }
 
+function apiUrl(path) {  // server paths such as snapshot_url are host-relative: resolve them on the API's host
+  return new URL(path, new URL(conn.base, location.href)).href;
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(conn.base + path, { ...opts, headers: headers(opts.headers) });
   if (!res.ok) {
@@ -121,10 +125,18 @@ function attach(s) {
   setStatus(s.status, "running");
   if (events) events.close();
   events = new EventSource(withKey(`${conn.base}/sessions/${s.id}/events`));
-  events.addEventListener("session.status", (e) => onStatus(JSON.parse(e.data)));
+  // session.status is the first event of every (re)connection: reload the alerts sent while disconnected
+  events.addEventListener("session.status", (e) => { onStatus(JSON.parse(e.data)); syncAlerts(s.id); });
   events.addEventListener("session.stats", (e) => showStats(JSON.parse(e.data)));
   events.addEventListener("alert.created", (e) => upsertAlert(JSON.parse(e.data)));
   events.addEventListener("alert.decided", (e) => upsertAlert(JSON.parse(e.data)));
+}
+
+async function syncAlerts(id) {
+  try {
+    const page = await api(`/alerts?session_id=${id}&limit=200`);
+    page.items.reverse().forEach(upsertAlert);  // oldest first, so the newest ends on top
+  } catch (e) { setStatus(`could not reload alerts: ${e.message}`, "failed"); }
 }
 
 function onStatus(d) {
@@ -144,9 +156,10 @@ function onStatus(d) {
 
 async function downloadCsv(id) {
   const res = await fetch(`${conn.base}/sessions/${id}/alerts.csv`, { headers: headers() });
+  if (!res.ok) { setStatus(`CSV download failed: ${res.status}`, "failed"); return; }
   const url = URL.createObjectURL(await res.blob());
   Object.assign(document.createElement("a"), { href: url, download: `${id}_alerts.csv` }).click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);  // revoking at once can cancel the download in some browsers
 }
 
 const STAT_LABELS = { fps: "fps", frames_processed: "processed", frames_dropped: "dropped", inference_ms_p50: "inference p50 ms",
@@ -170,7 +183,7 @@ function upsertAlert(a) {
   }
   li.className = `alert ${a.status}`;
   const img = document.createElement("img");
-  img.src = withKey(a.snapshot_url);
+  img.src = withKey(apiUrl(a.snapshot_url));
   img.alt = `Snapshot of alert on track ${a.track_id}`;
   img.loading = "lazy";
   const meta = document.createElement("div");
@@ -217,20 +230,39 @@ $("detectForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const f = $("imageFile").files[0];
   if (!f) return;
-  const conf = $("detectConf").value;
-  const mk = () => { const b = new FormData(); b.append("file", f); return b; };
-  try {
-    const [json, jpeg] = await Promise.all([
-      api(`/detect?conf=${conf}`, { method: "POST", body: mk() }),
-      fetch(`${conn.base}/detect?conf=${conf}&format=jpeg`, { method: "POST", body: mk(), headers: headers() }),
-    ]);
+  const body = new FormData();
+  body.append("file", f);
+  try {  // one request (one inference): boxes are drawn here from the JSON
+    const json = await api(`/detect?conf=${$("detectConf").value}`, { method: "POST", body });
     $("detectOut").textContent = JSON.stringify(json, null, 2);
-    const img = $("detectImg");
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.src = URL.createObjectURL(await jpeg.blob());
-    img.hidden = false;
+    await drawDetections(f, json.detections, $("detectConf").value);
   } catch (e) { $("detectOut").textContent = e.message; }
 });
+
+async function drawDetections(file, dets, conf) {
+  const canvas = $("detectImg");
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch {
+    // the browser cannot show this file (e.g. 16-bit TIFF): let the server draw it, at the cost of a second inference
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch(`${conn.base}/detect?conf=${conf}&format=jpeg`, { method: "POST", body, headers: headers() });
+    if (!res.ok) { canvas.hidden = true; return; }
+    bmp = await createImageBitmap(await res.blob());
+    dets = [];  // already drawn
+  }
+  Object.assign(canvas, { width: bmp.width, height: bmp.height, hidden: false });
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bmp, 0, 0);
+  ctx.lineWidth = 2;
+  ctx.font = "12px sans-serif";
+  for (const d of dets) {
+    const [x1, y1, x2, y2] = d.box;
+    ctx.strokeStyle = ctx.fillStyle = d.class_name === "Person" ? "#ffc800" : "#00a0ff";
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.fillText(`${d.class_name} ${d.score.toFixed(2)}`, x1, Math.max(12, y1 - 3));
+  }
+}
 
 $("apiBase").value = conn.base;
 $("apiKey").value = conn.key;

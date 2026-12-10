@@ -38,6 +38,29 @@ What this says:
 - About 1.05 GB of GPU memory in use during the run.
 - **The deploy model behaves the same.** Re-run in real time with `yolo26s-p2-hitmonet20-s0.onnx` after it replaced the fold model: 30 fps with no dropped frames on every clip; 88 alerts on the MONET clip, 0 on the BIRDSAI clip with people (the model finds none of them) and 60 on the animals-only clip (all false).
 
+## Video pipeline optimisation (11 Dec)
+
+Per-frame profile on the MONET clip before the change (TensorRT FP16, in process): decode 1.2 ms, pre-processing 3.5, forward 7.6, post-processing 1.4, tracking 1.8, JPEG encode for a viewer 7.9. The inference thread did pre-processing, forward, post-processing and tracking one after another. Three changes:
+
+1. **Pre-processing moved to the reader thread** (`Detector.prepare` / `Detector.infer`), so frame k+1 is letterboxed and converted while the GPU runs frame k.
+2. **Post-processing drops low scores first.** The P2 head scores about 34,000 anchors per frame, nearly all near zero; taking the best class score on the model's own layout before transposing cuts that step from 2.8 to under 0.1 ms on a synthetic output. Same boxes: the Ultralytics equivalence test still passes.
+3. **MJPEG frames are resized before boxes are drawn**, so drawing and encoding touch fewer pixels when a viewer asks for a smaller `width`, and no extra full-frame copy is made.
+
+Tried and dropped: `cv2.dnn.blobFromImage` and four other tensor conversions were all slower than the current NumPy line.
+
+Old code (a git worktree of the previous commit) and new code, run back to back on the same laptop under the same background CPU load, same settings, `scripts/benchmark.py pipeline`:
+
+| Clip | Mode | Old fps | New fps | Old latency p95 | New latency p95 | Old / new dropped |
+|---|---|---|---|---|---|---|
+| MONET dirt road, 800x600, 900 frames | as fast as possible | 42.7 | **63.0** (+47%) | 140 ms | 94 ms | 0 / 0 |
+| MONET dirt road | real time (30 fps) | 29.8 | 30.0 | 62 ms | **47 ms** | 4 / **0** |
+| BIRDSAI animals only, 700x560, 450 frames | as fast as possible | 38.8 | **53.6** (+38%) | 157 ms | 110 ms | 0 / 0 |
+| BIRDSAI animals only | real time (30 fps) | 29.7 | 29.8 | 78 ms | **62 ms** | 3 / 1 |
+
+Model alone (pre + forward + post in one thread, `scripts/benchmark.py model --frames <MONET clip> --providers tensorrt:fp16`, old and new alternated twice): median **13.9 → 10.5 ms** per frame (15.5/12.4 → 10.1/10.8), serial **60 → 79 fps**; the gain is the post-processing change.
+
+These numbers are lower than the table above because another heavy process was using the CPU during this run; the comparison is fair because both versions ran under it. Not done: hardware video decoding (decode is 1.2 ms a frame on these clips), a third thread for tracking, and CUDA graphs / I/O binding in ONNX Runtime.
+
 ## /detect under concurrent load (server, TensorRT FP16)
 
 `python scripts/benchmark.py load --image <800x600 PNG> --concurrency 1 4 16 -n 200`
@@ -53,13 +76,13 @@ What this says:
 
 ## Test suite
 
-`pytest` (65 tests, about 70 s including real-model and GPU tests), statement coverage of `app/` **94%**:
+`pytest` (71 tests, about 45 s including real-model and GPU tests), statement coverage of `app/` **94%**:
 
 | Area | Covered by |
 |---|---|
 | Correctness | Letterbox, NMS and box mapping units; same boxes as Ultralytics `predict` on the real model; CUDA and TensorRT (FP16/FP32) vs CPU; alert rule identical to the research `alerts()` on 6 random cases; tracker keeps one ID |
 | API contract | Every endpoint; status codes 200/201/204/400/401/404/409/413/415/422/503; one error body; request IDs |
-| Security | API key on/off (header only, query only on stream endpoints), CORS allow/deny, upload size and type, path traversal (`..`, absolute paths), unknown classes, extra fields rejected |
+| Security | API key on/off (header only, query only on stream endpoints), CORS allow/deny, upload size and type, oversized bodies refused while they arrive (with and without Content-Length), images, videos and files over `MAX_FRAME_PIXELS` (a few-KB PNG that decodes to 25 MP), stream passwords masked in responses and the database, path traversal (`..`, absolute paths), unknown classes, extra fields rejected |
 | Concurrency | Session limit, slow MJPEG viewer does not block, shared encodes, bounded event queues, slow model drops and counts frames in real time, offline mode drops none |
-| Robustness | Corrupt image/video, empty files, inference crash fails the session with its reason and frees the slot, TensorRT unavailable (clear error or fallback), restart keeps data and marks interrupted sessions failed, graceful shutdown stops threads |
+| Robustness | Corrupt image/video, empty files, a stream that stops sending frames fails the session with a reason, inference crash fails the session with its reason and frees the slot, TensorRT unavailable (clear error or fallback), restart keeps data and marks interrupted sessions failed, graceful shutdown stops threads |
 | Settings | Every validation rule fails start-up with the variable named; comma lists, prefixes, relative paths |

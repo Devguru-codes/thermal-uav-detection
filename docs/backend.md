@@ -32,7 +32,7 @@ Every 4xx and 5xx response uses the same shape:
 | 401 | `unauthorized` | Missing or wrong `X-API-Key` |
 | 404 | `not_found` | Unknown id |
 | 409 | `session_limit`, `already_decided`, `video_in_use`, `session_not_running` | State conflict |
-| 413 | `too_large` | Upload over `MAX_UPLOAD_MB` |
+| 413 | `too_large` | Upload over `MAX_UPLOAD_MB` / `MAX_IMAGE_MB` (refused while it arrives, before it is stored), or an image, video or stream frame over `MAX_FRAME_PIXELS` |
 | 415 | `unsupported_media_type` | File type not allowed |
 | 422 | `validation_error`, `unreadable_media` | Bad field values, or a file that cannot be decoded |
 | 503 | `not_ready` | Model not loaded yet |
@@ -120,7 +120,7 @@ No auth. Always `200` while the process runs.
 
 | Field | In | Type | Required | Default | Rule |
 |---|---|---|---|---|---|
-| `file` | form | file | yes | – | JPEG, PNG, BMP or TIFF (8- or 16-bit, grey or colour); at most `MAX_IMAGE_MB` |
+| `file` | form | file | yes | – | JPEG, PNG, BMP or TIFF (8- or 16-bit, grey or colour); at most `MAX_IMAGE_MB` and `MAX_FRAME_PIXELS` (checked from the header before decoding) |
 | `conf` | query | float | no | `CONF_THRESHOLD` | 0 < conf ≤ 1 |
 | `classes` | query | string | no | all | Comma list of class names, e.g. `Person,Car` |
 | `format` | query | string | no | `json` | `json` or `jpeg` (returns the image with boxes drawn) |
@@ -139,7 +139,7 @@ Errors: `413`, `415`, `422 unreadable_media`, `503`.
 
 ### POST /videos
 
-`multipart/form-data` with field `file`. Allowed extensions come from `ALLOWED_VIDEO_EXT` (default `mp4,avi,mkv,mov`); size up to `MAX_UPLOAD_MB`. The server checks that OpenCV can open the file and read one frame.
+`multipart/form-data` with field `file`. Allowed extensions come from `ALLOWED_VIDEO_EXT` (default `mp4,avi,mkv,mov`); size up to `MAX_UPLOAD_MB`, frames up to `MAX_FRAME_PIXELS`. The server checks that OpenCV can open the file and read one frame; a rejected file is deleted.
 
 `201`:
 
@@ -164,7 +164,7 @@ Starts reading the source, detecting, tracking and raising alerts.
 | `source.type` | string | yes | – | `video` (an uploaded clip), `file` (a path under `SOURCE_ALLOWED_DIRS`), `stream` (RTSP/HTTP URL), `webcam`; each type can be turned off in `ALLOWED_SOURCE_TYPES` |
 | `source.video_id` | string | for `video` | – | From `POST /videos` |
 | `source.path` | string | for `file` | – | Relative to an allowed folder; `..` is rejected |
-| `source.url` | string | for `stream` | – | `rtsp://`, `http://` or `https://` |
+| `source.url` | string | for `stream` | – | `rtsp://`, `rtsps://`, `http://` or `https://`. A password in the URL is used to connect but never stored or returned (`rtsp://user:***@host/…`) |
 | `source.index` | int | for `webcam` | 0 | ≥ 0 |
 | `alert.n` | int | no | `ALERT_N` (5) | 1 ≤ n ≤ m |
 | `alert.m` | int | no | `ALERT_M` (10) | 1 ≤ m ≤ `ALERT_M_MAX` |
@@ -179,15 +179,15 @@ Starts reading the source, detecting, tracking and raising alerts.
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | `ses_…` |
-| `status` | string | `starting`, `running`, `stopping`, `stopped` (by request), `finished` (source ended), `failed` (`error` says why; also set for sessions interrupted by a restart) |
-| `source` | object | As sent |
+| `status` | string | `starting`, `running`, `stopping`, `stopped` (by request), `finished` (a video or file ended), `failed` (`error` says why: a stream or camera that stops sending frames, a frame over `MAX_FRAME_PIXELS`, an inference error, or a server restart) |
+| `source` | object | As sent, with any URL password masked |
 | `alert` | object | `{n, m, threshold}` in force |
 | `conf_threshold` | float | In force |
 | `created_at`, `started_at`, `ended_at` | string or null | Times |
 | `error` | string or null | Reason when `failed` |
 | `stats` | object | `{frames_read, frames_processed, frames_dropped, fps, inference_ms_p50, latency_ms_p95, alerts_total, viewers}` |
 
-Errors: `400`, `404` (unknown `video_id`), `409 session_limit` (more than `MAX_SESSIONS`), `422`, `503`.
+Errors: `400`, `404` (unknown `video_id`), `409 session_limit` (more than `MAX_SESSIONS`), `413` (frames over `MAX_FRAME_PIXELS`), `422`, `503`.
 
 ### GET /sessions, GET /sessions/{session_id}
 
@@ -216,7 +216,7 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 
 ### GET /sessions/{session_id}/events
 
-`text/event-stream` (server-sent events). A comment line `: ping` is sent every `SSE_HEARTBEAT_S` seconds. Each event has `id`, `event` and a JSON `data` line. To recover after a reconnect, reload `GET /alerts?session_id=…`.
+`text/event-stream` (server-sent events). A comment line `: ping` is sent every `SSE_HEARTBEAT_S` seconds. Each event has `id`, `event` and a JSON `data` line. `Last-Event-ID` is not supported: events sent while a client was disconnected are not replayed. `session.status` is always the first event of a connection, so on it reload `GET /alerts?session_id=…` (the test page does this).
 
 | `event` | `data` | When |
 |---|---|---|
@@ -263,7 +263,7 @@ Returns `{"items": [Alert], "next_cursor": null}`, newest first.
 | `created_at` | string | Time the alert was raised |
 | `status` | string | `pending`, `confirmed`, `dismissed` |
 | `decision` | object or null | `{decision, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
-| `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg` |
+| `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg`, without host: resolve it against the API's origin |
 
 ### GET /alerts/{alert_id}, GET /alerts/{alert_id}/snapshot.jpg
 
@@ -321,7 +321,8 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALLOWED_SOURCE_TYPES` | comma list | `video,file` | Enabled source types |
 | `SOURCE_ALLOWED_DIRS` | comma list of paths | `../data/videos` | Folders `file` sources may read |
 | `UPLOAD_DIR` | path | `../data/uploads` | Uploaded clips |
-| `MAX_UPLOAD_MB`, `MAX_IMAGE_MB` | int | `500`, `20` | Upload limits |
+| `MAX_UPLOAD_MB`, `MAX_IMAGE_MB` | int | `500`, `20` | Upload limits, enforced while the body arrives |
+| `MAX_FRAME_PIXELS` | int | `16777216` (4096×4096) | Largest width × height of an image, video or stream frame |
 | `ALLOWED_VIDEO_EXT` | comma list | `mp4,avi,mkv,mov` | Upload types |
 | `DB_PATH` | path | `../data/backend.sqlite3` | SQLite database |
 | `SNAPSHOT_DIR`, `SNAPSHOT_PAD` | path, float | `../data/snapshots`, `0.5` | Alert crops and their context margin (fraction of box size) |
@@ -357,7 +358,7 @@ backend/app/
     manager.py         SessionManager
   storage/
     db.py              Database (aiosqlite): schema, sessions, alerts, decisions
-    files.py           size-limited uploads, safe_join() for file sources
+    files.py           size-limited uploads, BodyLimit (request-size middleware), image/frame pixel checks, safe_join()
   metrics.py           counters and latency percentiles
 backend/scripts/
   export_model.py      Ultralytics .pt -> ONNX + SHA-256
@@ -372,7 +373,8 @@ backend/scripts/
 | `get_settings` | `get_settings()` | `Settings` | Cached; reads `.env` |
 | `Detector` | `Detector(model_path: Path, classes: list[str], input_size: int, provider: Literal["cpu","cuda","tensorrt"] = "cpu", precision: Literal["fp32","fp16"] = "fp32", trt_cache_dir: Path \| None = None, trt_workspace_mb: int = 1024, trt_lib_dir: Path \| None = None, cpu_threads: int = 0, fallback: bool = False, nms_iou: float = 0.7, max_det: int = 300)`; `Detector.from_settings(settings)` | – | Loads the ONNX session and checks the file's classes and input size; `provider_in_use` and `precision` say what actually loaded; `sha256` of the file |
 | `Detector.warmup` | `warmup(runs: int)` | `float` (ms) | Runs dummy frames |
-| `Detector.detect` | `detect(frame: np.ndarray, conf: float, classes: set[int] \| None = None)` | `tuple[list[Detection], float]` (boxes, forward ms) | `frame`: `uint8`/`uint16`/float, `H×W` or `H×W×3` BGR; thread-safe (one forward pass at a time) |
+| `Detector.detect` | `detect(frame: np.ndarray, conf: float, classes: set[int] \| None = None)` | `tuple[list[Detection], float]` (boxes, forward ms) | `frame`: `uint8`/`uint16`/float, `H×W` or `H×W×3` BGR; thread-safe (one forward pass at a time). Same as `infer(prepare(frame), conf, classes)` |
+| `Detector.prepare`, `Detector.infer` | `prepare(frame)` → `(tensor, LetterboxMeta)`; `infer(prepared, conf, classes=None)` | as `detect` | Split so a session's reader thread pre-processes the next frame while the inference thread runs the model |
 | `Detection` | dataclass `(class_id: int, score: float, box: tuple[float, float, float, float])` | – | Pixel `xyxy` in the input frame |
 | `letterbox` | `letterbox(img: np.ndarray, size: int)` | `(np.ndarray, LetterboxMeta)` | Resize with aspect kept, pad to square |
 | `preprocess` | `preprocess(frame: np.ndarray, size: int)` | `(np.ndarray[1,3,S,S] float32, LetterboxMeta)` | Grey and 16-bit frames converted to 8-bit, 3-channel |
@@ -380,8 +382,8 @@ backend/scripts/
 | `Tracker` | `Tracker(track_high_thresh, track_low_thresh, new_track_thresh, track_buffer, match_thresh, fuse_score)`; `Tracker.from_settings(settings)` / `update(dets: list[Detection], frame_shape: tuple[int, int])` | `list[Track]` | Ultralytics `BYTETracker`; `Track(track_id: int, class_id: int, score: float, box: tuple)` |
 | `AlertRule` | `AlertRule(n: int, m: int, threshold: float, classes: set[int])` / `update(tracks: list[Track])` | `list[AlertHit]` | `AlertHit(track: Track, new: bool)`; same output as the research `alerts()` |
 | `AlertRule.reconfigure` | `reconfigure(n: int, m: int, threshold: float)` | `None` | Keeps confirmed tracks |
-| `open_source` | `open_source(kind: str, target: str \| int \| Path, timeout_s: float)` | `FrameSource` | Reads one frame to check the source; `FrameSource.read() -> tuple[np.ndarray, float] \| None` (frame, position s), `.fps`, `.size`, `.live`, `.rewind()`, `.close()` |
-| `probe_video` | `probe_video(path: Path)` | `dict` | `frames, fps, width, height, duration_s`; 422 if it cannot be decoded |
+| `open_source` | `open_source(kind: str, target: str \| int \| Path, timeout_s: float, max_pixels: int)` | `FrameSource` | Checks the frame size and reads one frame; `FrameSource.read() -> tuple[np.ndarray, float] \| None` (frame, position s), `.fps`, `.size`, `.live`, `.rewind()`, `.close()` |
+| `probe_video` | `probe_video(path: Path, max_pixels: int)` | `dict` | `frames, fps, width, height, duration_s`; 422 if it cannot be decoded, 413 if frames are too big |
 | `Session` | `Session(session_id, spec: SessionCreate, source: FrameSource, detector, db: Database, settings: Settings, metrics: Metrics, on_end=None)` / `await start()`, `await stop(wait_s=10)`, `reconfigure(n, m, threshold)`, `stats()`, `to_dict()` | – | Owns the reader and inference threads; `broadcaster` (MJPEG) and `events` (SSE) feed the streaming endpoints |
 | `FrameBroadcaster` | `FrameBroadcaster(encode)` / `publish(result)`, `frames(params: dict, max_fps: float)` (async iterator), `close()` | `bytes` (JPEG) | Latest frame wins; one encode per frame and settings, shared by viewers |
 | `EventBus` | `EventBus(queue_size)` / `subscribe()`, `publish(event, data)`, `unsubscribe(q)`, `close()` | SSE text | One bounded queue per subscriber |

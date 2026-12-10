@@ -23,6 +23,12 @@ class FakeDetector:
         self.calls, self.score = 0, score
 
     def detect(self, frame: np.ndarray, conf: float, classes: set[int] | None = None) -> tuple[list[Detection], float]:
+        return self.infer(self.prepare(frame), conf, classes)
+
+    def prepare(self, frame: np.ndarray) -> np.ndarray:
+        return frame
+
+    def infer(self, prepared, conf: float, classes: set[int] | None = None) -> tuple[list[Detection], float]:
         self.calls += 1
         x = 50 + (self.calls % 100)
         dets = [Detection(0, self.score, (x, 60.0, x + 12.0, 90.0)), Detection(1, 0.8, (200.0, 200.0, 260.0, 230.0))]

@@ -15,7 +15,7 @@ from ..errors import ApiError
 from ..inference.processing import draw, to_bgr8
 from ..schemas import DetectOut, ErrorOut
 from ..security import require_api_key
-from ..storage.files import extension, read_limited
+from ..storage.files import check_pixels, extension, image_size, read_limited
 
 router = APIRouter(tags=["detect"], dependencies=[Depends(require_api_key)])
 
@@ -33,7 +33,8 @@ def parse_classes(classes: str | None, names: list[str]) -> set[int] | None:
     return {names.index(c) for c in wanted}
 
 
-def _decode(data: bytes) -> np.ndarray:
+def _decode(data: bytes, max_pixels: int) -> np.ndarray:
+    check_pixels(*image_size(data), max_pixels, "Image")  # header only: a small file can hold a huge image
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)  # keeps 16-bit and grey
     if img is None:
         raise ApiError(422, "unreadable_media", "The file could not be decoded as an image")
@@ -62,7 +63,7 @@ async def detect(
         raise ApiError(415, "unsupported_media_type", "Send a JPEG, PNG, BMP or TIFF image")
     keep = parse_classes(classes, det.classes)
     data = await read_limited(file, s.max_image_mb << 20)
-    img = await asyncio.to_thread(_decode, data)
+    img = await asyncio.to_thread(_decode, data, s.max_frame_pixels)
     dets, infer_ms = await asyncio.to_thread(det.detect, img, conf or s.conf_threshold, keep)
     if format == "jpeg":
         body = await asyncio.to_thread(_annotate, img, dets, det.classes)

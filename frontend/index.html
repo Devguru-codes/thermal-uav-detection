@@ -32,7 +32,7 @@
       <legend>Alert rule (N-of-M)</legend>
       <label>N <input id="ruleN" type="number" min="1" value="5"></label>
       <label>M <input id="ruleM" type="number" min="1" value="10"></label>
-      <label>threshold <input id="ruleT" type="number" min="0.01" max="1" step="0.05" value="0.4"></label>
+      <label>threshold <input id="ruleT" type="number" min="0.01" max="1" step="0.01" value="0.4"></label>
       <button id="applyRule" type="button" disabled>Apply to running session</button>
     </fieldset>
     <label><input id="realtime" type="checkbox" checked> real time</label>
@@ -60,10 +60,10 @@
     <h2 id="h-detect">3. Single image</h2>
     <form id="detectForm">
       <label>Image <input id="imageFile" type="file" accept="image/*" required></label>
-      <label>conf <input id="detectConf" type="number" min="0.01" max="1" step="0.05" value="0.25"></label>
+      <label>conf <input id="detectConf" type="number" min="0.01" max="1" step="0.01" value="0.25"></label>
       <button type="submit">Detect</button>
     </form>
-    <img id="detectImg" alt="Detections drawn on the image" hidden>
+    <canvas id="detectImg" role="img" aria-label="Detections drawn on the image" hidden></canvas>
     <pre id="detectOut" class="mono"></pre>
   </section>
 </main>

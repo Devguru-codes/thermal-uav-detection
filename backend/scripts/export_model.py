@@ -2,8 +2,10 @@
 
     python scripts/export_model.py --weights best.pt --out ../models/weights/yolo26s-p2-hitmonet20-s0.onnx
 
-The ONNX is static batch 1, square --imgsz input, FP32 (TensorRT builds its own FP16 engine from it at run time),
-with YOLO26's end-to-end head, so the output is [1, 300, 6] = x1, y1, x2, y2, score, class and needs no NMS.
+The ONNX is static batch 1, square --imgsz input, FP32 (TensorRT builds its own FP16 engine from it at run time).
+Its output depends on the head: the deployed P2 model has the standard head, [1, 4 + classes, anchors] (here
+[1, 8, 34000]), which needs class-aware NMS; an end-to-end head gives [1, 300, 6] and needs none. The backend
+handles both (`postprocess` in app/inference/processing.py).
 """
 
 from __future__ import annotations
@@ -15,11 +17,8 @@ from pathlib import Path
 
 
 def sha256(path: Path) -> str:
-    h = hashlib.sha256()
     with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def main() -> None:

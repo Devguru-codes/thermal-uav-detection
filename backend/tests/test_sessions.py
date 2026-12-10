@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import sqlite3
 import time
 
 import cv2
@@ -208,3 +209,33 @@ def test_paging_cursor(setup):
             break
     assert seen == every
     assert c.get(f"{P}/alerts", params={"cursor": "%%%"}).status_code == 422
+
+
+def test_frame_size_limit_for_uploads_and_files(tmp_path):
+    s = make_settings(tmp_path, max_frame_pixels=320 * 256)
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        with open(make_video(tmp_path / "big.avi", frames=5), "rb") as f:  # 640x512 frames
+            r = c.post(f"{P}/videos", files={"file": ("big.avi", f, "video/x-msvideo")})
+        assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
+        assert not any((tmp_path / "uploads").iterdir())  # the rejected upload is not kept
+        s.source_allowed_dirs[0].mkdir(parents=True, exist_ok=True)
+        make_video(s.source_allowed_dirs[0] / "big.avi", frames=5)
+        r = c.post(f"{P}/sessions", json={"source": {"type": "file", "path": "big.avi"}})
+        assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
+
+
+def test_lost_stream_fails_the_session_and_hides_its_password(tmp_path, monkeypatch):
+    from app.pipeline import manager
+    from app.pipeline.sources import FrameSource
+
+    video = make_video(tmp_path / "cam.avi", frames=20)  # stands in for a camera that drops after 20 frames
+    monkeypatch.setattr(manager, "open_source", lambda *a: FrameSource(cv2.VideoCapture(str(video)), True, "stream"))
+    s = make_settings(tmp_path, allowed_source_types=["stream"])
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        r = c.post(f"{P}/sessions", json={"source": {"type": "stream", "url": "rtsp://op:s3cret@cam.local:554/live"}})
+        assert r.status_code == 201 and r.json()["source"]["url"] == "rtsp://op:***@cam.local:554/live"
+        st = wait_status(c, r.json()["id"], {"failed", "finished"})
+        assert st["status"] == "failed" and "stopped sending frames" in st["error"]
+        assert "s3cret" not in c.get(f"{P}/sessions").text
+    with sqlite3.connect(s.db_path) as db:
+        assert "s3cret" not in str(db.execute("SELECT source FROM sessions").fetchall())

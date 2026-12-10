@@ -87,6 +87,7 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("../data/uploads")
     max_upload_mb: int = Field(500, ge=1)
     max_image_mb: int = Field(20, ge=1)
+    max_frame_pixels: int = Field(16_777_216, ge=1)  # width x height of any image, video or stream frame (4096x4096)
     allowed_video_ext: CommaList = ["mp4", "avi", "mkv", "mov"]
 
     # storage

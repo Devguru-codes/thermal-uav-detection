@@ -48,3 +48,21 @@ def test_detect_errors(client, settings):
     r = client.post(f"{P}/detect", params={"classes": "Tank"}, files={"file": ("a.png", ok, "image/png")})
     assert r.status_code == 422 and "Tank" in r.json()["error"]["message"]
     assert client.post(f"{P}/detect").status_code == 422  # no file
+
+
+def test_detect_refuses_huge_images_before_decoding(client, settings):
+    small_file = png(np.zeros((5000, 5000), np.uint8))  # a few KB that would decode to 25 MP
+    assert len(small_file) < 1 << 20 and settings.max_frame_pixels < 5000 * 5000
+    r = client.post(f"{P}/detect", files={"file": ("a.png", small_file, "image/png")})
+    assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
+    assert "MAX_FRAME_PIXELS" in r.json()["error"]["message"]
+
+
+def test_oversized_body_is_refused_before_it_is_stored(client, settings):
+    limit = (settings.max_image_mb << 20) + (1 << 20)
+    r = client.post(f"{P}/detect", files={"file": ("a.png", b"\0" * (limit + 1), "image/png")})
+    assert r.status_code == 413 and r.json()["error"]["code"] == "too_large" and r.json()["error"]["request_id"]
+    chunks = (b"\0" * (1 << 20) for _ in range((limit >> 20) + 2))  # no Content-Length: counted as it streams
+    r = client.post(f"{P}/detect", content=chunks, headers={"content-type": "multipart/form-data; boundary=b"})
+    assert "content-length" not in r.request.headers
+    assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"

@@ -72,9 +72,9 @@ async def test_event_bus_bounded_and_closes():
 
 
 class SlowDetector(FakeDetector):
-    def detect(self, frame, conf, classes=None):
+    def infer(self, prepared, conf, classes=None):
         time.sleep(0.03)  # ~33 fps model on a 120 fps real-time source
-        return super().detect(frame, conf, classes)
+        return super().infer(prepared, conf, classes)
 
 
 def test_realtime_slow_model_drops_and_counts_frames(tmp_path):
@@ -100,10 +100,10 @@ def test_offline_mode_processes_every_frame_with_slow_model(tmp_path):
 
 
 class BrokenDetector(FakeDetector):
-    def detect(self, frame, conf, classes=None):
+    def infer(self, prepared, conf, classes=None):
         if self.calls >= 5:
             raise RuntimeError("GPU fell off the bus")
-        return super().detect(frame, conf, classes)
+        return super().infer(prepared, conf, classes)
 
 
 def test_inference_error_fails_session_with_reason(tmp_path):

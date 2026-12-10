@@ -53,7 +53,8 @@ class SessionManager:
             if self.active_count() >= self.settings.max_sessions:
                 raise ApiError(409, "session_limit", f"Only {self.settings.max_sessions} session(s) may run at a time")
             target = await self._target(spec)
-            source = await asyncio.to_thread(open_source, spec.source.type, target, self.settings.source_timeout_s)
+            source = await asyncio.to_thread(open_source, spec.source.type, target, self.settings.source_timeout_s,
+                                             self.settings.max_frame_pixels)
             session = Session(new_id("ses"), spec, source, self.detector, self.db, self.settings, self.metrics,
                               on_end=self._ended)
             try:

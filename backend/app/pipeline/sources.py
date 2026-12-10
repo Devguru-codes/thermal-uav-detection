@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from ..errors import ApiError
+from ..storage.files import check_pixels
 
 
 class FrameSource:
@@ -45,26 +46,33 @@ def _open(target: str | int, timeout_s: float) -> cv2.VideoCapture:
     return cv2.VideoCapture(target, cv2.CAP_ANY, params)
 
 
-def open_source(kind: str, target: str | int | Path, timeout_s: float) -> FrameSource:
-    """Open and check one frame can be read (then rewind files). Raises ApiError 400 if not."""
+def open_source(kind: str, target: str | int | Path, timeout_s: float, max_pixels: int) -> FrameSource:
+    """Open, check the frame size and that one frame can be read (then rewind files). ApiError 400/413 if not."""
     live = kind in ("stream", "webcam")
     cap = _open(target if isinstance(target, int) else str(target), timeout_s)
     if not cap.isOpened():
         cap.release()
         raise ApiError(400, "bad_source", f"Could not open the {kind} source")
     src = FrameSource(cap, live, kind)
-    if not live:
-        first = src.read()
-        if first is None or not src.rewind():
-            src.close()
-            raise ApiError(400, "bad_source", f"Could not read frames from the {kind} source")
+    try:
+        check_pixels(*src.size, max_pixels, f"The {kind} source's frame")
+        if not live:
+            first = src.read()
+            if first is None or not src.rewind():
+                raise ApiError(400, "bad_source", f"Could not read frames from the {kind} source")
+    except ApiError:
+        src.close()
+        raise
     return src
 
 
-def probe_video(path: Path) -> dict:
-    """Frames, fps, size and duration of a video file; raises ApiError 422 if it cannot be decoded."""
+def probe_video(path: Path, max_pixels: int) -> dict:
+    """Frames, fps, size and duration of a video file. ApiError 422 if it cannot be decoded, 413 if too big."""
     cap = cv2.VideoCapture(str(path))
     try:
+        if cap.isOpened():  # check the header size before decoding a frame
+            check_pixels(int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)), max_pixels,
+                         "The video's frame")
         ok, frame = cap.read() if cap.isOpened() else (False, None)
         if not ok or frame is None:
             raise ApiError(422, "unreadable_media", "The file could not be decoded as a video")

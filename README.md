@@ -141,7 +141,8 @@ Inverting image polarity drops every model to zero, so the models rely on white-
 | Runtimes | ONNX Runtime on `cpu`, `cuda` or `tensorrt` (FP16/FP32), set in `.env`; optional fallback chain |
 | Speed (RTX 3050 laptop, TensorRT FP16) | 8.4 ms forward pass; 30 fps real time with no dropped frames and 32 ms p95 latency; ~100 req/s on `/detect` ([benchmarks](docs/backend_benchmarks.md)) |
 | Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
-| Tests | 67 tests, 94% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code |
+| Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream fails its session with a reason |
+| Tests | 71 tests, 94% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code |
 | API reference | [docs/backend.md](docs/backend.md) (every endpoint, field, type and setting); live at `/docs` |
 
 [`frontend/`](frontend/) is a basic operator test page (upload, live video, alert feed with confirm/dismiss, single-image detect) served by the backend at `/`. The production frontend is being built separately against [docs/backend.md](docs/backend.md).

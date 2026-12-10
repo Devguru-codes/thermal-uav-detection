@@ -2,6 +2,20 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit, urlunsplit
+
+
+def public_source(source: dict) -> dict:
+    """The source spec with any password in a stream URL replaced by *** (rtsp://user:***@camera/...)."""
+    url = source.get("url")
+    if not url:
+        return source
+    u = urlsplit(url)
+    if u.password is None:
+        return source
+    host = u.netloc.rsplit("@", 1)[1]
+    return {**source, "url": urlunsplit(u._replace(netloc=f"{u.username}:***@{host}"))}
+
 
 def alert_out(row: dict, api_prefix: str) -> dict:
     decision = None
@@ -19,6 +33,6 @@ def session_out(row: dict) -> dict:
     """A finished session from the database (running ones come from Session.to_dict())."""
     stats = {"frames_read": 0, "frames_processed": 0, "frames_dropped": 0, "fps": 0.0, "inference_ms_p50": None,
              "latency_ms_p95": None, "alerts_total": 0, "viewers": 0} | (row.get("stats") or {})
-    return {"id": row["id"], "status": row["status"], "source": row["source"], "alert": row["alert"],
+    return {"id": row["id"], "status": row["status"], "source": public_source(row["source"]), "alert": row["alert"],
             "conf_threshold": row["conf_threshold"], "created_at": row["created_at"],
             "started_at": row["started_at"], "ended_at": row["ended_at"], "error": row["error"], "stats": stats}
