@@ -52,7 +52,7 @@ async def snapshot(request: Request, alert_id: str):
 async def decide(request: Request, alert_id: str, body: DecisionIn):
     state = request.app.state
     try:
-        row = await state.db.decide(alert_id, body.decision, body.note, body.operator)
+        row = await state.db.decide(alert_id, body.decision, body.note, body.operator, body.reason)
     except KeyError:
         raise not_found("alert", alert_id) from None
     except AlreadyDecided:

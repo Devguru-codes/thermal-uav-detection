@@ -197,20 +197,34 @@ class SessionSummary(_Model):
     pending: int
     dismiss_rate: float | None
     median_decision_s: float | None
+    dismiss_reasons: dict[str, int]
 
 
 # ---- alerts ----
 AlertStatus = Literal["pending", "confirmed", "dismissed"]
 
 
+Reason = Literal["person", "animal", "vehicle", "background", "other"]
+
+
 class DecisionIn(_Model):
     decision: Literal["confirm", "dismiss"]
+    reason: Reason | None = Field(None, description="What the alert really shows; most useful on a dismiss")
     note: str | None = Field(None, max_length=500)
     operator: str | None = Field(None, max_length=64)
+
+    @model_validator(mode="after")
+    def _reason_fits(self) -> DecisionIn:
+        if self.decision == "confirm" and self.reason not in (None, "person"):
+            raise ValueError("a confirmed alert is a person; use dismiss for other reasons")
+        if self.decision == "dismiss" and self.reason == "person":
+            raise ValueError("a dismissed alert cannot be a person; confirm it instead")
+        return self
 
 
 class DecisionOut(_Model):
     decision: Literal["confirm", "dismiss"]
+    reason: Reason | None
     note: str | None
     operator: str | None
     decided_at: str

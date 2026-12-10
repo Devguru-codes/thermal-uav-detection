@@ -7,6 +7,7 @@ import io
 import json
 import sqlite3
 import time
+import zipfile
 
 import cv2
 import numpy as np
@@ -260,3 +261,55 @@ def test_delete_ended_session_removes_alerts_and_snapshots(setup):
     assert not (s.snapshot_dir / sid).exists()
     assert c.delete(f"{P}/sessions/{sid}").status_code == 404
     assert c.get(f"{P}/videos/{video['video_id']}").status_code == 200  # the video is kept
+
+
+def test_decision_reasons_and_training_export(setup):
+    c, video, s, tmp = setup
+    sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]},
+                                        "realtime": False, "loop": True}).json()["id"]
+    end = time.time() + 20  # the fake box jumps back every 100 frames: a second, distinct alert
+    while len(c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"]) < 2 and time.time() < end:
+        time.sleep(0.05)
+    c.post(f"{P}/sessions/{sid}/stop")
+    wait_status(c, sid, {"stopped"})
+    alerts = c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"]
+    assert len(alerts) >= 2, alerts
+    yes, no = alerts[0], alerts[1]
+    bad = c.post(f"{P}/alerts/{yes['id']}/decision", json={"decision": "confirm", "reason": "animal"})
+    assert bad.status_code == 422
+    assert c.post(f"{P}/alerts/{yes['id']}/decision", json={"decision": "confirm"}).status_code == 200
+    r = c.post(f"{P}/alerts/{no['id']}/decision", json={"decision": "dismiss", "reason": "animal"})
+    assert r.status_code == 200 and r.json()["decision"]["reason"] == "animal"
+    assert c.get(f"{P}/sessions/{sid}/summary").json()["dismiss_reasons"] == {"animal": 1}
+    assert "reason" in c.get(f"{P}/sessions/{sid}/alerts.csv").text.splitlines()[0]
+
+    r = c.get(f"{P}/sessions/{sid}/training-export.zip")
+    assert r.status_code == 200 and r.headers["x-images"] == "2"
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    assert {"data.yaml", "decisions.csv", "README.txt", f"images/{yes['id']}.jpg", f"images/{no['id']}.jpg"} \
+        <= set(z.namelist())
+    def lines(a):
+        return [list(map(float, ln.split())) for ln in z.read(f"labels/{a['id']}.txt").decode().splitlines()]
+
+    x1, y1, x2, y2 = yes["box"]
+    person = [0, (x1 + x2) / 2 / 640, (y1 + y2) / 2 / 512, (x2 - x1) / 640, (y2 - y1) / 512]
+    # the confirmed box is kept as a Person label
+    assert any(all(abs(a - b) < 1e-4 for a, b in zip(ln, person, strict=True)) for ln in lines(yes))
+    assert all(ln[0] != 0 for ln in lines(no))  # the dismissed person box is removed (the fake car stays)
+    assert "animal" in z.read("decisions.csv").decode()
+    assert c.get(f"{P}/sessions/ses_nope/training-export.zip").status_code == 404
+
+
+def test_old_database_gets_new_columns(tmp_path):
+    db = tmp_path / "old.sqlite3"
+    with sqlite3.connect(db) as conn:  # the alerts table as first released, without reason/frame columns
+        conn.execute("CREATE TABLE alerts (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, track_id INTEGER NOT NULL, "
+                     "class_name TEXT NOT NULL, score REAL NOT NULL, x1 REAL NOT NULL, y1 REAL NOT NULL, "
+                     "x2 REAL NOT NULL, y2 REAL NOT NULL, frame_index INTEGER NOT NULL, frame_time_s REAL NOT NULL, "
+                     "created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', decision TEXT, note TEXT, "
+                     "operator TEXT, decided_at TEXT, decision_s REAL, snapshot TEXT)")
+    with TestClient(create_app(make_settings(tmp_path, db_path=db), detector=FakeDetector())):
+        pass
+    with sqlite3.connect(db) as conn:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(alerts)")}
+    assert {"reason", "frame", "frame_boxes"} <= cols

@@ -122,6 +122,7 @@ function attach(s) {
   $("stopBtn").disabled = false;
   $("applyRule").disabled = false;
   $("csvLink").hidden = true;
+  $("exportLink").hidden = true;
   setStatus(s.status, "running");
   if (events) events.close();
   events = new EventSource(withKey(`${conn.base}/sessions/${s.id}/events`));
@@ -150,15 +151,18 @@ function onStatus(d) {
     $("noStream").textContent = `Session ${d.status}.`;
     const link = $("csvLink");
     link.hidden = false;
-    link.onclick = (ev) => { ev.preventDefault(); downloadCsv(d.session_id); };
+    link.onclick = (ev) => { ev.preventDefault(); download(d.session_id, "alerts.csv", "alerts.csv"); };
+    const zip = $("exportLink");
+    zip.hidden = false;
+    zip.onclick = (ev) => { ev.preventDefault(); download(d.session_id, "training-export.zip", "training.zip"); };
   }
 }
 
-async function downloadCsv(id) {
-  const res = await fetch(`${conn.base}/sessions/${id}/alerts.csv`, { headers: headers() });
-  if (!res.ok) { setStatus(`CSV download failed: ${res.status}`, "failed"); return; }
+async function download(id, path, suffix) {
+  const res = await fetch(`${conn.base}/sessions/${id}/${path}`, { headers: headers() });
+  if (!res.ok) { setStatus(`Download failed: ${res.status}`, "failed"); return; }
   const url = URL.createObjectURL(await res.blob());
-  Object.assign(document.createElement("a"), { href: url, download: `${id}_alerts.csv` }).click();
+  Object.assign(document.createElement("a"), { href: url, download: `${id}_${suffix}` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);  // revoking at once can cancel the download in some browsers
 }
 
@@ -199,29 +203,34 @@ function upsertAlert(a) {
   if (a.status === "pending") {
     const actions = document.createElement("div");
     actions.className = "actions";
+    const reason = document.createElement("select");  // what a dismissed alert really was (training export)
+    reason.setAttribute("aria-label", "Dismiss reason");
+    for (const r of ["background", "animal", "vehicle", "other"]) reason.append(new Option(r, r));
     for (const [label, decision] of [["Confirm", "confirm"], ["Dismiss", "dismiss"]]) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = label;
-      btn.addEventListener("click", () => decide(a.id, decision, btn));
+      btn.addEventListener("click", () => decide(a.id, decision, btn, decision === "dismiss" ? reason.value : null));
       actions.append(btn);
     }
+    actions.append(reason);
     meta.append(actions);
   } else if (a.decision) {
     const d = document.createElement("div");
     d.className = "muted";
-    d.textContent = `decided in ${a.decision.decision_s.toFixed(1)} s${a.decision.note ? ` · ${a.decision.note}` : ""}`;
+    d.textContent = `decided in ${a.decision.decision_s.toFixed(1)} s${a.decision.reason ? ` · ${a.decision.reason}` : ""}`
+      + `${a.decision.note ? ` · ${a.decision.note}` : ""}`;
     meta.append(d);
   }
   li.replaceChildren(img, meta);
   $("alertCount").textContent = String([...alertsById.values()].filter((x) => x.status === "pending").length);
 }
 
-async function decide(id, decision, btn) {
+async function decide(id, decision, btn, reason) {
   btn.disabled = true;
   try {
     upsertAlert(await api(`/alerts/${id}/decision`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision, reason }),
     }));
   } catch (e) { btn.disabled = false; alert(e.message); }
 }

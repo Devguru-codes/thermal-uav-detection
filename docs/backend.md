@@ -61,6 +61,7 @@ Every 4xx and 5xx response uses the same shape:
 | GET | `/sessions/{session_id}/events` | Server-sent events: alerts, status, stats |
 | GET | `/sessions/{session_id}/summary` | Counts and operator decision stats |
 | GET | `/sessions/{session_id}/alerts.csv` | All alerts of a session as CSV |
+| GET | `/sessions/{session_id}/training-export.zip` | Decided alerts as a YOLO dataset for retraining |
 | GET | `/alerts` | List alerts with filters |
 | GET | `/alerts/{alert_id}` | One alert |
 | GET | `/alerts/{alert_id}/snapshot.jpg` | Frame crop saved when the alert fired |
@@ -235,12 +236,18 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 ```json
 {"session_id": "ses_…", "status": "finished", "duration_s": 30.1, "frames_processed": 903, "fps_mean": 29.9,
  "alerts_total": 12, "confirmed": 7, "dismissed": 4, "pending": 1,
- "dismiss_rate": 0.364, "median_decision_s": 3.2}
+ "dismiss_rate": 0.364, "median_decision_s": 3.2, "dismiss_reasons": {"animal": 3, "background": 1}}
 ```
+
+`dismiss_reasons` counts dismissed alerts by the operator's `reason` (`unspecified` when none was given): at a new site it shows what the model confuses with people.
 
 ### GET /sessions/{session_id}/alerts.csv
 
-`text/csv` download with one row per alert: `alert_id, session_id, track_id, class_name, score, x1, y1, x2, y2, frame_index, frame_time_s, created_at, status, decision, note, operator, decided_at, decision_s`.
+`text/csv` download with one row per alert: `alert_id, session_id, track_id, class_name, score, x1, y1, x2, y2, frame_index, frame_time_s, created_at, status, decision, reason, note, operator, decided_at, decision_s`.
+
+### GET /sessions/{session_id}/training-export.zip
+
+`application/zip` with every decided alert that has a saved frame (`SAVE_ALERT_FRAMES`), as a YOLO dataset to review and retrain on: `images/<alert_id>.jpg` (full frame), `labels/<alert_id>.txt`, `data.yaml`, `decisions.csv` and `README.txt`. In each label file the decided alert's own box is the operator's ground truth (kept when confirmed, removed when dismissed); every other box is the model's prediction on that frame and must be reviewed before training. Header `X-Images` gives the image count. `404` for an unknown session. Pending alerts are left out.
 
 ### GET /alerts
 
@@ -267,7 +274,7 @@ Returns `{"items": [Alert], "next_cursor": null}`, newest first.
 | `frame_time_s` | float | Position in the source, seconds |
 | `created_at` | string | Time the alert was raised |
 | `status` | string | `pending`, `confirmed`, `dismissed` |
-| `decision` | object or null | `{decision, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
+| `decision` | object or null | `{decision, reason, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
 | `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg`, without host: resolve it against the API's origin |
 
 ### GET /alerts/{alert_id}, GET /alerts/{alert_id}/snapshot.jpg
@@ -279,6 +286,7 @@ The alert as above, or the JPEG crop (box plus `SNAPSHOT_PAD` context) saved whe
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `decision` | string | yes | `confirm` or `dismiss` |
+| `reason` | string | no | What the alert really shows: `person`, `animal`, `vehicle`, `background`, `other`. A confirm may only be `person`; a dismiss may not be `person` (`422`) |
 | `note` | string | no | ≤ 500 characters |
 | `operator` | string | no | ≤ 64 characters |
 
@@ -332,6 +340,7 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALLOWED_VIDEO_EXT` | comma list | `mp4,avi,mkv,mov` | Upload types |
 | `DB_PATH` | path | `../data/backend.sqlite3` | SQLite database |
 | `SNAPSHOT_DIR`, `SNAPSHOT_PAD` | path, float | `../data/snapshots`, `0.5` | Alert crops and their context margin (fraction of box size) |
+| `SAVE_ALERT_FRAMES` | bool | `true` | Also save each alert's full frame and every box on it (about 60 KB per alert at 640×512), for `training-export.zip`; deleted with the session |
 | `STREAM_JPEG_QUALITY`, `STREAM_MAX_FPS`, `STREAM_CLIENT_QUEUE` | int, float, int | `80`, `15`, `2` | MJPEG defaults |
 | `SSE_HEARTBEAT_S`, `STATS_INTERVAL_S` | float | `15`, `1` | Event stream timing |
 

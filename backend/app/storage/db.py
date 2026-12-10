@@ -6,6 +6,7 @@ import base64
 import json
 import secrets
 import statistics
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,8 @@ CREATE INDEX IF NOT EXISTS alerts_session ON alerts (session_id, created_at DESC
 CREATE INDEX IF NOT EXISTS alerts_created ON alerts (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS alerts_status ON alerts (status);
 """
+# columns added after the first release: (table, column, type); applied at start-up if missing
+MIGRATIONS = [("alerts", "reason", "TEXT"), ("alerts", "frame", "TEXT"), ("alerts", "frame_boxes", "TEXT")]
 
 
 class AlreadyDecided(Exception):
@@ -74,6 +77,10 @@ class Database:
         for pragma in ("journal_mode=WAL", "synchronous=NORMAL", "foreign_keys=ON", "busy_timeout=5000"):
             await self.conn.execute(f"PRAGMA {pragma}")
         await self.conn.executescript(SCHEMA)
+        for table, col, kind in MIGRATIONS:
+            cols = {r[1] for r in await (await self.conn.execute(f"PRAGMA table_info({table})")).fetchall()}
+            if col not in cols:
+                await self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {kind}")
         # sessions left running by a crash or kill cannot resume
         await self.conn.execute("UPDATE sessions SET status='failed', error='server restarted', ended_at=? "
                                 "WHERE status IN ('starting','running','stopping')", (now_iso(),))
@@ -160,9 +167,10 @@ class Database:
     async def insert_alert(self, a: dict) -> dict:
         await self.conn.execute(
             "INSERT INTO alerts (id,session_id,track_id,class_name,score,x1,y1,x2,y2,frame_index,frame_time_s,"
-            "created_at,snapshot) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "created_at,snapshot,frame,frame_boxes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (a["id"], a["session_id"], a["track_id"], a["class_name"], a["score"], *a["box"], a["frame_index"],
-             a["frame_time_s"], a["created_at"], a.get("snapshot")))
+             a["frame_time_s"], a["created_at"], a.get("snapshot"), a.get("frame"),
+             json.dumps(a["frame_boxes"]) if a.get("frame_boxes") else None))
         await self.conn.commit()
         return await self.get_alert(a["id"])
 
@@ -186,7 +194,8 @@ class Database:
             "SELECT * FROM alerts WHERE session_id=? ORDER BY created_at, id", (session_id,))).fetchall()
         return [dict(r) for r in rows]
 
-    async def decide(self, alert_id: str, decision: str, note: str | None, operator: str | None) -> dict:
+    async def decide(self, alert_id: str, decision: str, note: str | None, operator: str | None,
+                     reason: str | None = None) -> dict:
         row = await self.get_alert(alert_id)
         if row is None:
             raise KeyError(alert_id)
@@ -194,8 +203,9 @@ class Database:
         decision_s = round((parse_iso(decided_at) - parse_iso(row["created_at"])).total_seconds(), 3)
         status = "confirmed" if decision == "confirm" else "dismissed"
         cur = await self.conn.execute(  # the status guard makes a concurrent second decision lose
-            "UPDATE alerts SET status=?, decision=?, note=?, operator=?, decided_at=?, decision_s=? "
-            "WHERE id=? AND status='pending'", (status, decision, note, operator, decided_at, decision_s, alert_id))
+            "UPDATE alerts SET status=?, decision=?, reason=?, note=?, operator=?, decided_at=?, decision_s=? "
+            "WHERE id=? AND status='pending'",
+            (status, decision, reason, note, operator, decided_at, decision_s, alert_id))
         await self.conn.commit()
         if cur.rowcount == 0:
             raise AlreadyDecided(alert_id)
@@ -203,13 +213,16 @@ class Database:
 
     async def alert_counts(self, session_id: str) -> dict:
         rows = await (await self.conn.execute(
-            "SELECT status, decision_s FROM alerts WHERE session_id=?", (session_id,))).fetchall()
+            "SELECT status, decision_s, reason FROM alerts WHERE session_id=?", (session_id,))).fetchall()
         c = {"pending": 0, "confirmed": 0, "dismissed": 0}
-        times = []
+        times, reasons = [], Counter()
         for r in rows:
             c[r["status"]] += 1
+            if r["status"] == "dismissed":
+                reasons[r["reason"] or "unspecified"] += 1
             if r["decision_s"] is not None:
                 times.append(r["decision_s"])
         decided = c["confirmed"] + c["dismissed"]
         return {**c, "alerts_total": len(rows), "dismiss_rate": round(c["dismissed"] / decided, 3) if decided else None,
-                "median_decision_s": round(statistics.median(times), 3) if times else None}
+                "median_decision_s": round(statistics.median(times), 3) if times else None,
+                "dismiss_reasons": dict(reasons)}

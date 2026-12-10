@@ -6,17 +6,22 @@ import asyncio
 import csv
 import io
 import json
+import os
 import shutil
+import tempfile
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from starlette.background import BackgroundTask
 
 from ..errors import ApiError, not_found
 from ..schemas import AlertRulePatch, ErrorOut, Session, SessionCreate, SessionPage, SessionStatus, SessionSummary
 from ..security import require_api_key, require_api_key_or_query
 from ..serialize import session_out
 from ..storage.db import now_iso, parse_iso
+from ..storage.export import write_training_zip
 
 router = APIRouter(tags=["sessions"])
 auth = [Depends(require_api_key)]
@@ -182,7 +187,8 @@ async def alerts_csv(request: Request, session_id: str):
     await _session_dict(request, session_id)
     rows = await request.app.state.db.all_alerts(session_id)
     cols = ["alert_id", "session_id", "track_id", "class_name", "score", "x1", "y1", "x2", "y2", "frame_index",
-            "frame_time_s", "created_at", "status", "decision", "note", "operator", "decided_at", "decision_s"]
+            "frame_time_s", "created_at", "status", "decision", "reason", "note", "operator", "decided_at",
+            "decision_s"]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(cols)
@@ -190,3 +196,16 @@ async def alerts_csv(request: Request, session_id: str):
         w.writerow([r["id"], *(r[c] for c in cols[1:])])
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{session_id}_alerts.csv"'})
+
+
+@router.get("/sessions/{session_id}/training-export.zip", dependencies=auth, response_class=FileResponse,
+            responses={200: {"content": {"application/zip": {}}}, 404: {"model": ErrorOut}})
+async def training_export(request: Request, session_id: str):
+    """Decided alerts as a YOLO dataset (frames, labels, decisions.csv) to review and retrain on."""
+    await _session_dict(request, session_id)
+    rows = await request.app.state.db.all_alerts(session_id)
+    fd, tmp = tempfile.mkstemp(suffix=".zip")
+    os.close(fd)
+    n = await asyncio.to_thread(write_training_zip, rows, request.app.state.detector.classes, Path(tmp))
+    return FileResponse(tmp, media_type="application/zip", filename=f"{session_id}_training.zip",
+                        headers={"X-Images": str(n)}, background=BackgroundTask(os.unlink, tmp))

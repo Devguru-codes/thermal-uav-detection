@@ -20,8 +20,8 @@ def public_source(source: dict) -> dict:
 def alert_out(row: dict, api_prefix: str) -> dict:
     decision = None
     if row.get("decision"):
-        decision = {"decision": row["decision"], "note": row["note"], "operator": row["operator"],
-                    "decided_at": row["decided_at"], "decision_s": row["decision_s"]}
+        decision = {"decision": row["decision"], "reason": row["reason"], "note": row["note"],
+                    "operator": row["operator"], "decided_at": row["decided_at"], "decision_s": row["decision_s"]}
     return {"id": row["id"], "session_id": row["session_id"], "track_id": row["track_id"],
             "class_name": row["class_name"], "score": row["score"],
             "box": (row["x1"], row["y1"], row["x2"], row["y2"]), "frame_index": row["frame_index"],

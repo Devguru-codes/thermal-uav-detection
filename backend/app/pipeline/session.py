@@ -251,18 +251,30 @@ class Session:
 
     async def _raise_alert(self, r: FrameResult, h: AlertHit) -> None:
         aid = new_id("alr")
-        snapshot = None
+        snapshot = frame = None
         try:
-            snapshot = await asyncio.to_thread(self._save_snapshot, aid, r.frame, h.track.box)
+            snapshot, frame = await asyncio.to_thread(self._save_images, aid, r.frame, h.track.box)
         except Exception:  # noqa: BLE001 - a lost snapshot must not lose the alert
             log.exception("snapshot write failed for %s", aid)
+        boxes = {"w": r.frame.shape[1], "h": r.frame.shape[0],  # every track on the frame, for the training export
+                 "boxes": [[t.class_id, *(round(v, 1) for v in t.box), t.track_id] for t in r.tracks]}
         row = await self.db.insert_alert({
             "id": aid, "session_id": self.id, "track_id": h.track.track_id,
             "class_name": self.detector.classes[h.track.class_id], "score": round(h.track.score, 4),
             "box": [round(v, 1) for v in h.track.box], "frame_index": r.index, "frame_time_s": round(r.pos_s, 3),
-            "created_at": now_iso(), "snapshot": snapshot})
+            "created_at": now_iso(), "snapshot": snapshot, "frame": frame, "frame_boxes": boxes if frame else None})
         self.alerts_total += 1
         self.events.publish("alert.created", alert_out(row, self.settings.api_prefix))
+
+    def _save_images(self, alert_id: str, frame: np.ndarray, box) -> tuple[str, str | None]:
+        """The crop shown to the operator and, with SAVE_ALERT_FRAMES, the full frame for the training export."""
+        snapshot = self._save_snapshot(alert_id, frame, box)
+        if not self.settings.save_alert_frames:
+            return snapshot, None
+        path = self.settings.snapshot_dir / self.id / f"{alert_id}_frame.jpg"
+        if not cv2.imwrite(str(path), to_bgr8(frame), [cv2.IMWRITE_JPEG_QUALITY, 95]):
+            raise OSError(f"could not write {path}")
+        return snapshot, str(path)
 
     def _save_snapshot(self, alert_id: str, frame: np.ndarray, box) -> str:
         h, w = frame.shape[:2]

@@ -97,6 +97,7 @@ class Settings(BaseSettings):
     db_path: Path = Path("../data/backend.sqlite3")
     snapshot_dir: Path = Path("../data/snapshots")
     snapshot_pad: float = Field(0.5, ge=0, le=5)
+    save_alert_frames: bool = True  # full frame + its boxes per alert, for the training export
 
     # streaming
     stream_jpeg_quality: int = Field(80, ge=10, le=95)
