@@ -4,7 +4,7 @@ This project detects **people and vehicles in thermal (infrared) drone footage**
 
 It is built as **decision support with a human in the loop**: the model flags detections and an operator decides. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics. See the [PRD](docs/PRD.md).
 
-> Status: research in progress (2 Dec 2026). Baselines and the honest evaluation are done, and data-mix and resolution probes are running. See the [roadmap](docs/ROADMAP.md).
+> Status: research in progress (10 Dec 2026). Evaluation, probes and the model pick are done; the deployed model is YOLO26s-P2 with a small MONET mix. Left: exporting that model, the one-time BIRDSAI test score, a model card and a demo video. See the [roadmap](docs/ROADMAP.md).
 
 ---
 
@@ -12,7 +12,7 @@ It is built as **decision support with a human in the loop**: the model flags de
 
 - [Key findings](#key-findings)
 - [Datasets](#datasets)
-- [Results](#results)
+- [Results](#results) (start with [Models tested and the one we chose](#models-tested-and-the-one-we-chose))
 - [Method](#method)
 - [Repository layout](#repository-layout)
 - [Reproduce on Kaggle](#reproduce-on-kaggle)
@@ -51,6 +51,30 @@ Considered for later phases (not used yet): [VisDrone](https://github.com/VisDro
 
 ## Results
 
+### Models tested and the one we chose
+
+Every model below trained on HIT-UAV plus every 20th MONET frame and was scored by the same scorer on the three held-out date folds (means over date0–2). Latency is end-to-end on a T4, batch 1, 640 px (`reports/export_latency_2026-12-10.md`).
+
+| Model | Licence | Seeds | HIT mAP50 | HIT mAP50-95 | HIT Person AP50 | MONET mAP50 | Person false alarms on BIRDSAI animals /100 frames | T4 latency | Weights |
+|---|---|---|---|---|---|---|---|---|---|
+| YOLO26s, plain (HIT only, baseline) | AGPL-3.0 | 2 | 0.500 | – | 0.781 | – | – | 5.1 ms TensorRT FP16 | 19 MB |
+| YOLO26n | AGPL-3.0 | 1 | 0.495 | 0.269 | 0.796 | 0.717 | **39** | **4.3 ms** TensorRT FP16 | 5 MB |
+| **YOLO26s-P2 (chosen)** | AGPL-3.0 | **3** | 0.507 ± 0.014 | 0.279 | 0.800 | **0.772** | 61 | about 5 ms TensorRT FP16* | not measured yet |
+| RF-DETR-S | Apache-2.0 | 1 | **0.628** | **0.362** | **0.869** | 0.731 | 216 | 47 ms PyTorch, 40 ms ONNX GPU† | 123 MB |
+
+\* Measured for plain YOLO26s; the P2 model itself is not exported yet. † Forward pass only; RF-DETR has no TensorRT step in our export script.
+
+Also tested on the official split only: YOLO26s on full HIT + MONET and RF-DETR-M at 960 px (0.879 mAP50; about 12 GPU-hours for three seeds, so it was not taken to the date folds). Probes that did not help (vertical flips, greyed-out DontCare regions, a 1:1 MONET mix, animal hard negatives) are in the tables below and in the [roadmap](docs/ROADMAP.md).
+
+**We chose YOLO26s-P2 + small MONET mix** as the deployed model, because the system is real-time decision support on a drone feed:
+
+1. **Speed.** About 5 ms per frame with TensorRT on a T4, roughly 9x faster than RF-DETR-S. That leaves room for tracking on the same GPU and for slower edge hardware.
+2. **Fewer false alarms for the operator.** It calls BIRDSAI animals "Person" 61 times per 100 frames, against 216 for RF-DETR-S.
+3. **Best on new scenery.** It scores highest on MONET test (0.772 mAP50), the only held-out site where any model works.
+4. **Stable.** Three seeds agree within 0.014 mAP50.
+
+The cost is accuracy on HIT-UAV's held-out dates: RF-DETR-S is 0.12 mAP50 higher (and 0.07 higher in Person AP50), well beyond seed noise. **RF-DETR-S is our accuracy ceiling**, and it is the model to use where its Apache-2.0 licence matters or latency does not. **YOLO26n** is the edge option: within 0.01 of the P2 model on HIT, with the fewest false alarms, but lower on MONET.
+
 ### Official HIT-UAV test split (in-domain, seed 0)
 
 | Model | Train data | Size | mAP50 | mAP50-95 | Person AP50 | Car | Bicycle | OtherVehicle |
@@ -74,8 +98,6 @@ Each fold holds out a set of capture dates. Rows say how many seeds they average
 | + DontCare regions greyed out | 0.480 | 0.444 | 0.524 | 0.483 | No gain, dropped |
 | + every 20th MONET frame (2-seed mean) | 0.526 | 0.478 | 0.499 | 0.501 | Flat overall; Person AP50 0.846/0.809/0.718 vs 0.807/0.801/0.735 |
 | P2 head + every 20th MONET frame (3-seed mean) | 0.520 | 0.483 | 0.519 | 0.507 | Flat overall (seed means 0.523/0.500/0.499); Person AP50 0.854/0.815/0.731; MONET mAP50 0.772. The deployed model |
-
-Model pick, all with every 20th MONET frame (`reports/scores_2026-12-10_pick.json`): RF-DETR-S scores 0.647/0.604/0.634 (mean **0.628**, one seed), 0.12 above YOLO26s-P2, but is about 9x slower (47 ms vs about 5 ms with TensorRT on a T4) and makes 3–4x more Person false alarms on BIRDSAI animals. YOLO26n scores 0.495. YOLO26s-P2 + mix is the deployed model; RF-DETR-S is the accuracy ceiling.
 
 ### Fold date0: resolution and data mix (our scorer)
 
