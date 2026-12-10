@@ -63,6 +63,7 @@ MONET has a single vehicle class, so mapping it to Car is a shortcut. Check that
 | What it measures | How the detector does somewhere new (different country, camera, terrain and altitude). It covers Person only, because BIRDSAI has no vehicles. |
 | Build (test, v3) | 16 TestReal sequences (21,333 frames, no missing frames) -> 2,140 images kept, 649 with people. 2,211 person boxes (53 flagged noisy, i.e. interpolated, so the scorer ignores them); 5,682 animal boxes kept for false-alarm counting. Frames are padded to 5:4. Original sizes vary from about 580x330 to 700x520. |
 | Dev set (v3) | `birdsai_dev`, from TrainReal (2.1 GB), never trained on and used for decisions: 32 sequences (40,661 frames, none skipped for gaps) -> 4,079 images kept, 803 with people. 1,262 person boxes (1 noisy); 7,465 animal boxes. |
+| Animal-negative probe (7 Dec) | The `+animalneg` runs train on every other animal-only TrainReal sequence (frames with no people, empty labels) as hard negatives. The scorer reports `birdsai_devB`, the dev set without those sequences, for every model, so they are compared on frames none of them saw. The deployed model was not trained with this option, and TestReal is never trained on. |
 
 Kaggle mirrors of BIRDSAI exist (e.g. `manitagarwal/birdsai`), but we use the official LILA file.
 

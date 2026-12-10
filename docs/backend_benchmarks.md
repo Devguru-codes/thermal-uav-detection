@@ -36,6 +36,7 @@ What this says:
 - **Real time holds:** 30 fps with no dropped frames, and 95% of frames reach the screen within 32 ms on a laptop GPU. Headroom is about 1.7x (52 fps).
 - **Alert volume is high.** 90 alerts in 30 s on a MONET clip with groups of people, because each new track (and each ID switch) is a new alert. On the BIRDSAI animals-only clip all 66 alerts are false: the model calls animals Person, which the research already showed (BIRDSAI is outside what the model was tested for). A stricter rule (for example 8-of-10 at 0.5) can be set per session with `PATCH /sessions/{id}/alert-rule`.
 - About 1.05 GB of GPU memory in use during the run.
+- **The deploy model behaves the same.** Re-run in real time with `yolo26s-p2-hitmonet20-s0.onnx` after it replaced the fold model: 30 fps with no dropped frames on every clip; 88 alerts on the MONET clip, 0 on the BIRDSAI clip with people (the model finds none of them) and 60 on the animals-only clip (all false).
 
 ## /detect under concurrent load (server, TensorRT FP16)
 

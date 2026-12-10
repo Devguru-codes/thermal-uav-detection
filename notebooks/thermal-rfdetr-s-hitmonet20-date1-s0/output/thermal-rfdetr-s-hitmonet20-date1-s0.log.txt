@@ -1,0 +1,467 @@
+selfcheck ok
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+gradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.
+MONET added: {'prep_stats': {'mode_RGB': 5286, 'train_boxes_cls0': 9432, 'train_boxes_cls1': 3195, 'train_images': 4373, 'size_800x600': 5286, 'train_sequences': 14, 'ignore_regions': 879, 'val_boxes_cls0': 380, 'val_boxes_cls1': 98, 'val_images': 189, 'val_sequences': 2, 'test_boxes_cls0': 2238, 'test_boxes_cls1': 958, 'test_images': 724, 'test_sequences': 2}, 'train': 219}
+run rfdetr-s_hitmonet20_date1_s0: 2 GPU(s), argv0=/kaggle/src/script.py
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+selfcheck ok
+selfcheck ok
+[2026-12-07 01:32:19] [INFO] rf-detr - Downloading pretrained weights for /root/.roboflow/models/rf-detr-small.pth
+[2026-12-07 01:32:19] [INFO] rf-detr - Downloading pretrained weights for /root/.roboflow/models/rf-detr-small.pth
+/root/.roboflow/models/rf-detr-small.pth: 100%|██████████| 368M/368M [00:04<00:00, 88.4MiB/s]
+[2026-12-07 01:32:25] [INFO] rf-detr - MD5 validation successful for /root/.roboflow/models/rf-detr-small.pth
+[2026-12-07 01:32:26] [INFO] rf-detr - File /root/.roboflow/models/rf-detr-small.pth already exists with correct MD5 hash.
+/root/.roboflow/models/rf-detr-small.pth: 100%|██████████| 368M/368M [00:09<00:00, 42.2MiB/s]
+[2026-12-07 01:32:29] [INFO] rf-detr - MD5 validation successful for /root/.roboflow/models/rf-detr-small.pth
+[2026-12-07 01:32:31] [INFO] rf-detr - File /root/.roboflow/models/rf-detr-small.pth already exists with correct MD5 hash.
+[2026-12-07 01:32:32] [INFO] rf-detr - File /root/.roboflow/models/rf-detr-small.pth already exists with correct MD5 hash.
+[2026-12-07 01:32:33] [WARNING] rf-detr - Checkpoint has 90 classes but model is configured for 4. The detection head will be re-initialized to 4 classes.
+[2026-12-07 01:32:33] [INFO] rf-detr - strategy='auto' with distributed execution → DDPStrategy(find_unused_parameters=True, static_graph=False).
+[2026-12-07 01:32:34] [INFO] rf-detr - Not the launcher's main process (RANK=1, SLURM_PROCID=None); skipping the start-of-run training_config.json write.
+[2026-12-07 01:32:36] [INFO] rf-detr - File /root/.roboflow/models/rf-detr-small.pth already exists with correct MD5 hash.
+[2026-12-07 01:32:37] [WARNING] rf-detr - Checkpoint has 90 classes but model is configured for 4. The detection head will be re-initialized to 4 classes.
+[2026-12-07 01:32:37] [INFO] rf-detr - strategy='auto' with distributed execution → DDPStrategy(find_unused_parameters=True, static_graph=False).
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796607168.310658      64 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796607168.310676      65 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+Using 16bit Automatic Mixed Precision (AMP)
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+Initializing distributed: GLOBAL_RANK: 1, MEMBER: 2/2
+Initializing distributed: GLOBAL_RANK: 0, MEMBER: 1/2
+----------------------------------------------------------------------------------------------------
+distributed_backend=nccl
+All distributed processes registered. Starting with 2 processes
+----------------------------------------------------------------------------------------------------
+
+/usr/local/lib/python3.13/dist-packages/lightning_fabric/loggers/csv_logs.py:268: Experiment logs directory /kaggle/working/runs/rfdetr-s_hitmonet20_date1_s0/ exists and is not empty. Previous log files in this directory will be deleted when the new ones are saved!
+[2026-12-07 01:32:51] [INFO] rf-detr - Using multi-scale training with square resize and scales: [800]
+[2026-12-07 01:32:51] [INFO] rf-detr - Using multi-scale training with square resize and scales: [800]
+[2026-12-07 01:32:51] [INFO] rf-detr - Built 1 Albumentations transforms from config
+[2026-12-07 01:32:51] [INFO] rf-detr - Built 1 Albumentations transforms from config
+[2026-12-07 01:32:51] [INFO] rf-detr - Built 1 Albumentations transforms from config
+[2026-12-07 01:32:51] [INFO] rf-detr - Built 1 Albumentations transforms from config
+creating index...
+creating index...
+index created!
+[2026-12-07 01:32:52] [INFO] rf-detr - Using multi-scale training with square resize and scales: [800]
+index created!
+[2026-12-07 01:32:52] [INFO] rf-detr - Using multi-scale training with square resize and scales: [800]
+creating index...
+creating index...
+index created!
+index created!
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/callbacks/model_checkpoint.py:881: Checkpoint directory /kaggle/working/runs/rfdetr-s_hitmonet20_date1_s0 exists and is not empty.
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0,1]
+LOCAL_RANK: 1 - CUDA_VISIBLE_DEVICES: [0,1]
+Loading `train_dataloader` to estimate number of stepping batches.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/utilities/model_summary/model_summary.py:242: Precision 16-mixed is not supported by the model summary.  Estimated model size in MB will not be accurate. Using 32 bits instead.
+┏━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃   ┃ Name        ┃ Type         ┃ Params ┃ Mode  ┃ FLOPs ┃
+┡━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│ 0 │ model       │ LWDETR       │ 32.0 M │ train │     0 │
+│ 1 │ criterion   │ SetCriterion │      0 │ train │     0 │
+│ 2 │ postprocess │ PostProcess  │      0 │ train │     0 │
+└───┴─────────────┴──────────────┴────────┴───────┴───────┘
+Trainable params: 32.0 M
+Non-trainable params: 0
+Total params: 32.0 M
+Total estimated model params size (MB): 128.092
+Modules in train mode: 466
+Modules in eval mode: 0
+Total FLOPs: 0
+[rank: 0] Seed set to 0
+[rank: 1] Seed set to 1
+/usr/local/lib/python3.13/dist-packages/rfdetr/models/_assignment.py:76: RuntimeWarning: Triton linear-assignment support is unavailable for this CUDA input; using SciPy on CPU.
+  assignment = torch_linear_assignment.batch_linear_assignment(stacked)
+/usr/local/lib/python3.13/dist-packages/rfdetr/models/_assignment.py:76: RuntimeWarning: Triton linear-assignment support is unavailable for this CUDA input; using SciPy on CPU.
+  assignment = torch_linear_assignment.batch_linear_assignment(stacked)
+/usr/local/lib/python3.13/dist-packages/torch/autograd/graph.py:869: UserWarning: The AccumulateGrad node's stream does not match the stream of the node that produced the incoming gradient. This may incur unnecessary synchronization and break CUDA graph capture if the AccumulateGrad node's stream is the default stream. This mismatch is caused by an AccumulateGrad node created prior to the current iteration being kept alive. This can happen if the autograd graph is still being kept alive by tensors such as the loss, or if you are using DDP, which will stash a reference to the node. To resolve the mismatch, delete all references to the autograd graph or ensure that DDP initialization is performed under the same stream as subsequent forwards. If the mismatch is intentional, you can use torch.autograd.graph.set_warn_on_accumulate_grad_stream_mismatch(False) to suppress this warning. (Triggered internally at /pytorch/torch/csrc/autograd/input_buffer.cpp:240.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/usr/local/lib/python3.13/dist-packages/torch/autograd/graph.py:869: UserWarning: The AccumulateGrad node's stream does not match the stream of the node that produced the incoming gradient. This may incur unnecessary synchronization and break CUDA graph capture if the AccumulateGrad node's stream is the default stream. This mismatch is caused by an AccumulateGrad node created prior to the current iteration being kept alive. This can happen if the autograd graph is still being kept alive by tensors such as the loss, or if you are using DDP, which will stash a reference to the node. To resolve the mismatch, delete all references to the autograd graph or ensure that DDP initialization is performed under the same stream as subsequent forwards. If the mismatch is intentional, you can use torch.autograd.graph.set_warn_on_accumulate_grad_stream_mismatch(False) to suppress this warning. (Triggered internally at /pytorch/torch/csrc/autograd/input_buffer.cpp:240.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/core/module.py:1333: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/core/module.py:1333: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+[2026-12-07 01:34:46] [INFO] rf-detr - Skipping validation-loss computation: compute_val_loss='auto' found no scheduler or callback monitoring 'val/loss', so no 'val/loss' metric is logged this run. Set compute_val_loss=True to log it every validation epoch (for example to read the curve from metrics.csv, TensorBoard, or Weights & Biases).
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/ema_mAP_50_95', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/ema_mAP_50', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/ema_mAP_75', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/ema_mAR', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/mAP_50_95', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/mAP_50', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/mAP_75', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/mAR', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/F1', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/precision', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('val/recall', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m1[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2162[0m │ [1;36m0.4203[0m │ [1;36m0.1858[0m │ [1;36m0.5233[0m │ [1;36m0.4208[0m │ [1;36m0.4360[0m │ [1;36m0.4512[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved. New best score: 0.216
+[2026-12-07 01:34:51] [INFO] rf-detr - Best EMA metric improved to 0.2162 (epoch 0)
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss_ce', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/class_error', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss_bbox', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss_giou', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/cardinality_error', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/cardinality_error_0', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/cardinality_error_1', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/cardinality_error_enc', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss_ce_aux', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss_bbox_aux', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss_giou_aux', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/trainer/connectors/logger_connector/result.py:433: It is recommended to use `self.log('train/loss', ..., sync_dist=True)` when logging on epoch level in distributed setting to accumulate the metric across devices.
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m2[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2549[0m │ [1;36m0.4881[0m │ [1;36m0.2327[0m │ [1;36m0.5643[0m │ [1;36m0.4537[0m │ [1;36m0.4515[0m │ [1;36m0.4876[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.039 >= min_delta = 0.001. New best score: 0.255
+[2026-12-07 01:36:44] [INFO] rf-detr - Best EMA metric improved to 0.2549 (epoch 1)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m3[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2570[0m │ [1;36m0.4850[0m │ [1;36m0.2396[0m │ [1;36m0.5818[0m │ [1;36m0.4632[0m │ [1;36m0.4579[0m │ [1;36m0.4847[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.002 >= min_delta = 0.001. New best score: 0.257
+[2026-12-07 01:38:36] [INFO] rf-detr - Best EMA metric improved to 0.2570 (epoch 2)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m4[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2597[0m │ [1;36m0.4891[0m │ [1;36m0.2355[0m │ [1;36m0.5908[0m │ [1;36m0.4667[0m │ [1;36m0.4532[0m │ [1;36m0.5121[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.003 >= min_delta = 0.001. New best score: 0.260
+[2026-12-07 01:40:29] [INFO] rf-detr - Best EMA metric improved to 0.2597 (epoch 3)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m5[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2640[0m │ [1;36m0.4959[0m │ [1;36m0.2419[0m │ [1;36m0.5933[0m │ [1;36m0.4733[0m │ [1;36m0.4724[0m │ [1;36m0.4939[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.004 >= min_delta = 0.001. New best score: 0.264
+[2026-12-07 01:42:20] [INFO] rf-detr - Best EMA metric improved to 0.2640 (epoch 4)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m6[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2614[0m │ [1;36m0.4937[0m │ [1;36m0.2421[0m │ [1;36m0.5948[0m │ [1;36m0.4684[0m │ [1;36m0.4453[0m │ [1;36m0.5866[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m7[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2637[0m │ [1;36m0.4950[0m │ [1;36m0.2420[0m │ [1;36m0.5930[0m │ [1;36m0.4741[0m │ [1;36m0.5737[0m │ [1;36m0.5139[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m8[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2671[0m │ [1;36m0.5032[0m │ [1;36m0.2416[0m │ [1;36m0.5991[0m │ [1;36m0.4897[0m │ [1;36m0.6201[0m │ [1;36m0.5220[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.003 >= min_delta = 0.001. New best score: 0.267
+[2026-12-07 01:48:00] [INFO] rf-detr - Best EMA metric improved to 0.2671 (epoch 7)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m9[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2674[0m │ [1;36m0.4999[0m │ [1;36m0.2440[0m │ [1;36m0.5821[0m │ [1;36m0.4855[0m │ [1;36m0.4896[0m │ [1;36m0.5891[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[2026-12-07 01:49:53] [INFO] rf-detr - Best EMA metric improved to 0.2674 (epoch 8)
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m10[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2673[0m │ [1;36m0.5034[0m │ [1;36m0.2418[0m │ [1;36m0.5858[0m │ [1;36m0.4857[0m │ [1;36m0.7200[0m │ [1;36m0.5024[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m11[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2689[0m │ [1;36m0.5084[0m │ [1;36m0.2478[0m │ [1;36m0.5920[0m │ [1;36m0.4896[0m │ [1;36m0.7391[0m │ [1;36m0.4880[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.002 >= min_delta = 0.001. New best score: 0.269
+[2026-12-07 01:53:42] [INFO] rf-detr - Best EMA metric improved to 0.2689 (epoch 10)
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m12[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2664[0m │ [1;36m0.4954[0m │ [1;36m0.2456[0m │ [1;36m0.5961[0m │ [1;36m0.4793[0m │ [1;36m0.5537[0m │ [1;36m0.4879[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m13[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2709[0m │ [1;36m0.5073[0m │ [1;36m0.2450[0m │ [1;36m0.6012[0m │ [1;36m0.4805[0m │ [1;36m0.5255[0m │ [1;36m0.5065[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Metric __rfdetr_effective_map__ improved by 0.002 >= min_delta = 0.001. New best score: 0.271
+[2026-12-07 01:57:21] [INFO] rf-detr - Best EMA metric improved to 0.2709 (epoch 12)
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m14[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2649[0m │ [1;36m0.5052[0m │ [1;36m0.2452[0m │ [1;36m0.5996[0m │ [1;36m0.4822[0m │ [1;36m0.4543[0m │ [1;36m0.6094[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m15[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2623[0m │ [1;36m0.5030[0m │ [1;36m0.2411[0m │ [1;36m0.5966[0m │ [1;36m0.4915[0m │ [1;36m0.4931[0m │ [1;36m0.5785[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m16[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2593[0m │ [1;36m0.4962[0m │ [1;36m0.2378[0m │ [1;36m0.5952[0m │ [1;36m0.4800[0m │ [1;36m0.4536[0m │ [1;36m0.5865[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m17[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2537[0m │ [1;36m0.4886[0m │ [1;36m0.2289[0m │ [1;36m0.5794[0m │ [1;36m0.4727[0m │ [1;36m0.4863[0m │ [1;36m0.4757[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m18[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2539[0m │ [1;36m0.4903[0m │ [1;36m0.2289[0m │ [1;36m0.5826[0m │ [1;36m0.4839[0m │ [1;36m0.4762[0m │ [1;36m0.5095[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m19[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2522[0m │ [1;36m0.4885[0m │ [1;36m0.2301[0m │ [1;36m0.5794[0m │ [1;36m0.4782[0m │ [1;36m0.4886[0m │ [1;36m0.4837[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m20[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2486[0m │ [1;36m0.4803[0m │ [1;36m0.2319[0m │ [1;36m0.5767[0m │ [1;36m0.4698[0m │ [1;36m0.4638[0m │ [1;36m0.4916[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m21[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2455[0m │ [1;36m0.4718[0m │ [1;36m0.2281[0m │ [1;36m0.5784[0m │ [1;36m0.4712[0m │ [1;36m0.4770[0m │ [1;36m0.4769[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m22[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2465[0m │ [1;36m0.4760[0m │ [1;36m0.2268[0m │ [1;36m0.5800[0m │ [1;36m0.4697[0m │ [1;36m0.4626[0m │ [1;36m0.5046[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m23[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2491[0m │ [1;36m0.4763[0m │ [1;36m0.2323[0m │ [1;36m0.5813[0m │ [1;36m0.4648[0m │ [1;36m0.4536[0m │ [1;36m0.5103[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m24[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2452[0m │ [1;36m0.4717[0m │ [1;36m0.2267[0m │ [1;36m0.5743[0m │ [1;36m0.4665[0m │ [1;36m0.4468[0m │ [1;36m0.5215[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m25[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2455[0m │ [1;36m0.4733[0m │ [1;36m0.2288[0m │ [1;36m0.5748[0m │ [1;36m0.4769[0m │ [1;36m0.4932[0m │ [1;36m0.5335[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m26[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2513[0m │ [1;36m0.4805[0m │ [1;36m0.2366[0m │ [1;36m0.5770[0m │ [1;36m0.4849[0m │ [1;36m0.5550[0m │ [1;36m0.4999[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m27[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2493[0m │ [1;36m0.4812[0m │ [1;36m0.2318[0m │ [1;36m0.5844[0m │ [1;36m0.4812[0m │ [1;36m0.5147[0m │ [1;36m0.4993[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+           Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m28[0m/[1;36m66[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2584[0m │ [1;36m0.4981[0m │ [1;36m0.2373[0m │ [1;36m0.5720[0m │ [1;36m0.4955[0m │ [1;36m0.5658[0m │ [1;36m0.5073[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[rank: 0] Monitored metric __rfdetr_effective_map__ did not improve in the last 15 records. Best score: 0.271. Signaling Trainer to stop.
+[2026-12-07 02:26:09] [INFO] rf-detr - Best total checkpoint saved from EMA (regular=0.0000, ema=0.2709)
+/usr/local/lib/python3.13/dist-packages/rfdetr/detr.py:930: FutureWarning: Use a size-specific class such as `RFDETRSmall` instead (see the migration guide).
+  getattr(variant_obj, "__name__", symbol): variant_obj
+/usr/local/lib/python3.13/dist-packages/rfdetr/detr.py:930: FutureWarning: The `RFDETRLargeDeprecated` was deprecated since v1.7.0. It will be removed in v2.0.0.
+  getattr(variant_obj, "__name__", symbol): variant_obj
+/usr/local/lib/python3.13/dist-packages/rfdetr/detr.py:930: FutureWarning: Use a size-specific segmentation class such as `RFDETRSegSmall` instead (see the migration guide).
+  getattr(variant_obj, "__name__", symbol): variant_obj
+[2026-12-07 02:26:31] [INFO] rf-detr - Using multi-scale training with square resize and scales: [800]
+creating index...
+index created!
+Using 16bit Automatic Mixed Precision (AMP)
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0,1]
+/usr/local/lib/python3.13/dist-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+/usr/local/lib/python3.13/dist-packages/rfdetr/models/_assignment.py:76: RuntimeWarning: Triton linear-assignment support is unavailable for this CUDA input; using SciPy on CPU.
+  assignment = torch_linear_assignment.batch_linear_assignment(stacked)
+              Test [1m([0mEpoch [1;36m1[0m/[1;36m100[0m[1m)[0m — Overall Metrics
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.3772[0m │ [1;36m0.6055[0m │ [1;36m0.4150[0m │ [1;36m0.6575[0m │ [1;36m0.5748[0m │ [1;36m0.7447[0m │ [1;36m0.4979[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[1;36m              Test (Epoch 1/100) — Per-class Metrics              [0m
+┏━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━┓
+┃[1;36m [0m[1;36mClass       [0m[1;36m [0m┃[1;36m [0m[1;36mAP 50:95[0m[1;36m [0m┃[1;36m [0m[1;36m    AR[0m[1;36m [0m┃[1;36m [0m[1;36m    F1[0m[1;36m [0m┃[1;36m [0m[1;36mPrecision[0m[1;36m [0m┃[1;36m [0m[1;36mRecall[0m[1;36m [0m┃
+┡━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━┩
+│[2m [0m[2mPerson      [0m[2m [0m│   0.4348 │ 0.5819 │ 0.7926 │    0.9269 │ 0.6923 │
+│[2m [0m[2mCar         [0m[2m [0m│   0.6497 │ 0.7435 │ 0.8267 │    0.9534 │ 0.7298 │
+│[2m [0m[2mBicycle     [0m[2m [0m│   0.3882 │ 0.6358 │ 0.6383 │    0.7653 │ 0.5474 │
+│[2m [0m[2mOtherVehicle[0m[2m [0m│   0.0361 │ 0.6689 │ 0.0417 │    0.3333 │ 0.0222 │
+└──────────────┴──────────┴────────┴────────┴───────────┴────────┘
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Test metric        ┃       DataLoader 0        ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│      test/AP/Bicycle      │    0.38821643590927124    │
+│        test/AP/Car        │    0.6497230529785156     │
+│   test/AP/OtherVehicle    │    0.03609029948711395    │
+│      test/AP/Person       │    0.43477314710617065    │
+│          test/F1          │    0.5748376846313477     │
+│         test/loss         │     4.877995491027832     │
+│        test/mAP_50        │    0.6054569482803345     │
+│      test/mAP_50_95       │     0.377200722694397     │
+│        test/mAP_75        │    0.4149545431137085     │
+│         test/mAR          │     0.657535195350647     │
+│      test/precision       │     0.744749128818512     │
+│        test/recall        │    0.4979463517665863     │
+└───────────────────────────┴───────────────────────────┘
+{
+  "library": "rfdetr 1.12.1",
+  "gpus": 2,
+  "test_metrics": {
+    "test/loss": 4.877995491027832,
+    "test/mAP_50_95": 0.377200722694397,
+    "test/mAP_50": 0.6054569482803345,
+    "test/mAP_75": 0.4149545431137085,
+    "test/mAR": 0.657535195350647,
+    "test/F1": 0.5748376846313477,
+    "test/precision": 0.744749128818512,
+    "test/recall": 0.4979463517665863,
+    "test/AP/Person": 0.43477314710617065,
+    "test/AP/Car": 0.6497230529785156,
+    "test/AP/Bicycle": 0.38821643590927124,
+    "test/AP/OtherVehicle": 0.03609029948711395
+  },
+  "model": "rfdetr-s",
+  "seed": 0,
+  "epochs": 66,
+  "data": "hitmonet20",
+  "split": "date1",
+  "imgsz": 640,
+  "opts": [],
+  "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+  "dontcare_greyed": 0,
+  "split_counts": {
+    "test": 793,
+    "train": 1840,
+    "val": 265
+  },
+  "monet": {
+    "prep_stats": {
+      "mode_RGB": 5286,
+      "train_boxes_cls0": 9432,
+      "train_boxes_cls1": 3195,
+      "train_images": 4373,
+      "size_800x600": 5286,
+      "train_sequences": 14,
+      "ignore_regions": 879,
+      "val_boxes_cls0": 380,
+      "val_boxes_cls1": 98,
+      "val_images": 189,
+      "val_sequences": 2,
+      "test_boxes_cls0": 2238,
+      "test_boxes_cls1": 958,
+      "test_images": 724,
+      "test_sequences": 2
+    },
+    "train": 219
+  }
+}
+[2026-12-07 02:26:49] [WARNING] rf-detr - Model is not optimized for inference. Latency may be higher than expected. Create predictor = native_model.inference(...) and use predictor.predict(...). For a checkpoint, first load native_model = RFDETR.from_checkpoint(...).
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 419198 bytes to __results__.html

@@ -1,0 +1,46 @@
+[
+  {
+    "file": "monet_dirtroad_02_labels.mp4",
+    "dataset": "monet",
+    "sequence": "dirtroad_02:labels",
+    "kind": "people",
+    "frames": 900,
+    "fps": 30.0,
+    "width": 800,
+    "height": 600,
+    "person_boxes": 3230
+  },
+  {
+    "file": "monet_runway_11_labels.mp4",
+    "dataset": "monet",
+    "sequence": "runway_11:labels",
+    "kind": "people",
+    "frames": 900,
+    "fps": 30.0,
+    "width": 800,
+    "height": 600,
+    "person_boxes": 1766
+  },
+  {
+    "file": "birdsai_0000000364_0000000000__people.mp4",
+    "dataset": "birdsai",
+    "sequence": "0000000364_0000000000 (people)",
+    "kind": "people",
+    "frames": 450,
+    "fps": 30.0,
+    "width": 700,
+    "height": 560,
+    "person_boxes": 343
+  },
+  {
+    "file": "birdsai_0000000367_0000000000__animals_only.mp4",
+    "dataset": "birdsai",
+    "sequence": "0000000367_0000000000 (animals only)",
+    "kind": "animals",
+    "frames": 450,
+    "fps": 30.0,
+    "width": 700,
+    "height": 560,
+    "person_boxes": 0
+  }
+]

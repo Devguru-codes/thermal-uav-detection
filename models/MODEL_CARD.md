@@ -9,7 +9,7 @@ The model the backend serves. Research behind it: [README](../README.md), [EXPER
 | Architecture | Ultralytics YOLO26s with an extra P2 (stride-4) detection head for small objects; standard head, so NMS is applied after the model |
 | Input | One 640x640 frame (letterboxed), 3 channels; thermal frames are grey, white-hot, replicated to 3 channels |
 | Output | Boxes for Person, Car, Bicycle, OtherVehicle |
-| Files | `yolo26s-p2-hitmonet20-s0.pt` (Ultralytics weights) and `yolo26s-p2-hitmonet20-s0.onnx` (what the backend runs); checksums in [manifest.json](manifest.json) |
+| Files | `yolo26s-p2-hitmonet20-s0.pt` (Ultralytics weights) and `yolo26s-p2-hitmonet20-s0.onnx` (what the backend runs); checksums in [manifest.json](manifest.json); download from the [`weights-2026-12-10` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10) with `python models/download.py` |
 | Training run | Kaggle notebook `thermal-yolo26s-p2-hitmonet20-s0`: HIT-UAV official train split plus every 20th MONET training frame, 100 epochs, seed 0, `ultralytics==8.4.221` |
 | Licence | AGPL-3.0 (Ultralytics). Code in this repo is AGPL-3.0 too |
 

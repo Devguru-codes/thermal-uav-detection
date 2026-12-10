@@ -4,7 +4,7 @@ This project detects **people and vehicles in thermal (infrared) drone footage**
 
 It is built as **decision support with a human in the loop**: the model flags detections and an operator decides. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics. See the [PRD](docs/PRD.md).
 
-> Status: research in progress (10 Dec 2026). Evaluation, probes and the model pick are done; the deployed model is YOLO26s-P2 with a small MONET mix. A FastAPI backend serves it on CPU, CUDA or TensorRT with tracking, alerts and operator decisions. Left: the one-time BIRDSAI test score and a demo video. See the [roadmap](docs/ROADMAP.md).
+> Status (11 Dec 2026): evaluation, probes and the model pick are done. The deployed model is YOLO26s-P2 with a small MONET mix, retrained on the full official train split; its weights are on the [`weights-2026-12-10` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10). A FastAPI backend serves it on CPU, CUDA or TensorRT with tracking, alerts and operator decisions. Left: the one-time BIRDSAI test score and a demo video. See the [roadmap](docs/ROADMAP.md).
 
 ---
 
@@ -33,6 +33,8 @@ It is built as **decision support with a human in the loop**: the model flags de
 5. **A small dose of MONET helps people and transfers to MONET, but no recipe beats the plain baseline on overall held-out mAP.** With a P2 head the first seed scored 0.523; over three seeds it is 0.507 ± 0.014 vs 0.500, inside seed noise (`research/reports/scores_2026-12-10_p2seeds.json`). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
 6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`research/reports/scores_2026-12-02_birdsai_animals.json`).
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
+8. **On held-out dates RF-DETR-S is the most accurate model by far, but it is slow and calls animals Person.** With the same MONET mix it scores 0.628 mAP50 against 0.507 for YOLO26s-P2, takes 47 ms per frame on a T4 against about 5 ms, and raises 216 person-on-animal false alarms per 100 BIRDSAI animal frames against 61. For real-time decision support we deploy YOLO26s-P2 and keep RF-DETR-S as the accuracy ceiling.
+9. **Confirming tracks over several frames cuts false alerts.** On MONET test video, alerting when a track scores ≥ 0.40 in 5 of its last 10 frames gives 6.2 false alerts per minute against 22.4 for 1 of 2, and still alerts on 81 of 100 people (`research/reports/tracking_2026-12-10.md`).
 
 ---
 
@@ -60,10 +62,10 @@ Every model below trained on HIT-UAV plus every 20th MONET frame and was scored 
 |---|---|---|---|---|---|---|---|---|---|
 | YOLO26s, plain (HIT only, baseline) | AGPL-3.0 | 2 | 0.500 | – | 0.781 | – | – | 5.1 ms TensorRT FP16 | 19 MB |
 | YOLO26n | AGPL-3.0 | 1 | 0.495 | 0.269 | 0.796 | 0.717 | **39** | **4.3 ms** TensorRT FP16 | 5 MB |
-| **YOLO26s-P2 (chosen)** | AGPL-3.0 | **3** | 0.507 ± 0.014 | 0.279 | 0.800 | **0.772** | 61 | about 5 ms TensorRT FP16* | not measured yet |
+| **YOLO26s-P2 (chosen)** | AGPL-3.0 | **3** | 0.507 ± 0.014 | 0.279 | 0.800 | **0.772** | 61 | about 5 ms TensorRT FP16* | 20 MB (39 MB ONNX) |
 | RF-DETR-S | Apache-2.0 | 1 | **0.628** | **0.362** | **0.869** | 0.731 | 216 | 47 ms PyTorch, 40 ms ONNX GPU† | 123 MB |
 
-\* Measured for plain YOLO26s; the P2 model itself is not exported yet. † Forward pass only; RF-DETR has no TensorRT step in our export script.
+\* Measured for plain YOLO26s; the P2 model was not in the T4 export run. On the backend's RTX 3050 laptop GPU it takes 8.4 ms per forward pass and 14.2 ms end-to-end with TensorRT FP16 ([benchmarks](docs/backend_benchmarks.md)). † Forward pass only; RF-DETR has no TensorRT step in our export script.
 
 Also tested on the official split only: YOLO26s on full HIT + MONET and RF-DETR-M at 960 px (0.879 mAP50; about 12 GPU-hours for three seeds, so it was not taken to the date folds). Probes that did not help (vertical flips, greyed-out DontCare regions, a 1:1 MONET mix, animal hard negatives) are in the tables below and in the [roadmap](docs/ROADMAP.md).
 
@@ -85,6 +87,7 @@ The cost is accuracy on HIT-UAV's held-out dates: RF-DETR-S is 0.12 mAP50 higher
 | YOLO26s | HIT + MONET | 640 | 0.880 | 0.593 | 0.925 | 0.971 | 0.920 | 0.706 |
 | RF-DETR-S | HIT | 640 | **0.887** | 0.594 | – | – | – | – |
 | RF-DETR-M | HIT + MONET | 960 | 0.879 | **0.599** | – | – | – | – |
+| YOLO26s-P2 (deployed) | HIT + every 20th MONET frame | 640 | 0.877 | 0.576 | 0.925 | **0.978** | 0.921 | 0.685 |
 
 The HIT-UAV paper reports 0.8475 for YOLOv4 on this split. RF-DETR's per-class scores are AP50-95, so they are in [EXPERIMENTS.md](docs/EXPERIMENTS.md). YOLO26s inference is 10.3 ms per image on a T4.
 
@@ -186,7 +189,8 @@ research/                             everything that produced the results above
   train/hituav_train.py               one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
   eval/thermal_eval.py                cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
   eval/score.py                       the shared scorer
-  eval/track_alerts.py                ByteTrack + N-of-M alert analysis
+  eval/track_alerts.py                ByteTrack + N-of-M alert analysis; renders the demo clips (MODE = "clips")
+  eval/error_gallery.py               image sheets of misses and false alarms
   eval/analyze_hituav.py              HIT-UAV statistics, figures and date folds
   eval/domain_stats.py                MONET and BIRDSAI statistics
   export/export_latency.py            ONNX / TensorRT export and T4 latency
@@ -285,7 +289,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [models/README.md](models/README.md) | Trained weights (named by notebook id), the serving model, `download.py` |
 | [models/MODEL_CARD.md](models/MODEL_CARD.md) | The served model: intended use, data, results, where it fails |
 | [docs/backend_benchmarks.md](docs/backend_benchmarks.md) | Backend speed per runtime, pipeline and load results, test coverage |
-| [notebooks/README.md](notebooks/README.md) | Index of the 60 Kaggle notebooks that ran, with code and logs |
+| [notebooks/README.md](notebooks/README.md) | Index of the 112 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
 | [research/reports/data_analysis.md](research/reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
@@ -298,4 +302,4 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 
 - **Datasets:** HIT-UAV (CC BY 4.0, Suo et al. 2023), MONET (CC BY 4.0, Riz et al. 2023), BIRDSAI (CDLA-Permissive-1.0, Bondi et al. 2020). Please cite the original papers if you use them.
 - **Models:** [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/) is AGPL-3.0 (or a commercial licence). [RF-DETR](https://github.com/roboflow/rf-detr) is Apache-2.0.
-- **This repository:** code and documents are released under [AGPL-3.0](LICENSE), matching Ultralytics. The datasets keep their own licences above. Trained weights are on the [`weights-2026-12-02` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02); see [models/README.md](models/README.md).
+- **This repository:** code and documents are released under [AGPL-3.0](LICENSE), matching Ultralytics. The datasets keep their own licences above. Trained weights are on GitHub releases: the served model on [`weights-2026-12-10`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10), the research checkpoints up to 2 Dec on [`weights-2026-12-02`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02); see [models/README.md](models/README.md).

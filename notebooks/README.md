@@ -1,8 +1,8 @@
 # Kaggle notebooks
 
-Every notebook from this project that finished on Kaggle, pulled with `kaggle kernels pull` (the exact code that ran) and its metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json` or `scores.json`. Weights are in [models/](../models/README.md).
+All 112 notebooks from this project that finished on Kaggle (30 Nov – 10 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
 
-The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. Runs still training on 2 Dec 2026 are not included yet.
+The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. What each run found: [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
 
 ## Data preparation and analysis (3)
 
@@ -12,40 +12,63 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-domain-stats`](thermal-domain-stats/) | MONET and BIRDSAI statistics |
 | [`thermal-extra-data`](thermal-extra-data/) | builds MONET and BIRDSAI (CPU) |
 
-## Training (25)
+## Training (47)
 
 | Notebook | Notes |
 |---|---|
-| [`hituav-rfdetr-s-s0`](hituav-rfdetr-s-s0/) | weights: [`hituav-rfdetr-s-s0.pth`](../models/README.md) |
-| [`hituav-yolo26n-s0`](hituav-yolo26n-s0/) | weights: [`hituav-yolo26n-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-baseline`](hituav-yolo26s-baseline/) | weights: [`hituav-yolo26s-baseline.pt`](../models/README.md) |
-| [`hituav-yolo26s-date0-1280-s0`](hituav-yolo26s-date0-1280-s0/) | weights: [`hituav-yolo26s-date0-1280-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date0-960-s0`](hituav-yolo26s-date0-960-s0/) | weights: [`hituav-yolo26s-date0-960-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date0-flipud-ignore-s0`](hituav-yolo26s-date0-flipud-ignore-s0/) | weights: [`hituav-yolo26s-date0-flipud-ignore-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date0-ignore-s0`](hituav-yolo26s-date0-ignore-s0/) | weights: [`hituav-yolo26s-date0-ignore-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date0-s0`](hituav-yolo26s-date0-s0/) | weights: [`hituav-yolo26s-date0-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date0-s1`](hituav-yolo26s-date0-s1/) | weights: [`hituav-yolo26s-date0-s1.pt`](../models/README.md) |
-| [`hituav-yolo26s-date1-flipud-ignore-s0`](hituav-yolo26s-date1-flipud-ignore-s0/) | weights: [`hituav-yolo26s-date1-flipud-ignore-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date1-ignore-s0`](hituav-yolo26s-date1-ignore-s0/) | weights: [`hituav-yolo26s-date1-ignore-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date1-s0`](hituav-yolo26s-date1-s0/) | weights: [`hituav-yolo26s-date1-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date1-s1`](hituav-yolo26s-date1-s1/) | weights: [`hituav-yolo26s-date1-s1.pt`](../models/README.md) |
-| [`hituav-yolo26s-date2-flipud-ignore-s0`](hituav-yolo26s-date2-flipud-ignore-s0/) | weights: [`hituav-yolo26s-date2-flipud-ignore-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date2-ignore-s0`](hituav-yolo26s-date2-ignore-s0/) | weights: [`hituav-yolo26s-date2-ignore-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date2-s0`](hituav-yolo26s-date2-s0/) | weights: [`hituav-yolo26s-date2-s0.pt`](../models/README.md) |
-| [`hituav-yolo26s-date2-s1`](hituav-yolo26s-date2-s1/) | weights: [`hituav-yolo26s-date2-s1.pt`](../models/README.md) |
-| [`hituav-yolo26s-p2-date0-s0`](hituav-yolo26s-p2-date0-s0/) | weights: [`hituav-yolo26s-p2-date0-s0.pt`](../models/README.md) |
-| [`thermal-rfdetr-m-hitmonet-960-e50-s0`](thermal-rfdetr-m-hitmonet-960-e50-s0/) | weights: [`thermal-rfdetr-m-hitmonet-960-e50-s0.pth`](../models/README.md) |
-| [`thermal-yolo26s-hitmonet-s0`](thermal-yolo26s-hitmonet-s0/) | weights: [`thermal-yolo26s-hitmonet-s0.pt`](../models/README.md) |
-| [`thermal-yolo26s-hitmonet2-date0-960-s0`](thermal-yolo26s-hitmonet2-date0-960-s0/) | weights: [`thermal-yolo26s-hitmonet2-date0-960-s0.pt`](../models/README.md) |
-| [`thermal-yolo26s-hitmonet20-date0-960-s0`](thermal-yolo26s-hitmonet20-date0-960-s0/) | weights: [`thermal-yolo26s-hitmonet20-date0-960-s0.pt`](../models/README.md) |
-| [`thermal-yolo26s-hitmonet20-date0-s0`](thermal-yolo26s-hitmonet20-date0-s0/) | weights: [`thermal-yolo26s-hitmonet20-date0-s0.pt`](../models/README.md) |
-| [`thermal-yolo26s-hitmonet20-date1-s0`](thermal-yolo26s-hitmonet20-date1-s0/) | weights: [`thermal-yolo26s-hitmonet20-date1-s0.pt`](../models/README.md) |
-| [`thermal-yolo26s-hitmonet20-date2-s0`](thermal-yolo26s-hitmonet20-date2-s0/) | weights: [`thermal-yolo26s-hitmonet20-date2-s0.pt`](../models/README.md) |
+| [`hituav-rfdetr-s-animalneg-s0`](hituav-rfdetr-s-animalneg-s0/) | weights not released (Kaggle output only) |
+| [`hituav-rfdetr-s-s0`](hituav-rfdetr-s-s0/) | weights: [`hituav-rfdetr-s-s0.pth`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26n-s0`](hituav-yolo26n-s0/) | weights: [`hituav-yolo26n-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-baseline`](hituav-yolo26s-baseline/) | weights: [`hituav-yolo26s-baseline.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date0-1280-s0`](hituav-yolo26s-date0-1280-s0/) | weights: [`hituav-yolo26s-date0-1280-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date0-960-s0`](hituav-yolo26s-date0-960-s0/) | weights: [`hituav-yolo26s-date0-960-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date0-flipud-ignore-s0`](hituav-yolo26s-date0-flipud-ignore-s0/) | weights: [`hituav-yolo26s-date0-flipud-ignore-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date0-ignore-s0`](hituav-yolo26s-date0-ignore-s0/) | weights: [`hituav-yolo26s-date0-ignore-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date0-s0`](hituav-yolo26s-date0-s0/) | weights: [`hituav-yolo26s-date0-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date0-s1`](hituav-yolo26s-date0-s1/) | weights: [`hituav-yolo26s-date0-s1.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date1-flipud-ignore-s0`](hituav-yolo26s-date1-flipud-ignore-s0/) | weights: [`hituav-yolo26s-date1-flipud-ignore-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date1-ignore-s0`](hituav-yolo26s-date1-ignore-s0/) | weights: [`hituav-yolo26s-date1-ignore-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date1-s0`](hituav-yolo26s-date1-s0/) | weights: [`hituav-yolo26s-date1-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date1-s1`](hituav-yolo26s-date1-s1/) | weights: [`hituav-yolo26s-date1-s1.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date2-flipud-ignore-s0`](hituav-yolo26s-date2-flipud-ignore-s0/) | weights: [`hituav-yolo26s-date2-flipud-ignore-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date2-ignore-s0`](hituav-yolo26s-date2-ignore-s0/) | weights: [`hituav-yolo26s-date2-ignore-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date2-s0`](hituav-yolo26s-date2-s0/) | weights: [`hituav-yolo26s-date2-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-date2-s1`](hituav-yolo26s-date2-s1/) | weights: [`hituav-yolo26s-date2-s1.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`hituav-yolo26s-p2-date0-s0`](hituav-yolo26s-p2-date0-s0/) | weights: [`hituav-yolo26s-p2-date0-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-rfdetr-m-hitmonet-960-e50-s0`](thermal-rfdetr-m-hitmonet-960-e50-s0/) | weights: [`thermal-rfdetr-m-hitmonet-960-e50-s0.pth`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-rfdetr-s-hitmonet20-date0-s0`](thermal-rfdetr-s-hitmonet20-date0-s0/) | weights not released (Kaggle output only) |
+| [`thermal-rfdetr-s-hitmonet20-date1-s0`](thermal-rfdetr-s-hitmonet20-date1-s0/) | weights not released (Kaggle output only) |
+| [`thermal-rfdetr-s-hitmonet20-date2-s0`](thermal-rfdetr-s-hitmonet20-date2-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26n-hitmonet20-date0-s0`](thermal-yolo26n-hitmonet20-date0-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26n-hitmonet20-date1-s0`](thermal-yolo26n-hitmonet20-date1-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26n-hitmonet20-date2-s0`](thermal-yolo26n-hitmonet20-date2-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-hitmonet-s0`](thermal-yolo26s-hitmonet-s0/) | weights: [`thermal-yolo26s-hitmonet-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-yolo26s-hitmonet2-date0-960-s0`](thermal-yolo26s-hitmonet2-date0-960-s0/) | weights: [`thermal-yolo26s-hitmonet2-date0-960-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-yolo26s-hitmonet20-date0-960-s0`](thermal-yolo26s-hitmonet20-date0-960-s0/) | weights: [`thermal-yolo26s-hitmonet20-date0-960-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-yolo26s-hitmonet20-date0-animalneg-s0`](thermal-yolo26s-hitmonet20-date0-animalneg-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-hitmonet20-date0-animalneg-s1`](thermal-yolo26s-hitmonet20-date0-animalneg-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-hitmonet20-date0-s0`](thermal-yolo26s-hitmonet20-date0-s0/) | weights: [`thermal-yolo26s-hitmonet20-date0-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-yolo26s-hitmonet20-date0-s1`](thermal-yolo26s-hitmonet20-date0-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-hitmonet20-date1-s0`](thermal-yolo26s-hitmonet20-date1-s0/) | weights: [`thermal-yolo26s-hitmonet20-date1-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-yolo26s-hitmonet20-date1-s1`](thermal-yolo26s-hitmonet20-date1-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-hitmonet20-date2-s0`](thermal-yolo26s-hitmonet20-date2-s0/) | weights: [`thermal-yolo26s-hitmonet20-date2-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
+| [`thermal-yolo26s-hitmonet20-date2-s1`](thermal-yolo26s-hitmonet20-date2-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date0-s0`](thermal-yolo26s-p2-hitmonet20-date0-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date0-s1`](thermal-yolo26s-p2-hitmonet20-date0-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date0-s2`](thermal-yolo26s-p2-hitmonet20-date0-s2/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date1-s0`](thermal-yolo26s-p2-hitmonet20-date1-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date1-s1`](thermal-yolo26s-p2-hitmonet20-date1-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date1-s2`](thermal-yolo26s-p2-hitmonet20-date1-s2/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date2-s0`](thermal-yolo26s-p2-hitmonet20-date2-s0/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date2-s1`](thermal-yolo26s-p2-hitmonet20-date2-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date2-s2`](thermal-yolo26s-p2-hitmonet20-date2-s2/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-s0`](thermal-yolo26s-p2-hitmonet20-s0/) | **deployed model**; served as `yolo26s-p2-hitmonet20-s0.onnx` ([model card](../models/MODEL_CARD.md), `weights-2026-12-10`) |
 
-## Cross-domain prediction dumps (22)
+## Cross-domain prediction dumps (43)
 
 | Notebook | Notes |
 |---|---|
+| [`eval-hituav-rfdetr-s-animalneg-s0`](eval-hituav-rfdetr-s-animalneg-s0/) | for `hituav-rfdetr-s-animalneg-s0` |
 | [`eval-hituav-rfdetr-s-s0`](eval-hituav-rfdetr-s-s0/) | for `hituav-rfdetr-s-s0` |
 | [`eval-hituav-yolo26n-s0`](eval-hituav-yolo26n-s0/) | for `hituav-yolo26n-s0` |
 | [`eval-hituav-yolo26s-baseline`](eval-hituav-yolo26s-baseline/) | for `hituav-yolo26s-baseline` |
@@ -62,22 +85,56 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`eval-hituav-yolo26s-date2-s0`](eval-hituav-yolo26s-date2-s0/) | for `hituav-yolo26s-date2-s0` |
 | [`eval-hituav-yolo26s-p2-date0-s0`](eval-hituav-yolo26s-p2-date0-s0/) | for `hituav-yolo26s-p2-date0-s0` |
 | [`eval-thermal-rfdetr-m-hitmonet-960-e50-s0`](eval-thermal-rfdetr-m-hitmonet-960-e50-s0/) | for `thermal-rfdetr-m-hitmonet-960-e50-s0` |
+| [`eval-thermal-rfdetr-s-hitmonet20-date0-s0`](eval-thermal-rfdetr-s-hitmonet20-date0-s0/) | for `thermal-rfdetr-s-hitmonet20-date0-s0` |
+| [`eval-thermal-rfdetr-s-hitmonet20-date1-s0`](eval-thermal-rfdetr-s-hitmonet20-date1-s0/) | for `thermal-rfdetr-s-hitmonet20-date1-s0` |
+| [`eval-thermal-rfdetr-s-hitmonet20-date2-s0`](eval-thermal-rfdetr-s-hitmonet20-date2-s0/) | for `thermal-rfdetr-s-hitmonet20-date2-s0` |
+| [`eval-thermal-yolo26n-hitmonet20-date0-s0`](eval-thermal-yolo26n-hitmonet20-date0-s0/) | for `thermal-yolo26n-hitmonet20-date0-s0` |
+| [`eval-thermal-yolo26n-hitmonet20-date1-s0`](eval-thermal-yolo26n-hitmonet20-date1-s0/) | for `thermal-yolo26n-hitmonet20-date1-s0` |
+| [`eval-thermal-yolo26n-hitmonet20-date2-s0`](eval-thermal-yolo26n-hitmonet20-date2-s0/) | for `thermal-yolo26n-hitmonet20-date2-s0` |
 | [`eval-thermal-yolo26s-hitmonet-s0`](eval-thermal-yolo26s-hitmonet-s0/) | for `thermal-yolo26s-hitmonet-s0` |
 | [`eval-thermal-yolo26s-hitmonet2-date0-960-s0`](eval-thermal-yolo26s-hitmonet2-date0-960-s0/) | for `thermal-yolo26s-hitmonet2-date0-960-s0` |
 | [`eval-thermal-yolo26s-hitmonet20-date0-960-s0`](eval-thermal-yolo26s-hitmonet20-date0-960-s0/) | for `thermal-yolo26s-hitmonet20-date0-960-s0` |
+| [`eval-thermal-yolo26s-hitmonet20-date0-animalneg-s0`](eval-thermal-yolo26s-hitmonet20-date0-animalneg-s0/) | for `thermal-yolo26s-hitmonet20-date0-animalneg-s0` |
+| [`eval-thermal-yolo26s-hitmonet20-date0-animalneg-s1`](eval-thermal-yolo26s-hitmonet20-date0-animalneg-s1/) | for `thermal-yolo26s-hitmonet20-date0-animalneg-s1` |
 | [`eval-thermal-yolo26s-hitmonet20-date0-s0`](eval-thermal-yolo26s-hitmonet20-date0-s0/) | for `thermal-yolo26s-hitmonet20-date0-s0` |
+| [`eval-thermal-yolo26s-hitmonet20-date0-s1`](eval-thermal-yolo26s-hitmonet20-date0-s1/) | for `thermal-yolo26s-hitmonet20-date0-s1` |
 | [`eval-thermal-yolo26s-hitmonet20-date1-s0`](eval-thermal-yolo26s-hitmonet20-date1-s0/) | for `thermal-yolo26s-hitmonet20-date1-s0` |
+| [`eval-thermal-yolo26s-hitmonet20-date1-s1`](eval-thermal-yolo26s-hitmonet20-date1-s1/) | for `thermal-yolo26s-hitmonet20-date1-s1` |
 | [`eval-thermal-yolo26s-hitmonet20-date2-s0`](eval-thermal-yolo26s-hitmonet20-date2-s0/) | for `thermal-yolo26s-hitmonet20-date2-s0` |
+| [`eval-thermal-yolo26s-hitmonet20-date2-s1`](eval-thermal-yolo26s-hitmonet20-date2-s1/) | for `thermal-yolo26s-hitmonet20-date2-s1` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date0-s0`](eval-thermal-yolo26s-p2-hitmonet20-date0-s0/) | for `thermal-yolo26s-p2-hitmonet20-date0-s0` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date0-s1`](eval-thermal-yolo26s-p2-hitmonet20-date0-s1/) | for `thermal-yolo26s-p2-hitmonet20-date0-s1` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date0-s2`](eval-thermal-yolo26s-p2-hitmonet20-date0-s2/) | for `thermal-yolo26s-p2-hitmonet20-date0-s2` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date1-s0`](eval-thermal-yolo26s-p2-hitmonet20-date1-s0/) | for `thermal-yolo26s-p2-hitmonet20-date1-s0` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date1-s1`](eval-thermal-yolo26s-p2-hitmonet20-date1-s1/) | for `thermal-yolo26s-p2-hitmonet20-date1-s1` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date1-s2`](eval-thermal-yolo26s-p2-hitmonet20-date1-s2/) | for `thermal-yolo26s-p2-hitmonet20-date1-s2` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date2-s0`](eval-thermal-yolo26s-p2-hitmonet20-date2-s0/) | for `thermal-yolo26s-p2-hitmonet20-date2-s0` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date2-s1`](eval-thermal-yolo26s-p2-hitmonet20-date2-s1/) | for `thermal-yolo26s-p2-hitmonet20-date2-s1` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date2-s2`](eval-thermal-yolo26s-p2-hitmonet20-date2-s2/) | for `thermal-yolo26s-p2-hitmonet20-date2-s2` |
 
-## Scoring (5)
+## Scoring (10)
 
 | Notebook | Notes |
 |---|---|
-| [`thermal-score`](thermal-score/) |  |
-| [`thermal-score-mix`](thermal-score-mix/) |  |
-| [`thermal-score-mix640`](thermal-score-mix640/) |  |
+| [`thermal-score`](thermal-score/) | full scoring, 30 Nov (`scores_2026-12-01.json`) |
+| [`thermal-score-animalneg`](thermal-score-animalneg/) | animal hard negatives (`scores_2026-12-07_animalneg.json`) |
+| [`thermal-score-birdsai`](thermal-score-birdsai/) | BIRDSAI with and without animals (`scores_2026-12-02_birdsai_animals.json`) |
+| [`thermal-score-mix`](thermal-score-mix/) | MONET mix probe, 960 px (`scores_2026-12-02_mix.json`) |
+| [`thermal-score-mix2`](thermal-score-mix2/) | mix seed 1 and P2 + mix seed 0 (`scores_2026-12-05_mix2.json`) |
+| [`thermal-score-mix640`](thermal-score-mix640/) | MONET mix at 640 on all folds (`scores_2026-12-02_mix640.json`) |
+| [`thermal-score-p2seeds`](thermal-score-p2seeds/) | three seeds of YOLO26s-P2 + mix (`scores_2026-12-10_p2seeds.json`) |
+| [`thermal-score-pick`](thermal-score-pick/) | model pick: RF-DETR-S, YOLO26n, YOLO26s-P2 (`scores_2026-12-10_pick.json`) |
 | [`thermal-score-prelim`](thermal-score-prelim/) | first scoring, 30 Nov |
-| [`thermal-score-res`](thermal-score-res/) |  |
+| [`thermal-score-res`](thermal-score-res/) | resolution and P2 probes (`scores_2026-12-02_res.json`) |
+
+## Analysis, export and deployment (4)
+
+| Notebook | Notes |
+|---|---|
+| [`thermal-demo-clips`](thermal-demo-clips/) | renders the four demo clips for the backend (mp4 outputs not archived) |
+| [`thermal-error-gallery`](thermal-error-gallery/) | error gallery for YOLO26s-P2 + mix, date0 ([report](../research/reports/error_gallery/error_gallery.md)) |
+| [`thermal-export`](thermal-export/) | ONNX / TensorRT export and T4 latency ([report](../research/reports/export_latency_2026-12-10.md)) |
+| [`thermal-track`](thermal-track/) | ByteTrack + N-of-M alert rule on MONET and BIRDSAI video ([report](../research/reports/tracking_2026-12-10.md)) |
 
 ## One-off checks (5)
 

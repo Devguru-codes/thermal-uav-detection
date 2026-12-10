@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 10 Dec 2026. Project 1 is about 85% done; Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
+Updated 11 Dec 2026. Project 1 is about 90% done; Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
 
 Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
@@ -59,7 +59,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
 ## Phase 5: deployment and video 🔄
 
-- ✅ ONNX and TensorRT export on T4, batch 1, 640 px (`research/export/export_latency.py`, notebook `thermal-export`, 10 Dec; `research/reports/export_latency_2026-12-10.md`). End-to-end median: YOLO26n 11.1 ms PyTorch → 7.8 ms ONNX Runtime GPU → 4.3 ms TensorRT FP16; YOLO26s 11.7 → 5.1 ms TensorRT. TensorRT costs about 0.01 mAP50 (0.880 → 0.871). RF-DETR-S 47 ms PyTorch, 40 ms ONNX forward pass, no TensorRT step. Jetson figures cited, not measured. The P2 model itself is not in the export run yet
+- ✅ ONNX and TensorRT export on T4, batch 1, 640 px (`research/export/export_latency.py`, notebook `thermal-export`, 10 Dec; `research/reports/export_latency_2026-12-10.md`). End-to-end median: YOLO26n 11.1 ms PyTorch → 7.8 ms ONNX Runtime GPU → 4.3 ms TensorRT FP16; YOLO26s 11.7 → 5.1 ms TensorRT. TensorRT costs about 0.01 mAP50 (0.880 → 0.871). RF-DETR-S 47 ms PyTorch, 40 ms ONNX forward pass, no TensorRT step. Jetson figures cited, not measured. The P2 model was not in this run; the backend measures it on an RTX 3050 laptop (8.4 ms forward, TensorRT FP16)
 - ✅ Deploy model (0.877 mAP50, Person 0.925 on the official test split): YOLO26s-P2 + mix retrained on the official train split (`thermal-yolo26s-p2-hitmonet20-s0`), exported to ONNX by `backend/scripts/export_model.py`
 - ✅ Backend (`backend/`, 10 Dec): FastAPI; ONNX Runtime on CPU, CUDA or TensorRT FP16/FP32; ByteTrack + N-of-M alerts identical to the research code; MJPEG and SSE streaming; SQLite alerts with operator decisions; everything in `.env`; 67 tests, 94% coverage ([docs/backend.md](backend.md), [plan](development_plan_for_backend.md))
 - ✅ Backend speed on an RTX 3050 laptop, TensorRT FP16: 8.4 ms forward, 30 fps real time with no drops, p95 latency 32 ms ([benchmarks](backend_benchmarks.md))
@@ -73,7 +73,8 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
 - ✅ README, PRD, experiment log, notebook index and weights release (`weights-2026-12-02`)
 - ✅ Repository restructured: `backend/`, `frontend/`, `research/`, `notebooks/`, `models/`, `docs/`
-- ⏳ Experiment log and notebook index for 3–10 Dec runs
+- ✅ Experiment log and notebook index for the 3–10 Dec runs (11 Dec)
+- ✅ Deploy-model weights release (`weights-2026-12-10`), checked with `models/download.py`
 
 - 💤 One final scoring run on BIRDSAI TestReal (`FINAL = True`). It runs once, after every decision is made.
 - ✅ Error gallery for YOLO26s-P2 + mix on date0 (`research/reports/error_gallery/`): 31% of people missed, mostly at night and 12 px or larger; 947 of 1,176 BIRDSAI Person false alarms sit on animals

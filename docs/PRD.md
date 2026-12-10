@@ -1,6 +1,6 @@
 # Product requirements: thermal person and vehicle detection from drones
 
-Status: draft, 2 Dec 2026. Owner: project author. Scope: Project 1 of [the project plan](project_plan.md).
+Status: updated 11 Dec 2026. Owner: project author. Scope: Project 1 of [the project plan](project_plan.md).
 
 ## 1. Problem
 
@@ -51,10 +51,11 @@ A detector that marks people and vehicles in thermal drone frames and passes the
 | F4 | An operating threshold frozen on validation data (precision ≥ 0.9), then recall and false alarms at it | Done |
 | F5 | Cross-domain tests: MONET test (new scenery) and BIRDSAI (held out, never trained on) | Done |
 | F6 | Person false alarms on animals (BIRDSAI), the main night-time confuser | Done |
-| F7 | Three seeds per headline result, mean and spread | In progress |
-| F8 | Tracking (ByteTrack) on video sequences, track-level metrics | Planned |
-| F9 | ONNX / TensorRT export with measured T4 latency | Planned |
-| F10 | Error gallery and model card | Planned |
+| F7 | Three seeds per headline result, mean and spread | Done for the deployed model (3 seeds); RF-DETR-S and YOLO26n have 1 |
+| F8 | Tracking (ByteTrack) on video sequences, track-level metrics | Done (`research/eval/track_alerts.py`; N-of-M alert rule) |
+| F9 | ONNX / TensorRT export with measured T4 latency | Done (`research/reports/export_latency_2026-12-10.md`) |
+| F10 | Error gallery and model card | Done (`research/reports/error_gallery/`, `models/MODEL_CARD.md`) |
+| F11 | An inference service an operator can use: video in, tracked alerts out, confirm or dismiss recorded | Done (`backend/`, [backend.md](backend.md)) |
 
 ### Non-functional
 
@@ -68,14 +69,14 @@ A detector that marks people and vehicles in thermal drone frames and passes the
 
 ## 6. Success metrics
 
-| Metric | Target | Current best (2 Dec 2026) |
+| Metric | Target | Current best (11 Dec 2026) |
 |---|---|---|
 | HIT-UAV mAP50, official split (in-domain) | ≥ 0.85 (paper: YOLOv4 0.8475) | 0.887 RF-DETR-S |
-| HIT-UAV mAP50, held-out dates (mean of 3 folds) | Beat plain YOLO26s (0.500, 2 seeds) by more than the seed spread | 0.502 (small MONET mix, 1 seed) |
-| Person AP50, held-out dates | ≥ 0.85 | 0.872 on date0, 0.72–0.82 on the other folds |
-| Person recall at 0.1 false alarms per image, held-out dates | ≥ 0.6 | 0.58 (P2 head, date0) |
-| BIRDSAI Person AP50 (never trained on) | Clearly above zero | ≤ 0.03 for every model so far |
-| Edge latency | Measured on T4, cited for Jetson | Not measured yet |
+| HIT-UAV mAP50, held-out dates (mean of 3 folds) | Beat plain YOLO26s (0.500, 2 seeds) by more than the seed spread | RF-DETR-S + mix 0.628 (1 seed): met. Deployed YOLO26s-P2 + mix 0.507 ± 0.014 (3 seeds): not met |
+| Person AP50, held-out dates | ≥ 0.85 | RF-DETR-S 0.912/0.879/0.815; deployed model 0.854/0.815/0.731 (3-seed mean) |
+| Person recall at 0.1 false alarms per image, held-out dates | ≥ 0.6 | Best single run 0.61 (P2 + mix, date0, seed 0). Deployed model, 3-seed fold means: 0.56/0.43/0.32: not met |
+| BIRDSAI Person AP50 (never trained on) | Clearly above zero | ≤ 0.03 for every model: not met |
+| Edge latency | Measured on T4, cited for Jetson | T4, TensorRT FP16: YOLO26n 4.3 ms, YOLO26s 5.1 ms end-to-end; Jetson cited only |
 
 ## 7. Data
 
@@ -105,5 +106,5 @@ See [ROADMAP.md](ROADMAP.md).
 ## 10. Open questions
 
 - Why does every model fail on BIRDSAI: altitude, sensor, polarity, or label style?
-- Is the small MONET mix's gain for people real across seeds?
-- Which model is the final pick: RF-DETR-M (best cross-domain, Apache-2.0) or a YOLO26s with a P2 head (best person recall, faster)?
+- ~~Is the small MONET mix's gain for people real across seeds?~~ Over three seeds it helps people on 2 of 3 folds and MONET clearly, but not overall HIT-UAV mAP.
+- ~~Which model is the final pick?~~ YOLO26s-P2 + small MONET mix (speed, MONET, fewer false alarms); RF-DETR-S is the accuracy ceiling. See the [README](../README.md#models-tested-and-the-one-we-chose).

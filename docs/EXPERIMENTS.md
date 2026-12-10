@@ -2,7 +2,9 @@
 
 The full record behind the summary in the [README](../README.md). Numbers marked "Ultralytics" come from the training run's own test pass; "our scorer" means `research/eval/score.py`, which scores every model family the same way. Raw scorer outputs are in `research/reports/scores_*.json`.
 
-## Run-by-run status (2 Dec 2026)
+## Run-by-run status (updated 11 Dec 2026)
+
+Rows up to the data-mix probe are from 30 Nov – 2 Dec. The 3–10 Dec runs have their own sections [below](#3-to-10-dec-model-pick-deploy-model-export-and-tracking).
 
 | Step | State |
 |---|---|
@@ -13,11 +15,11 @@ The full record behind the summary in the [README](../README.md). Numbers marked
 | Shared evaluator (prediction dumps + `research/eval/score.py`) | Done; first full scoring 30 Nov |
 | Next-steps review (`research/reports/next_steps_review.md`, Fable 5.2) | Done; two-week plan in progress |
 | RF-DETR-M, 960 px, HIT+MONET (plan headline model) | Seed 0 done: 0.879 mAP50 official test (best epoch 20, early-stopped ~35, 6.2 h on 2x T4). Cross-domain (our scorer, Person AP50): MONET test 0.837 (MONET was in its training data), BIRDSAI dev 0.004. Every model so far scores ≤ 0.03 on BIRDSAI |
-| YOLO26m | On hold (the review recommends the date-disjoint split instead) |
+| YOLO26m | Dropped, never run (the review recommended the date-disjoint split instead, and the pick went to faster models) |
 | DontCare ignore regions + grey-image augmentation (`research/reports/replication_review.md`) | `flipud` tested: it hurts (see the date folds). The first `ignore` greyed nothing, now fixed (HIT-UAV's COCO files use the key `annotation`). `ignore`-only folds (148 greyed), our scorer: 0.480/0.444/0.524 vs plain 2-seed means 0.507/0.469/0.525. No gain; Bicycle drops. Dropped |
 | Resolution probe, fold date0: YOLO26s at 960 and 1280, `yolo26s-p2` at 640 | 960 and 1280 done: 0.509 and 0.515 vs 0.507 at 640 (Ultralytics, date0); Person AP50 0.797 → 0.802 → 0.855. P2 at 640: 0.511 (Person 0.834). Our scorer: 640 0.506, 960 0.504, 1280 0.511, P2 0.505; Person recall at 0.1 false alarms per image 0.48 → 0.54/0.53/0.58. Helps people, not overall mAP |
 | Seed spread: plain folds at seed 1 | Our scorer, seed 0 vs 1: date0 0.506/0.508, date1 0.499/0.439, date2 0.536/0.514. date1 and date2 swing 0.02–0.06, mostly Bicycle (137 test boxes on date1), so one-seed differences under ~0.05 are noise |
-| Data-mix probe, fold date0, 960 px: HIT + every 20th MONET frame (`data=hitmonet20`, 219 frames) vs HIT-only | Our scorer: 0.528 vs 0.504 (Person 0.865 vs 0.816; MONET Person 0.730 vs 0.426). 1:1 arm (`hitmonet2`), our scorer: 0.500 (Car 0.76 vs 0.79; MONET Person 0.855), so more MONET buys MONET accuracy at HIT-UAV's cost; keep the small dose. At 640 on all three folds (our scorer, seed 0): mAP50 0.535/0.486/0.485 vs plain 2-seed means 0.507/0.469/0.525 (mean 0.502 vs 0.500); Person AP50 0.872/0.823/0.718 vs 0.807/0.801/0.735; Person recall at 0.1 FPPI 0.57/0.48/0.31 vs 0.49/0.36/0.34; MONET Person 0.60–0.71 vs 0.28–0.38. So: better for people on 2 of 3 folds, overall flat. Seed 1 and P2 + mix queued (`thermal-score-mix2`); pretrain-then-fine-tune arm not built |
+| Data-mix probe, fold date0, 960 px: HIT + every 20th MONET frame (`data=hitmonet20`, 219 frames) vs HIT-only | Our scorer: 0.528 vs 0.504 (Person 0.865 vs 0.816; MONET Person 0.730 vs 0.426). 1:1 arm (`hitmonet2`), our scorer: 0.500 (Car 0.76 vs 0.79; MONET Person 0.855), so more MONET buys MONET accuracy at HIT-UAV's cost; keep the small dose. At 640 on all three folds (our scorer, seed 0): mAP50 0.535/0.486/0.485 vs plain 2-seed means 0.507/0.469/0.525 (mean 0.502 vs 0.500); Person AP50 0.872/0.823/0.718 vs 0.807/0.801/0.735; Person recall at 0.1 FPPI 0.57/0.48/0.31 vs 0.49/0.36/0.34; MONET Person 0.60–0.71 vs 0.28–0.38. So: better for people on 2 of 3 folds, overall flat. Seed 1 and P2 + mix: done 5 Dec, [below](#small-monet-mix-seed-1-and-p2--mix-5-dec-thermal-score-mix2). Pretrain-then-fine-tune arm not built |
 
 ## Results (official HIT-UAV test split, in-domain; seed 0)
 
@@ -89,3 +91,130 @@ In BIRDSAI dev, all 1,261 scored people are in the 2,754 frames without animals;
 - **Animals are not the whole story:** even on animal-free frames the best score is 0.155. People in these frames are missed or out-ranked by background false positives.
 - **Inverted polarity is near zero in every view**, so the models depend on white-hot people.
 - **Next step:** add animal hard negatives to training. They could come from some BIRDSAI TrainReal sequences, with the dev set re-cut from the others so the two never overlap, or from another thermal animal dataset. BIRDSAI TestReal stays untouched either way.
+
+## 3 to 10 Dec: model pick, deploy model, export and tracking
+
+All numbers in this part are from our scorer unless marked "Ultralytics". Fold models were scored on their held-out HIT-UAV dates, MONET test and BIRDSAI dev. Person-on-animal false alarms are counted on `birdsai_devB` (BIRDSAI dev minus the sequences used as animal negatives) at each model's frozen threshold, per 100 animal frames. Every run below has its notebook, log and result files in [notebooks/](../notebooks/README.md).
+
+### Small MONET mix, seed 1, and P2 + mix (5 Dec, `thermal-score-mix2`)
+
+Scores: `research/reports/scores_2026-12-05_mix2.json`.
+
+| Run (640 px, HIT + every 20th MONET frame) | Fold | HIT mAP50 | Person AP50 | Person recall at 0.1 FPPI | MONET mAP50 | Person on animals /100 |
+|---|---|---|---|---|---|---|
+| YOLO26s, seed 1 | date0 | 0.517 | 0.820 | 0.52 | 0.780 | 96 |
+| YOLO26s, seed 1 | date1 | 0.469 | 0.794 | 0.39 | 0.691 | 17 |
+| YOLO26s, seed 1 | date2 | 0.513 | 0.717 | 0.36 | 0.804 | 45 |
+| YOLO26s-P2, seed 0 | date0 | 0.529 | 0.850 | 0.61 | 0.830 | 94 |
+| YOLO26s-P2, seed 0 | date1 | 0.520 | 0.820 | 0.41 | 0.794 | 19 |
+| YOLO26s-P2, seed 0 | date2 | 0.521 | 0.722 | 0.32 | 0.787 | 42 |
+
+- **The small mix stays flat overall.** 2-seed means 0.526/0.478/0.499 (mean 0.501) vs plain 0.507/0.469/0.525 (0.500). Person AP50 is better on 2 of 3 folds (0.846/0.809/0.718 vs 0.807/0.801/0.735).
+- **P2 + mix looked like a gain on one seed** (mean 0.523, the best of any YOLO recipe). Three seeds later showed it was a lucky seed (see the 3-seed section below).
+
+### Error gallery (6 Dec, `thermal-error-gallery`)
+
+Where YOLO26s-P2 + mix (date0, seed 0) fails, as image sheets plus counts: [research/reports/error_gallery/error_gallery.md](../research/reports/error_gallery/error_gallery.md). Threshold 0.565 (HIT val precision ≥ 0.9).
+
+- 1,737 of 5,583 held-out people missed (31%). People under 12 px are missed most often (54% at 8–12 px), but most misses are 12 px or larger, and many score just under the threshold.
+- Day people in this fold are few (149) and seen from 110–130 m; 77% are missed. Night misses are 30%.
+- 947 of 1,176 BIRDSAI Person false alarms sit on animals.
+
+### Animal hard negatives (7 Dec, `thermal-score-animalneg`)
+
+`+animalneg` adds BIRDSAI TrainReal frames from half the animal-only sequences as negatives (no boxes). The other half, plus all people sequences, form `birdsai_devB`. Scores: `research/reports/scores_2026-12-07_animalneg.json`.
+
+| Run | HIT mAP50 | Person on animals /100 (`birdsai_devB`) | BIRDSAI devB Person AP50 |
+|---|---|---|---|
+| YOLO26s + mix, date0, seeds 0 / 1 | 0.535 / 0.517 | 104 / 96 | 0.004 / 0.003 |
+| same + animal negatives, seeds 0 / 1 | 0.530 / 0.522 | **42 / 32** | 0.001 / 0.002 |
+| RF-DETR-S, official split, + animal negatives | 0.880 (official, in-domain) | 316 | 0.006 |
+
+- **For YOLO, animal negatives cut person-on-animal false alarms by about 60%** with no cost on HIT-UAV. They find no more BIRDSAI people.
+- **For RF-DETR-S they do not help**: 316 false alarms per 100 animal frames, and Person AP50 falls from 0.028 to 0.006.
+- Not in the final recipe: the gain is on one confuser at one site, and the BIRDSAI animal frames are part of the held-out test domain.
+
+### Model pick (10 Dec, `thermal-score-pick`)
+
+Three candidates, all trained on HIT + every 20th MONET frame, on the three date folds. Scores: `research/reports/scores_2026-12-10_pick.json`.
+
+| Model | Fold | HIT mAP50 | mAP50-95 | Person | Car | Bicycle | Person recall at 0.1 FPPI | MONET mAP50 | Person on animals /100 |
+|---|---|---|---|---|---|---|---|---|---|
+| RF-DETR-S, seed 0 | date0 | 0.647 | 0.360 | 0.912 | 0.905 | 0.646 | 0.55 | 0.745 | 263 |
+| | date1 | 0.604 | 0.376 | 0.879 | 0.909 | 0.580 | 0.57 | 0.737 | 162 |
+| | date2 | 0.634 | 0.350 | 0.815 | 0.910 | 0.769 | 0.37 | 0.710 | 223 |
+| YOLO26n, seed 0 | date0 | 0.494 | 0.269 | 0.851 | 0.813 | 0.310 | 0.57 | 0.708 | 50 |
+| | date1 | 0.469 | 0.269 | 0.808 | 0.840 | 0.225 | 0.43 | 0.717 | 31 |
+| | date2 | 0.523 | 0.268 | 0.728 | 0.797 | 0.567 | 0.33 | 0.725 | 35 |
+| YOLO26s-P2, seed 1 | date0 | 0.516 | 0.286 | 0.871 | 0.800 | 0.380 | 0.59 | 0.775 | 134 |
+| | date1 | 0.489 | 0.293 | 0.828 | 0.852 | 0.271 | 0.47 | 0.768 | 48 |
+| | date2 | 0.495 | 0.246 | 0.714 | 0.798 | 0.467 | 0.28 | 0.726 | 65 |
+
+Fold means: RF-DETR-S 0.628 mAP50 (0.362 mAP50-95), YOLO26n 0.495 (0.269), YOLO26s-P2 seed 1 0.500 (0.275).
+
+- **RF-DETR-S is clearly the most accurate**: +0.12 mAP50 over the YOLO models, far beyond seed noise, and the best Bicycle scores by a wide margin. It is also the slowest (47 ms per frame on a T4) and calls animals Person 3–4x as often.
+- **YOLO26n is within 0.01 of YOLO26s-P2 on HIT-UAV** and has the fewest animal false alarms, but is lower on MONET.
+- **Pick: YOLO26s-P2 + mix** for real-time decision support: best on MONET (new scenery), far fewer false alarms than RF-DETR-S, about 5 ms with TensorRT. RF-DETR-S is the accuracy ceiling and the Apache-2.0 option. The README explains the pick: [Models tested and the one we chose](../README.md#models-tested-and-the-one-we-chose).
+
+### Three seeds of the pick (10 Dec, `thermal-score-p2seeds`)
+
+YOLO26s-P2 + mix, seeds 0, 1 and 2 on every fold. Scores: `research/reports/scores_2026-12-10_p2seeds.json`.
+
+| Seed | date0 | date1 | date2 | Mean | MONET mAP50 (mean) | Person on animals /100 (mean) |
+|---|---|---|---|---|---|---|
+| 0 | 0.529 | 0.520 | 0.521 | 0.523 | 0.804 | 52 |
+| 1 | 0.516 | 0.489 | 0.495 | 0.500 | 0.756 | 82 |
+| 2 | 0.515 | 0.441 | 0.540 | 0.499 | 0.755 | 48 |
+| **Fold mean** | **0.520** | **0.483** | **0.519** | **0.507 ± 0.014** | **0.772** | **61** |
+
+- **Level with plain YOLO26s on HIT-UAV** (0.500, 2 seeds). Seed 0's 0.523 was the best of three. The spread across seeds on one fold reaches 0.08 (date1: 0.520 vs 0.441).
+- Person AP50 by fold, 3-seed mean: 0.854/0.815/0.731 (plain: 0.807/0.801/0.735). Person recall at 0.1 FPPI: 0.56/0.43/0.32.
+- The pick stands on MONET, false alarms and speed, not on HIT-UAV accuracy.
+
+### Export and latency on a T4 (9 Dec, `thermal-export`)
+
+Batch 1, 640 px, official test split. Full table: [research/reports/export_latency_2026-12-10.md](../research/reports/export_latency_2026-12-10.md). The first run (7 Dec) crashed after a mid-run onnxruntime-gpu swap; the re-run pins `onnxruntime==1.30.0`.
+
+| Model | PyTorch FP32 | ONNX Runtime GPU | TensorRT FP16 | ONNX Runtime CPU (4 cores) | mAP50: PyTorch → TensorRT |
+|---|---|---|---|---|---|
+| YOLO26n | 11.1 ms | 7.8 ms | **4.3 ms** | 49 ms | 0.880 → 0.871 |
+| YOLO26s | 11.7 ms | 15.2 ms | 5.1 ms | 135 ms | 0.881 → 0.870 |
+| RF-DETR-S | 47.0 ms | 40.4 ms (forward only) | not built | 636 ms (forward only) | – |
+
+End-to-end median (pre-processing, model, post-processing). Exporting costs about 0.01 mAP50. The P2 model was not in this run. The backend measures it on an RTX 3050 laptop instead: 8.4 ms forward and 14.2 ms end-to-end with TensorRT FP16 ([docs/backend_benchmarks.md](backend_benchmarks.md)).
+
+### Tracking and alert rule (7 Dec, `thermal-track`)
+
+ByteTrack on YOLO26s-P2 + mix (date0, seed 0) detections at score ≥ 0.1, over the raw MONET test videos and six BIRDSAI TrainReal sequences, at an assumed 30 fps. A track raises an alert once it scores ≥ t in N of its last M frames. Full table: [research/reports/tracking_2026-12-10.md](../research/reports/tracking_2026-12-10.md).
+
+| Data, t = 0.40 | Rule | Person recall | False alerts / min | People tracks alerted | Median time to alert |
+|---|---|---|---|---|---|
+| MONET test | detector only | 0.627 | – | – | – |
+| | 1 of 2 | 0.500 | 22.4 | 89 / 100 | 6 frames |
+| | **5 of 10** | 0.359 | **6.2** | 81 / 100 | 18 frames |
+| | 10 of 20 | 0.252 | 3.7 | 78 / 100 | 26 frames |
+| BIRDSAI | detector only | 0.019 | – | – | – |
+| | 5 of 10 | 0.003 | 38.6 (32.3 on animals) | 3 / 9 | 1,337 frames |
+
+- **5-of-10 at 0.40 is the default alert rule**: it cuts false alerts 3.6x against 1-of-2 and still alerts on 81 of 100 people tracks within about 0.6 s.
+- **On BIRDSAI the rule cannot help**: the detector finds almost no one, and most false alerts are animals.
+
+### Deploy model (10 Dec, `thermal-yolo26s-p2-hitmonet20-s0`)
+
+The picked recipe, YOLO26s-P2 + every 20th MONET frame, seed 0, retrained on the **official** train split (all capture dates), because a served model should see every date. Its held-out-date accuracy is the 3-seed fold result above; the official test split is the only score it can have, and it is in-domain.
+
+| Official test split (Ultralytics) | mAP50 | mAP50-95 | Person | Car | Bicycle | OtherVehicle |
+|---|---|---|---|---|---|---|
+| YOLO26s-P2 + every 20th MONET frame, seed 0 | 0.877 | 0.576 | 0.925 | 0.978 | 0.921 | 0.685 |
+
+The same as the other official-split models (0.879–0.887): the split cannot tell them apart. Trained 100 epochs on 2x T4; 13.9 ms per image in the training run's own test pass (PyTorch, T4).
+
+Exported to ONNX with `backend/scripts/export_model.py` (38.6 MB). The backend's tests check its boxes against Ultralytics `predict`. Weights: GitHub release [`weights-2026-12-10`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10); details: [models/MODEL_CARD.md](../models/MODEL_CARD.md).
+
+### Demo clips (10 Dec, `thermal-demo-clips`)
+
+`research/eval/track_alerts.py` with `MODE = "clips"` renders four held-out sequences to mp4 for the backend demo: MONET `dirtroad_02` and `runway_11`, one BIRDSAI sequence with people and one with only animals. Played through the backend in real time with TensorRT FP16 (30 fps, no dropped frames), the deploy model raised 88 alerts on the 30 s MONET clip, 0 on the BIRDSAI clip with people (it finds none of them) and 60 on the animals-only clip (all false). The clips are not in git (`data/videos/`).
+
+### Backend (10 Dec, local)
+
+The FastAPI backend was built and tested on a local RTX 3050 laptop (the only work not done on Kaggle). Its plan, API reference and speed are in [development_plan_for_backend.md](development_plan_for_backend.md), [backend.md](backend.md) and [backend_benchmarks.md](backend_benchmarks.md).

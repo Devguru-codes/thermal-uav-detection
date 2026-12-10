@@ -14,12 +14,15 @@ downloads the serving `.onnx` and `.pt` into `models/weights/` (git-ignored) and
 
 The best checkpoint of every finished training run, named after the Kaggle notebook that trained it (`<notebook id>.pt` or `.pth`). The source and log of each notebook are in [`../notebooks/<notebook id>/`](../notebooks/).
 
-The weights are too large for git, so they are attached to the GitHub release [`weights-2026-12-02`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02). [`manifest.json`](manifest.json) lists every file with its SHA-256 checksum, library version, HIT-UAV commit and metrics.
+The weights are too large for git, so they are attached to the GitHub release [`weights-2026-12-02`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02); the serving model is on [`weights-2026-12-10`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10). [`manifest.json`](manifest.json) lists every file with its SHA-256 checksum, library version, HIT-UAV commit and metrics.
+
+The checkpoints trained 3–10 Dec (the model-pick, seed and animal-negative runs on the date folds) are not released: they are research-only and stay in their Kaggle notebooks' outputs. Their scores are in [EXPERIMENTS.md](../docs/EXPERIMENTS.md#3-to-10-dec-model-pick-deploy-model-export-and-tracking).
 
 ## Which one to use
 
 | Need | File |
 |---|---|
+| Real-time serving (what the backend runs) | `yolo26s-p2-hitmonet20-s0.onnx` / `.pt` (0.877 official split; [model card](MODEL_CARD.md)) |
 | Best on the official split, Apache-2.0 | `hituav-rfdetr-s-s0.pth` (0.887) |
 | Best cross-domain (MONET in training), Apache-2.0 | `thermal-rfdetr-m-hitmonet-960-e50-s0.pth` |
 | Smallest, for edge devices | `hituav-yolo26n-s0.pt` (5 MB) |

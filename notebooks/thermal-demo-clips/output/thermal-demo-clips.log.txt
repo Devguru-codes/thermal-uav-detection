@@ -1,0 +1,22 @@
+selfcheck ok
+downloaded dirtroad_02.zip 1.85 GB in 20 s
+dirtroad_02/annotations/labels.json categories {1: 'person', 2: 'vehicle', 3: 'exclude'}
+ first image [{'id': 1, 'width': 800, 'height': 600, 'file_name': 'image1.png', 'license': 0, 'flickr_url': '', 'coco_url': '', 'date_captured': '2022-12-15T14:15:28+02:00', 'metadata': {'UAV_roll': -5.0, 'UAV_pitch': 2.0, 'UAV_yaw': 163.0, 'gimbal_roll': 0.0, 'gimbal_pitch': -25.0, 'gimbal_yaw': 0.0, 'latitude': 35.0979451, 'longitude': 33.077931, 'altitude': 79.0, 'speed_x': 4.0, 'speed_y': 0.0, 'speed_z': 0.13}}, {'id': 2, 'width': 800, 'height': 600, 'file_name': 'image3.png', 'license': 0, 'flickr_url': '', 'coco_url': '', 'date_captured': '2022-12-15T14:15:28+02:00', 'metadata': {'UAV_roll': -5.0, 'UAV_pitch': 2.0, 'UAV_yaw': 163.0, 'gimbal_roll': 0.0, 'gimbal_pitch': -25.0, 'gimbal_yaw': 0.0, 'latitude': 35.0979451, 'longitude': 33.077931, 'altitude': 79.0, 'speed_x': 4.0, 'speed_y': 0.0, 'speed_z': 0.13}}]
+ first annotation [{'id': 1, 'image_id': 1, 'category_id': 1, 'segmentation': [], 'area': 102.01099999999973, 'bbox': [397.3, 142.51, 5.9, 17.29], 'iscrowd': 0, 'attributes': {'occluded': False, 'rotation': 0.0, 'track_id': 0, 'keyframe': True}}]
+ 3443 frames, 3442 gaps in numbering
+clip {'file': 'monet_dirtroad_02_labels.mp4', 'dataset': 'monet', 'sequence': 'dirtroad_02:labels', 'kind': 'people', 'frames': 900, 'fps': 30.0, 'width': 800, 'height': 600, 'person_boxes': 3230}
+downloaded runway_11.zip 1.74 GB in 23 s
+runway_11/annotations/labels.json categories {1: 'person', 2: 'vehicle', 3: 'exclude'}
+ first image [{'id': 1, 'width': 800, 'height': 600, 'file_name': 'image1.png', 'license': 0, 'flickr_url': '', 'coco_url': '', 'date_captured': '2022-12-15T18:20:13+02:00', 'metadata': {'UAV_roll': 1.0, 'UAV_pitch': 0.0, 'UAV_yaw': 67.0, 'gimbal_roll': 0.0, 'gimbal_pitch': -25.0, 'gimbal_yaw': 7.0, 'latitude': 35.0956483, 'longitude': 33.0801114, 'altitude': 79.0, 'speed_x': 279.0, 'speed_y': 0.0, 'speed_z': 0.29}}, {'id': 2, 'width': 800, 'height': 600, 'file_name': 'image9.png', 'license': 0, 'flickr_url': '', 'coco_url': '', 'date_captured': '2022-12-15T18:20:13+02:00', 'metadata': {'UAV_roll': 1.0, 'UAV_pitch': 0.0, 'UAV_yaw': 95.0, 'gimbal_roll': 0.0, 'gimbal_pitch': -25.0, 'gimbal_yaw': 6.0, 'latitude': 35.0956483, 'longitude': 33.0801114, 'altitude': 79.0, 'speed_x': 279.0, 'speed_y': 0.0, 'speed_z': 0.29}}]
+ first annotation [{'id': 1, 'image_id': 3, 'category_id': 2, 'segmentation': [], 'area': 3814.495100000003, 'bbox': [517.14, 442.16, 75.43, 50.57], 'iscrowd': 0, 'attributes': {'occluded': False, 'rotation': 0.0, 'track_id': 0, 'keyframe': True}}]
+ 3781 frames, 3780 gaps in numbering
+clip {'file': 'monet_runway_11_labels.mp4', 'dataset': 'monet', 'sequence': 'runway_11:labels', 'kind': 'people', 'frames': 900, 'fps': 30.0, 'width': 800, 'height': 600, 'person_boxes': 1766}
+BIRDSAI people {'0000000364_0000000000': 4655, '0000000363_0000000000': 3471, '0000000354_0000000000': 2619} animals only {'0000000367_0000000000': 40601, '0000000067_0000000041': 6887, '0000000062_0000000000': 5148}
+clip {'file': 'birdsai_0000000364_0000000000__people.mp4', 'dataset': 'birdsai', 'sequence': '0000000364_0000000000 (people)', 'kind': 'people', 'frames': 450, 'fps': 30.0, 'width': 700, 'height': 560, 'person_boxes': 343}
+clip {'file': 'birdsai_0000000367_0000000000__animals_only.mp4', 'dataset': 'birdsai', 'sequence': '0000000367_0000000000 (animals only)', 'kind': 'animals', 'frames': 450, 'fps': 30.0, 'width': 700, 'height': 560, 'person_boxes': 0}
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 430119 bytes to __results__.html

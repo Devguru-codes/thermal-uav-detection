@@ -2,6 +2,8 @@
 
 Target: done by the night of 10 Dec 2026. Each milestone ends with a check that must pass before the next one starts, and with a commit.
 
+> Status (11 Dec 2026): M0–M9 done. The deploy model's weights are on the `weights-2026-12-10` release and `models/download.py` fetches them with checksum checks.
+
 The backend serves the chosen detector (YOLO26s-P2 + small MONET mix) to an operator. It takes a video, detects and tracks people and vehicles, raises **person alerts** with the N-of-M rule from the research, and records the operator's confirm or dismiss decision. Someone else builds the real frontend; this repo ships the API, its documentation ([backend.md](backend.md)) and a basic test page.
 
 ## Decisions already made
@@ -14,7 +16,7 @@ The backend serves the chosen detector (YOLO26s-P2 + small MONET mix) to an oper
 | Where it runs | The developer's PC (CPU, and RTX 3050 laptop GPU for TensorRT). Training and data stay on Kaggle | Approved 10 Dec |
 | Weights | GitHub release + `models/download.py` with SHA-256 check. `models/weights/` is git-ignored | Keeps the repo small |
 | Configuration | Everything in `.env`, read by `pydantic-settings`, validated at start-up. `.env.example` is committed, `.env` never is | No hard-coded paths, modes, models or secrets |
-| Tracker | Ultralytics `BYTETracker` with the same settings as the research (`bytetrack.yaml`) | Alert numbers then match `reports/tracking_2026-12-10.md` |
+| Tracker | Ultralytics `BYTETracker` with the same settings as the research (`bytetrack.yaml`) | Alert numbers then match `research/reports/tracking_2026-12-10.md` |
 | Alert rule | The N-of-M rule as a stateful per-frame class. A test checks it gives exactly the same output as `alerts()` in `research/eval/track_alerts.py` | One behaviour for research and serving |
 | Storage | SQLite in WAL mode through `aiosqlite`; alert snapshots as JPEG files | One operator, no server to run |
 | Push to the browser | Server-sent events for alerts and stats; MJPEG for annotated video | One-way, auto-reconnect, no client library |
@@ -58,7 +60,7 @@ data/                     git-ignored: uploads, demo clips, SQLite database, sna
 |---|---|---|
 | M0 | **Restructure the repo.** Move `train/ eval/ export/ kaggle/ reports/` into `research/`; fix links in README and docs; add `.gitignore` entries for `data/`, `models/weights/`, `.env`, caches | Research self-checks still pass; `make_kernels.py` writes the same metadata as before; no broken relative links (script check) |
 | M1 | **Backend skeleton.** App factory, `Settings` from `.env` with validation, structured logging with request IDs, one error format, `/health`, `/ready`, `/model`, CORS, optional API key, `pytest` + `httpx` set-up, virtual env | `pytest` green; app starts with only `.env.example` copied to `.env`; a bad `.env` value fails start-up with a clear message |
-| M2 | **Inference engine.** ONNX Runtime session for `cpu`, `cuda`, `tensorrt` (FP16/FP32, engine cache), letterbox pre-processing, NMS-free post-processing, warm-up, `scripts/export_model.py` (.pt → .onnx), `POST /detect` for one image | Same boxes as Ultralytics `predict` on test images (max IoU difference small, scores within 1e-3 on CPU); TensorRT and CPU both load on this PC; unit tests green |
+| M2 | **Inference engine.** ONNX Runtime session for `cpu`, `cuda`, `tensorrt` (FP16/FP32, engine cache), letterbox pre-processing, post-processing for both head types (NMS-free end-to-end, or class-aware NMS for the P2 model's standard head), warm-up, `scripts/export_model.py` (.pt → .onnx), `POST /detect` for one image | Same boxes as Ultralytics `predict` on test images (max IoU difference small, scores within 1e-3 on CPU); TensorRT and CPU both load on this PC; unit tests green |
 | M3 | **Tracking and alerts.** ByteTrack wrapper, `AlertRule` (N-of-M), per-class alert filter | Equivalence test against the research `alerts()` on random tracks passes; tracker test on a synthetic moving box keeps one ID |
 | M4 | **Sessions and streaming.** Video upload, session manager (start, stop, change alert rule live, limit from `.env`), reader and inference threads, bounded queues, MJPEG and SSE endpoints, graceful shutdown | End-to-end test with a fake detector: alerts arrive over SSE in order; slow viewer causes counted drops, not a stall; shutdown leaves no running threads |
 | M5 | **Storage and operator workflow.** SQLite schema and migrations-at-start, alert snapshots, decisions (409 on a second one), alert list with filters and cursor paging, CSV export, session summary | API tests for every status code (200/201/400/401/404/409/413/415/422); DB survives a restart |
