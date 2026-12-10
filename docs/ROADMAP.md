@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 10 Dec 2026. Project 1 is about 75% done; Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
+Updated 10 Dec 2026. Project 1 is about 85% done; Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
 
 Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
@@ -60,7 +60,11 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 ## Phase 5: deployment and video 🔄
 
 - ✅ ONNX and TensorRT export on T4, batch 1, 640 px (`research/export/export_latency.py`, notebook `thermal-export`, 10 Dec; `research/reports/export_latency_2026-12-10.md`). End-to-end median: YOLO26n 11.1 ms PyTorch → 7.8 ms ONNX Runtime GPU → 4.3 ms TensorRT FP16; YOLO26s 11.7 → 5.1 ms TensorRT. TensorRT costs about 0.01 mAP50 (0.880 → 0.871). RF-DETR-S 47 ms PyTorch, 40 ms ONNX forward pass, no TensorRT step. Jetson figures cited, not measured. The P2 model itself is not in the export run yet
-- ⏳ Export the picked YOLO26s-P2 + mix model
+- 🔄 Deploy model: YOLO26s-P2 + mix retrained on the official train split (`thermal-yolo26s-p2-hitmonet20-s0`), exported to ONNX by `backend/scripts/export_model.py`
+- ✅ Backend (`backend/`, 10 Dec): FastAPI; ONNX Runtime on CPU, CUDA or TensorRT FP16/FP32; ByteTrack + N-of-M alerts identical to the research code; MJPEG and SSE streaming; SQLite alerts with operator decisions; everything in `.env`; 67 tests, 94% coverage ([docs/backend.md](backend.md), [plan](development_plan_for_backend.md))
+- ✅ Backend speed on an RTX 3050 laptop, TensorRT FP16: 8.4 ms forward, 30 fps real time with no drops, p95 latency 32 ms ([benchmarks](backend_benchmarks.md))
+- ✅ Basic operator test page (`frontend/`); the production frontend is built separately
+- ✅ Demo clips for the backend (`thermal-demo-clips`: two MONET, two BIRDSAI)
 - 💤 INT8 quantisation and its accuracy cost
 - ✅ ByteTrack with an N-of-M track-confirmation rule (`research/eval/track_alerts.py`, notebook `thermal-track`, `research/reports/tracking_2026-12-10.md`; 30 fps assumed). MONET test at threshold 0.40: detector-only person recall 0.627; 1-of-2 gives 22.4 false alerts/min, 5-of-10 gives 6.2/min at recall 0.359 with 81 of 100 people tracks alerted. BIRDSAI recall is about 0.02, so the rule cannot help there
 - 💤 SAHI sliced inference versus higher input resolution
@@ -68,10 +72,12 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 ## Phase 6: write-up 🔄
 
 - ✅ README, PRD, experiment log, notebook index and weights release (`weights-2026-12-02`)
+- ✅ Repository restructured: `backend/`, `frontend/`, `research/`, `notebooks/`, `models/`, `docs/`
+- ⏳ Experiment log and notebook index for 3–10 Dec runs
 
 - 💤 One final scoring run on BIRDSAI TestReal (`FINAL = True`). It runs once, after every decision is made.
 - ✅ Error gallery for YOLO26s-P2 + mix on date0 (`research/reports/error_gallery/`): 31% of people missed, mostly at night and 12 px or larger; 947 of 1,176 BIRDSAI Person false alarms sit on animals
-- 💤 Model card: intended use, training data, failure conditions, licences
+- ✅ Model card (`models/MODEL_CARD.md`); `models/download.py` fetches weights by manifest with SHA-256 checks
 - 💤 Short demo video on held-out footage
 
 ## Later

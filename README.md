@@ -4,7 +4,7 @@ This project detects **people and vehicles in thermal (infrared) drone footage**
 
 It is built as **decision support with a human in the loop**: the model flags detections and an operator decides. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics. See the [PRD](docs/PRD.md).
 
-> Status: research in progress (10 Dec 2026). Evaluation, probes and the model pick are done; the deployed model is YOLO26s-P2 with a small MONET mix. Left: exporting that model, the one-time BIRDSAI test score, a model card and a demo video. See the [roadmap](docs/ROADMAP.md).
+> Status: research in progress (10 Dec 2026). Evaluation, probes and the model pick are done; the deployed model is YOLO26s-P2 with a small MONET mix. A FastAPI backend serves it on CPU, CUDA or TensorRT with tracking, alerts and operator decisions. Left: the one-time BIRDSAI test score and a demo video. See the [roadmap](docs/ROADMAP.md).
 
 ---
 
@@ -13,6 +13,7 @@ It is built as **decision support with a human in the loop**: the model flags de
 - [Key findings](#key-findings)
 - [Datasets](#datasets)
 - [Results](#results) (start with [Models tested and the one we chose](#models-tested-and-the-one-we-chose))
+- [Backend and frontend](#backend-and-frontend)
 - [Method](#method)
 - [Repository layout](#repository-layout)
 - [Reproduce on Kaggle](#reproduce-on-kaggle)
@@ -125,6 +126,24 @@ Each fold holds out a set of capture dates. Rows say how many seeds they average
 \* MONET was in the training data, so MONET test is in-domain for these rows.
 
 Inverting image polarity drops every model to zero, so the models rely on white-hot imagery. Contrast stretch and CLAHE change little. [EXPERIMENTS.md](docs/EXPERIMENTS.md) has the full log, including frozen-threshold recall, false alarms and confidence intervals.
+
+---
+
+## Backend and frontend
+
+[`backend/`](backend/) is a FastAPI service around the chosen model. It takes a video (upload, file, RTSP stream or camera), detects and tracks people and vehicles, raises a **person alert** when a track passes the N-of-M rule from the research, streams annotated video (MJPEG) and events (server-sent events), and stores each alert with a snapshot and the operator's confirm or dismiss decision (SQLite).
+
+| | |
+|---|---|
+| Runtimes | ONNX Runtime on `cpu`, `cuda` or `tensorrt` (FP16/FP32), set in `.env`; optional fallback chain |
+| Speed (RTX 3050 laptop, TensorRT FP16) | 8.4 ms forward pass; 30 fps real time with no dropped frames and 32 ms p95 latency; ~100 req/s on `/detect` ([benchmarks](docs/backend_benchmarks.md)) |
+| Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
+| Tests | 67 tests, 94% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code |
+| API reference | [docs/backend.md](docs/backend.md) (every endpoint, field, type and setting); live at `/docs` |
+
+[`frontend/`](frontend/) is a basic operator test page (upload, live video, alert feed with confirm/dismiss, single-image detect) served by the backend at `/`. The production frontend is being built separately against [docs/backend.md](docs/backend.md).
+
+Quick start: [backend/README.md](backend/README.md). Model details and limits: [models/MODEL_CARD.md](models/MODEL_CARD.md).
 
 ---
 
@@ -263,7 +282,9 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [docs/development_plan_for_backend.md](docs/development_plan_for_backend.md) | Backend milestones, tests and what was dropped and why |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Run-by-run log with every number |
 | [docs/project_plan.md](docs/project_plan.md) | The original two-project plan (thermal detection and counter-drone) with sources |
-| [models/README.md](models/README.md) | Trained weights (25 checkpoints, named by notebook id) and how to load them |
+| [models/README.md](models/README.md) | Trained weights (named by notebook id), the serving model, `download.py` |
+| [models/MODEL_CARD.md](models/MODEL_CARD.md) | The served model: intended use, data, results, where it fails |
+| [docs/backend_benchmarks.md](docs/backend_benchmarks.md) | Backend speed per runtime, pipeline and load results, test coverage |
 | [notebooks/README.md](notebooks/README.md) | Index of the 60 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |

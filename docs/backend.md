@@ -2,7 +2,7 @@
 
 The API contract for the frontend developer and the map of the backend code. FastAPI also serves the live, generated version of this contract at `/docs` (Swagger UI) and `/openapi.json`.
 
-> Status (10 Dec 2026): written before the code, as the contract for milestones M1–M5 in [development_plan_for_backend.md](development_plan_for_backend.md). Each milestone updates this file to match what was built.
+> Status (10 Dec 2026): matches the code. `backend/tests/test_docs.py` fails if an endpoint or setting is added without being listed here or in `.env.example`. Speeds are in [backend_benchmarks.md](backend_benchmarks.md); the build plan is [development_plan_for_backend.md](development_plan_for_backend.md).
 
 ## Conventions
 
@@ -169,7 +169,7 @@ Starts reading the source, detecting, tracking and raising alerts.
 | `alert.n` | int | no | `ALERT_N` (5) | 1 ≤ n ≤ m |
 | `alert.m` | int | no | `ALERT_M` (10) | 1 ≤ m ≤ `ALERT_M_MAX` |
 | `alert.threshold` | float | no | `ALERT_THRESHOLD` (0.40) | 0 < t ≤ 1 |
-| `conf_threshold` | float | no | `CONF_THRESHOLD` (0.25) | Lowest score passed to the tracker and drawn |
+| `conf_threshold` | float | no | `SESSION_CONF_THRESHOLD` (0.10, the research value) | Lowest detection score passed to the tracker |
 | `realtime` | bool | no | `true` | For files: pace frames at the clip's fps (`false` = as fast as possible, for benchmarks) |
 | `loop` | bool | no | `false` | For files: restart at the end |
 | `max_fps` | float or null | no | `null` | Cap on processed frames per second |
@@ -179,7 +179,7 @@ Starts reading the source, detecting, tracking and raising alerts.
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | `ses_…` |
-| `status` | string | `starting`, `running`, `stopping`, `stopped`, `finished` (source ended), `failed` |
+| `status` | string | `starting`, `running`, `stopping`, `stopped` (by request), `finished` (source ended), `failed` (`error` says why; also set for sessions interrupted by a restart) |
 | `source` | object | As sent |
 | `alert` | object | `{n, m, threshold}` in force |
 | `conf_threshold` | float | In force |
@@ -212,7 +212,7 @@ Body: any of `{"n": int, "m": int, "threshold": float}`, same rules as above. Ap
 | `width` | int | source width | 160–1920, keeps aspect |
 | `draw` | string | `all` | `all` (every track), `alerts` (only alerting tracks), `none` (raw video) |
 
-The stream ends when the session ends. Browsers send no API-key header for `<img>`, so with `API_KEY` set this endpoint and `/events` also accept `?api_key=` (use only on a trusted network).
+The stream ends when the session ends; asking for it after that gives `409 session_not_running`. Browsers send no API-key header for `<img>` or `EventSource`, so with `API_KEY` set this endpoint, `/events` and `/alerts/{id}/snapshot.jpg` also accept `?api_key=` (use only on a trusted network).
 
 ### GET /sessions/{session_id}/events
 
@@ -291,26 +291,33 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `API_KEY` | secret str | empty | Empty = auth off |
 | `CORS_ORIGINS` | comma list | empty | Allowed browser origins for the frontend |
 | `DOCS_ENABLED` | bool | `true` | Swagger UI at `/docs` |
-| `FRONTEND_ENABLED` | bool | `true` | Serve the basic page from `frontend/` at `/` |
+| `FRONTEND_ENABLED`, `FRONTEND_DIR` | bool, path | `true`, `../frontend` | Serve the basic test page at `/` |
 | `LOG_LEVEL`, `LOG_JSON` | str, bool | `INFO`, `false` | Logging |
 | `MODEL_NAME` | str | `yolo26s-p2-hitmonet20` | Name shown by `/model` |
 | `MODEL_PATH` | path | `../models/weights/yolo26s-p2-hitmonet20-s0.onnx` | ONNX file |
 | `MODEL_CLASSES` | comma list | `Person,Car,Bicycle,OtherVehicle` | Class names by id |
-| `MODEL_INPUT_SIZE` | int | `640` | Square input size the model was exported at |
+| `MODEL_INPUT_SIZE` | int | `640` | Square input size the model was exported at (checked against the file) |
+| `MODEL_LICENCE`, `MODEL_TESTED_LIMITS` | str | `AGPL-3.0`, the held-out scores | Shown by `/model` and the test page banner |
 | `PROVIDER` | `cpu` / `cuda` / `tensorrt` | `cpu` | ONNX Runtime execution provider |
 | `PRECISION` | `fp32` / `fp16` | `fp32` | `fp16` applies to `tensorrt` |
 | `PROVIDER_FALLBACK` | bool | `false` | If the provider fails to load, fall back to the next one (`tensorrt` → `cuda` → `cpu`) instead of stopping |
 | `TRT_CACHE_DIR` | path | `../models/trt_cache` | TensorRT engine cache |
 | `TRT_WORKSPACE_MB` | int | `1024` | TensorRT build workspace |
+| `TRT_LIB_DIR` | path | unset | Folder with the TensorRT libraries; unset = found from the `tensorrt` pip package |
 | `CPU_THREADS` | int | `0` | ONNX Runtime intra-op threads (0 = library default) |
 | `WARMUP_RUNS` | int | `10` | Forward passes at start-up |
-| `CONF_THRESHOLD` | float | `0.25` | Lowest detection score kept |
+| `CONF_THRESHOLD` | float | `0.25` | `/detect` default score threshold |
+| `SESSION_CONF_THRESHOLD` | float | `0.10` | Detections passed to the tracker in sessions (as in the research) |
+| `NMS_IOU`, `MAX_DET` | float, int | `0.7`, `300` | Non-maximum suppression IoU and box limit (Ultralytics defaults) |
 | `ALERT_N`, `ALERT_M`, `ALERT_THRESHOLD` | int, int, float | `5`, `10`, `0.40` | N-of-M rule defaults |
 | `ALERT_M_MAX` | int | `300` | Largest window a client may ask for |
 | `ALERT_CLASSES` | comma list | `Person` | Classes that can raise alerts |
-| `TRACK_HIGH_THRESH`, `TRACK_LOW_THRESH`, `NEW_TRACK_THRESH`, `TRACK_BUFFER`, `MATCH_THRESH` | float/int | ByteTrack defaults as in the research | Tracker |
+| `TRACK_HIGH_THRESH`, `TRACK_LOW_THRESH`, `NEW_TRACK_THRESH`, `TRACK_BUFFER`, `MATCH_THRESH`, `FUSE_SCORE` | float/int/bool | `0.25`, `0.1`, `0.25`, `30`, `0.8`, `true` (Ultralytics `bytetrack.yaml`, as in the research) | Tracker |
 | `MAX_SESSIONS` | int | `1` | Sessions running at once |
-| `FRAME_QUEUE_SIZE` | int | `2` | Frames waiting for the model; older ones are dropped |
+| `FRAME_QUEUE_SIZE` | int | `2` | Frames waiting for the model; in real time the oldest is dropped (counted), offline the reader waits |
+| `RESULT_QUEUE_SIZE` | int | `64` | Processed frames waiting for the event loop; past it, frames without a new alert skip display (counted) |
+| `EVENT_QUEUE_SIZE` | int | `256` | Events buffered per SSE client; a stalled client loses its oldest |
+| `SOURCE_TIMEOUT_S` | float | `10` | Open/read timeout for RTSP/HTTP sources |
 | `ALLOWED_SOURCE_TYPES` | comma list | `video,file` | Enabled source types |
 | `SOURCE_ALLOWED_DIRS` | comma list of paths | `../data/videos` | Folders `file` sources may read |
 | `UPLOAD_DIR` | path | `../data/uploads` | Uploaded clips |
@@ -328,15 +335,18 @@ Relative paths resolve from the `backend/` folder.
 ```
 backend/app/
   main.py              create_app(): app factory, lifespan (load model, open DB, stop sessions on shutdown)
+  __main__.py          python -m app: runs uvicorn with HOST/PORT from .env
   config.py            Settings (pydantic-settings), get_settings()
   errors.py            ApiError and the handlers that produce the error body
-  security.py          API-key dependency
-  logging.py           logging set-up, request-ID middleware
+  security.py          API-key dependencies (header; header or ?api_key= for streams)
+  logs.py              logging set-up (plain or JSON), request-ID and access-log middleware
   schemas.py           Pydantic request and response models (the contract above)
+  serialize.py         database rows -> API shapes
   api/                 routers: system.py, detect.py, videos.py, sessions.py, alerts.py
   inference/
     engine.py          Detector (ONNX Runtime session)
-    processing.py      letterbox(), preprocess(), postprocess(), draw()
+    processing.py      to_bgr8(), letterbox(), preprocess(), postprocess(), draw()
+    types.py           Detection
   tracking/
     tracker.py         Tracker (ByteTrack wrapper)
     alerts.py          AlertRule (N-of-M)
@@ -347,8 +357,11 @@ backend/app/
     manager.py         SessionManager
   storage/
     db.py              Database (aiosqlite): schema, sessions, alerts, decisions
-    files.py           upload and snapshot storage, safe paths
+    files.py           size-limited uploads, safe_join() for file sources
   metrics.py           counters and latency percentiles
+backend/scripts/
+  export_model.py      Ultralytics .pt -> ONNX + SHA-256
+  benchmark.py         model / pipeline / load benchmarks
 ```
 
 ### Main classes and functions
@@ -357,17 +370,20 @@ backend/app/
 |---|---|---|---|
 | `create_app` | `create_app(settings: Settings \| None = None)` | `FastAPI` | Tests pass their own `Settings` |
 | `get_settings` | `get_settings()` | `Settings` | Cached; reads `.env` |
-| `Detector` | `Detector(model_path: Path, classes: list[str], input_size: int, provider: Literal["cpu","cuda","tensorrt"], precision: Literal["fp32","fp16"], trt_cache_dir: Path, trt_workspace_mb: int, cpu_threads: int, fallback: bool)` | – | Loads the ONNX session; `provider_in_use` says what actually loaded |
+| `Detector` | `Detector(model_path: Path, classes: list[str], input_size: int, provider: Literal["cpu","cuda","tensorrt"] = "cpu", precision: Literal["fp32","fp16"] = "fp32", trt_cache_dir: Path \| None = None, trt_workspace_mb: int = 1024, trt_lib_dir: Path \| None = None, cpu_threads: int = 0, fallback: bool = False, nms_iou: float = 0.7, max_det: int = 300)`; `Detector.from_settings(settings)` | – | Loads the ONNX session and checks the file's classes and input size; `provider_in_use` and `precision` say what actually loaded; `sha256` of the file |
 | `Detector.warmup` | `warmup(runs: int)` | `float` (ms) | Runs dummy frames |
-| `Detector.detect` | `detect(frame: np.ndarray, conf: float)` | `list[Detection]` | `frame`: `uint8`/`uint16`, `H×W` or `H×W×3`; thread-safe for one caller at a time |
+| `Detector.detect` | `detect(frame: np.ndarray, conf: float, classes: set[int] \| None = None)` | `tuple[list[Detection], float]` (boxes, forward ms) | `frame`: `uint8`/`uint16`/float, `H×W` or `H×W×3` BGR; thread-safe (one forward pass at a time) |
 | `Detection` | dataclass `(class_id: int, score: float, box: tuple[float, float, float, float])` | – | Pixel `xyxy` in the input frame |
 | `letterbox` | `letterbox(img: np.ndarray, size: int)` | `(np.ndarray, LetterboxMeta)` | Resize with aspect kept, pad to square |
 | `preprocess` | `preprocess(frame: np.ndarray, size: int)` | `(np.ndarray[1,3,S,S] float32, LetterboxMeta)` | Grey and 16-bit frames converted to 8-bit, 3-channel |
-| `postprocess` | `postprocess(out: np.ndarray, meta: LetterboxMeta, conf: float)` | `list[Detection]` | YOLO26 end-to-end output `[1, N, 6]` = `x1, y1, x2, y2, score, class`; no NMS needed |
-| `Tracker` | `Tracker(frame_rate: float, cfg: TrackerConfig)` / `update(dets: list[Detection], frame_shape: tuple[int, int])` | `list[Track]` | `Track(track_id: int, class_id: int, score: float, box: tuple)` |
+| `postprocess` | `postprocess(out: np.ndarray, meta: LetterboxMeta, conf: float, iou: float = 0.7, max_det: int = 300, classes: set[int] \| None = None)` | `list[Detection]` | Standard head `[1, 4+C, A]` (cx, cy, w, h, class scores; class-aware NMS, as the P2 model) or end-to-end head `[1, N, 6]` (no NMS) |
+| `Tracker` | `Tracker(track_high_thresh, track_low_thresh, new_track_thresh, track_buffer, match_thresh, fuse_score)`; `Tracker.from_settings(settings)` / `update(dets: list[Detection], frame_shape: tuple[int, int])` | `list[Track]` | Ultralytics `BYTETracker`; `Track(track_id: int, class_id: int, score: float, box: tuple)` |
 | `AlertRule` | `AlertRule(n: int, m: int, threshold: float, classes: set[int])` / `update(tracks: list[Track])` | `list[AlertHit]` | `AlertHit(track: Track, new: bool)`; same output as the research `alerts()` |
 | `AlertRule.reconfigure` | `reconfigure(n: int, m: int, threshold: float)` | `None` | Keeps confirmed tracks |
-| `open_source` | `open_source(spec: SourceSpec, settings: Settings)` | `FrameSource` | `FrameSource.read() -> tuple[np.ndarray, float] \| None`, `.fps`, `.size`, `.close()` |
-| `Session` | `Session(spec: SessionCreate, detector: Detector, db: Database, settings: Settings)` / `start()`, `stop()`, `reconfigure(rule)`, `frames(quality, max_fps, width, draw)`, `events()` | – | `frames()` and `events()` are async iterators for the streaming endpoints |
-| `SessionManager` | `create(spec)`, `get(id)`, `stop(id)`, `shutdown()` | `Session` | Enforces `MAX_SESSIONS` |
-| `Database` | `connect()`, `create_session(...)`, `finish_session(...)`, `insert_alert(...)`, `decide(alert_id, decision, note, operator)`, `list_alerts(session_id, status, limit, cursor)`, `summary(session_id)` | dicts / models | `decide` raises `AlreadyDecided` → `409` |
+| `open_source` | `open_source(kind: str, target: str \| int \| Path, timeout_s: float)` | `FrameSource` | Reads one frame to check the source; `FrameSource.read() -> tuple[np.ndarray, float] \| None` (frame, position s), `.fps`, `.size`, `.live`, `.rewind()`, `.close()` |
+| `probe_video` | `probe_video(path: Path)` | `dict` | `frames, fps, width, height, duration_s`; 422 if it cannot be decoded |
+| `Session` | `Session(session_id, spec: SessionCreate, source: FrameSource, detector, db: Database, settings: Settings, metrics: Metrics, on_end=None)` / `await start()`, `await stop(wait_s=10)`, `reconfigure(n, m, threshold)`, `stats()`, `to_dict()` | – | Owns the reader and inference threads; `broadcaster` (MJPEG) and `events` (SSE) feed the streaming endpoints |
+| `FrameBroadcaster` | `FrameBroadcaster(encode)` / `publish(result)`, `frames(params: dict, max_fps: float)` (async iterator), `close()` | `bytes` (JPEG) | Latest frame wins; one encode per frame and settings, shared by viewers |
+| `EventBus` | `EventBus(queue_size)` / `subscribe()`, `publish(event, data)`, `unsubscribe(q)`, `close()` | SSE text | One bounded queue per subscriber |
+| `SessionManager` | `SessionManager(settings, detector, db, metrics)` / `await create(spec)`, `get(id)`, `await stop(id)`, `active_count()`, `video_in_use(video_id)`, `await shutdown()` | `Session` | Resolves and opens the source; enforces `MAX_SESSIONS` |
+| `Database` | `Database(path)` / `connect()`, `close()`, `add_video`, `get_video`, `list_videos`, `delete_video`, `create_session`, `update_session(id, **fields)`, `get_session`, `list_sessions(status, limit, cursor)`, `insert_alert`, `get_alert`, `list_alerts(session_id, status, limit, cursor)`, `all_alerts(session_id)`, `decide(alert_id, decision, note, operator)`, `alert_counts(session_id)` (all async) | dicts | WAL mode; `decide` is atomic and raises `AlreadyDecided` → `409`; cursors are opaque strings |

@@ -1,4 +1,16 @@
-# Trained weights
+# Models
+
+## The serving model
+
+The backend serves **YOLO26s-P2 + small MONET mix**, trained on the HIT-UAV official train split (`thermal-yolo26s-p2-hitmonet20-s0`) and exported to ONNX. Why this model, its results and where it fails: [MODEL_CARD.md](MODEL_CARD.md).
+
+```powershell
+python models/download.py
+```
+
+downloads the serving `.onnx` and `.pt` into `models/weights/` (git-ignored) and checks their SHA-256 against [`manifest.json`](manifest.json) (`serving`). `python models/download.py --list` lists every downloadable file; pass names to fetch any checkpoint below. TensorRT engines are not downloaded: the backend builds one for your GPU on first start and caches it in `models/trt_cache/`.
+
+## Research checkpoints
 
 The best checkpoint of every finished training run, named after the Kaggle notebook that trained it (`<notebook id>.pt` or `.pth`). The source and log of each notebook are in [`../notebooks/<notebook id>/`](../notebooks/).
 
