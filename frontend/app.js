@@ -1,0 +1,247 @@
+// Basic operator page for the backend API (docs/backend.md). No build step; the real frontend replaces it.
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const conn = {
+  base: localStorage.getItem("apiBase") || "/api/v1",
+  key: localStorage.getItem("apiKey") || "",
+};
+let session = null;   // current session object
+let events = null;    // EventSource
+const alertsById = new Map();
+
+function headers(extra = {}) {
+  return conn.key ? { "X-API-Key": conn.key, ...extra } : extra;
+}
+
+function withKey(url) {  // <img> and EventSource cannot send headers
+  return conn.key ? `${url}${url.includes("?") ? "&" : "?"}api_key=${encodeURIComponent(conn.key)}` : url;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(conn.base + path, { ...opts, headers: headers(opts.headers) });
+  if (!res.ok) {
+    let msg = `${res.status}`;
+    try { const e = (await res.json()).error; msg = `${e.code}: ${e.message}`; } catch { /* not JSON */ }
+    throw new Error(msg);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function setStatus(text, cls = "") {
+  const el = $("sessionStatus");
+  el.textContent = text;
+  el.className = `status ${cls}`;
+}
+
+async function loadModel() {
+  try {
+    const m = await api("/model");
+    $("model").textContent = `${m.name} · ${m.provider} ${m.precision} · ${m.input_size}px · ${m.classes.join(", ")}`;
+    $("limits").textContent = `Tested limits: ${m.tested_limits}. Alerts are decision support; an operator decides.`;
+    $("ruleN").value = m.defaults.alert.n;
+    $("ruleM").value = m.defaults.alert.m;
+    $("ruleT").value = m.defaults.alert.threshold;
+    $("detectConf").value = m.defaults.conf_threshold;
+  } catch (e) {
+    $("model").textContent = `Backend not reachable or not ready (${e.message})`;
+  }
+}
+
+async function loadVideos(selectId) {
+  try {
+    const page = await api("/videos?limit=200");
+    const sel = $("videoSelect");
+    sel.replaceChildren(...page.items.map((v) => {
+      const o = document.createElement("option");
+      o.value = v.video_id;
+      o.textContent = `${v.filename} (${v.width}x${v.height}, ${v.duration_s.toFixed(1)} s)`;
+      return o;
+    }));
+    if (selectId) sel.value = selectId;
+  } catch (e) { $("uploadStatus").textContent = e.message; }
+}
+
+$("uploadForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = $("videoFile").files[0];
+  if (!f) return;
+  const body = new FormData();
+  body.append("file", f);
+  $("uploadStatus").textContent = "Uploading…";
+  try {
+    const v = await api("/videos", { method: "POST", body });
+    $("uploadStatus").textContent = `Uploaded ${v.filename}: ${v.frames} frames at ${v.fps} fps`;
+    await loadVideos(v.video_id);
+  } catch (e) { $("uploadStatus").textContent = `Upload failed: ${e.message}`; }
+});
+
+function rule() {
+  return { n: +$("ruleN").value, m: +$("ruleM").value, threshold: +$("ruleT").value };
+}
+
+$("startBtn").addEventListener("click", async () => {
+  const videoId = $("videoSelect").value;
+  if (!videoId) { setStatus("Upload or pick a video first", "failed"); return; }
+  try {
+    session = await api("/sessions", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: { type: "video", video_id: videoId }, alert: rule(),
+                             realtime: $("realtime").checked, loop: $("loop").checked }),
+    });
+    alertsById.clear();
+    $("alerts").replaceChildren();
+    $("alertCount").textContent = "0";
+    attach(session);
+  } catch (e) { setStatus(e.message, "failed"); }
+});
+
+$("stopBtn").addEventListener("click", async () => {
+  if (session) await api(`/sessions/${session.id}/stop`, { method: "POST" }).catch((e) => setStatus(e.message, "failed"));
+});
+
+$("applyRule").addEventListener("click", async () => {
+  if (!session) return;
+  try {
+    const s = await api(`/sessions/${session.id}/alert-rule`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rule()),
+    });
+    setStatus(`running · rule ${s.alert.n}-of-${s.alert.m} at ${s.alert.threshold}`, "running");
+  } catch (e) { setStatus(e.message, "failed"); }
+});
+
+function attach(s) {
+  const img = $("stream");
+  img.src = withKey(`${conn.base}/sessions/${s.id}/stream.mjpg`);
+  img.hidden = false;
+  $("noStream").hidden = true;
+  $("stopBtn").disabled = false;
+  $("applyRule").disabled = false;
+  $("csvLink").hidden = true;
+  setStatus(s.status, "running");
+  if (events) events.close();
+  events = new EventSource(withKey(`${conn.base}/sessions/${s.id}/events`));
+  events.addEventListener("session.status", (e) => onStatus(JSON.parse(e.data)));
+  events.addEventListener("session.stats", (e) => showStats(JSON.parse(e.data)));
+  events.addEventListener("alert.created", (e) => upsertAlert(JSON.parse(e.data)));
+  events.addEventListener("alert.decided", (e) => upsertAlert(JSON.parse(e.data)));
+}
+
+function onStatus(d) {
+  setStatus(d.error ? `${d.status}: ${d.error}` : d.status, d.status === "running" ? "running" : d.status === "failed" ? "failed" : "");
+  if (!["starting", "running", "stopping"].includes(d.status)) {
+    if (events) { events.close(); events = null; }
+    $("stopBtn").disabled = true;
+    $("applyRule").disabled = true;
+    $("stream").hidden = true;
+    $("noStream").hidden = false;
+    $("noStream").textContent = `Session ${d.status}.`;
+    const link = $("csvLink");
+    link.hidden = false;
+    link.onclick = (ev) => { ev.preventDefault(); downloadCsv(d.session_id); };
+  }
+}
+
+async function downloadCsv(id) {
+  const res = await fetch(`${conn.base}/sessions/${id}/alerts.csv`, { headers: headers() });
+  const url = URL.createObjectURL(await res.blob());
+  Object.assign(document.createElement("a"), { href: url, download: `${id}_alerts.csv` }).click();
+  URL.revokeObjectURL(url);
+}
+
+const STAT_LABELS = { fps: "fps", frames_processed: "processed", frames_dropped: "dropped", inference_ms_p50: "inference p50 ms",
+  latency_ms_p95: "latency p95 ms", alerts_total: "alerts", viewers: "viewers" };
+
+function showStats(st) {
+  $("stats").replaceChildren(...Object.entries(STAT_LABELS).flatMap(([k, label]) => {
+    const dt = document.createElement("dt"); dt.textContent = label;
+    const dd = document.createElement("dd"); dd.textContent = st[k] ?? "–";
+    return [dt, dd];
+  }));
+}
+
+function upsertAlert(a) {
+  alertsById.set(a.id, a);
+  let li = document.getElementById(`a-${a.id}`);
+  if (!li) {
+    li = document.createElement("li");
+    li.id = `a-${a.id}`;
+    $("alerts").prepend(li);
+  }
+  li.className = `alert ${a.status}`;
+  const img = document.createElement("img");
+  img.src = withKey(a.snapshot_url);
+  img.alt = `Snapshot of alert on track ${a.track_id}`;
+  img.loading = "lazy";
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const title = document.createElement("div");
+  const b = document.createElement("b");
+  b.textContent = `${a.class_name} · track ${a.track_id} · ${a.status}`;
+  title.append(b);
+  const info = document.createElement("div");
+  info.className = "muted";
+  info.textContent = `score ${a.score.toFixed(2)} · t=${a.frame_time_s.toFixed(1)} s · ${new Date(a.created_at).toLocaleTimeString()}`;
+  meta.append(title, info);
+  if (a.status === "pending") {
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    for (const [label, decision] of [["Confirm", "confirm"], ["Dismiss", "dismiss"]]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = label;
+      btn.addEventListener("click", () => decide(a.id, decision, btn));
+      actions.append(btn);
+    }
+    meta.append(actions);
+  } else if (a.decision) {
+    const d = document.createElement("div");
+    d.className = "muted";
+    d.textContent = `decided in ${a.decision.decision_s.toFixed(1)} s${a.decision.note ? ` · ${a.decision.note}` : ""}`;
+    meta.append(d);
+  }
+  li.replaceChildren(img, meta);
+  $("alertCount").textContent = String([...alertsById.values()].filter((x) => x.status === "pending").length);
+}
+
+async function decide(id, decision, btn) {
+  btn.disabled = true;
+  try {
+    upsertAlert(await api(`/alerts/${id}/decision`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision }),
+    }));
+  } catch (e) { btn.disabled = false; alert(e.message); }
+}
+
+$("detectForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = $("imageFile").files[0];
+  if (!f) return;
+  const conf = $("detectConf").value;
+  const mk = () => { const b = new FormData(); b.append("file", f); return b; };
+  try {
+    const [json, jpeg] = await Promise.all([
+      api(`/detect?conf=${conf}`, { method: "POST", body: mk() }),
+      fetch(`${conn.base}/detect?conf=${conf}&format=jpeg`, { method: "POST", body: mk(), headers: headers() }),
+    ]);
+    $("detectOut").textContent = JSON.stringify(json, null, 2);
+    const img = $("detectImg");
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(await jpeg.blob());
+    img.hidden = false;
+  } catch (e) { $("detectOut").textContent = e.message; }
+});
+
+$("apiBase").value = conn.base;
+$("apiKey").value = conn.key;
+$("saveConn").addEventListener("click", () => {
+  conn.base = $("apiBase").value.replace(/\/$/, "") || "/api/v1";
+  conn.key = $("apiKey").value;
+  localStorage.setItem("apiBase", conn.base);
+  localStorage.setItem("apiKey", conn.key);
+  loadModel();
+  loadVideos();
+});
+
+loadModel();
+loadVideos();

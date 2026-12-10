@@ -84,3 +84,15 @@ def test_env_parsing(tmp_path, monkeypatch):
     assert s.cors_origins == ["http://a", "http://b"] and s.allowed_video_ext == ["mp4", "avi"]
     assert s.api_prefix == "/api/v2" and s.provider == "tensorrt"
     assert s.model_path.is_absolute() and "secret" not in repr(make_settings(tmp_path, api_key="secret"))
+
+
+def test_frontend_served_and_api_404_stays_json(tmp_path):
+    from app.config import BACKEND_DIR
+
+    s = make_settings(tmp_path, frontend_enabled=True, frontend_dir=BACKEND_DIR.parent / "frontend")
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        r = c.get("/")
+        assert r.status_code == 200 and "Thermal UAV detection" in r.text
+        assert c.get("/app.js").status_code == 200
+        r = c.get(f"{P}/does-not-exist")
+        assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"

@@ -39,6 +39,8 @@ CONF, IMGSZ, IOU_THR = 0.1, 640, 0.5
 FPS = {"monet": 30.0, "birdsai": 30.0}
 MAX_FRAMES = {"monet": 4000, "birdsai": 1500}  # contiguous window from the first frame of each sequence
 BIRDSAI_PEOPLE, BIRDSAI_ANIMALS = 3, 3
+MODE = "track"  # "clips": write short demo videos for the backend instead (notebook thermal-demo-clips)
+CLIPS = {"monet": (2, 900), "birdsai": (2, 450)}  # (videos, frames each) at the assumed 30 fps
 BUDGET_S = 110 * 60  # whole-session wall time; after it no new frames are taken and results cover what was done
 NS, TS = [1, 3, 5, 10], [0.25, 0.4, 0.5, 0.6]  # ByteTrack starts tracks only at score >= 0.25 (new_track_thresh)
 START = time.time()
@@ -445,6 +447,45 @@ def main():
     print("\n".join(md))
 
 
+def clips():
+    """Demo videos for the backend: the first frames of MONET test sequences that contain people, one BIRDSAI
+    sequence with people and one with animals only. Grey 640x512 frames, mp4 (mp4v), with a JSON index."""
+    import cv2
+
+    (OUT / "clips").mkdir(parents=True, exist_ok=True)
+    index, done = [], {"monet": 0, "birdsai": 0}
+    for ds, source in (("monet", monet_sequences), ("birdsai", birdsai_sequences)):
+        n_videos, n_frames = CLIPS[ds]
+        kinds = set()
+        for name, _, frames in source():
+            kind = "animals" if "animals only" in name else "people"
+            if ds == "birdsai" and kind in kinds:
+                continue
+            buf, people = [], 0
+            for a, gt, _ in frames:
+                buf.append(a)
+                people += len(gt)
+                if len(buf) == n_frames:
+                    break
+            if ds == "monet" and people == 0:
+                continue
+            safe = "".join(ch if ch.isalnum() else "_" for ch in name).strip("_")[:60]
+            path = OUT / "clips" / f"{ds}_{safe}.mp4"
+            h, w = buf[0].shape[:2]
+            vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), FPS[ds], (w, h))
+            for a in buf:
+                vw.write(cv2.cvtColor(a, cv2.COLOR_GRAY2BGR) if a.ndim == 2 else a)
+            vw.release()
+            index.append({"file": path.name, "dataset": ds, "sequence": name, "kind": kind, "frames": len(buf),
+                          "fps": FPS[ds], "width": w, "height": h, "person_boxes": people})
+            print("clip", index[-1], flush=True)
+            kinds.add(kind)
+            done[ds] += 1
+            if done[ds] >= n_videos:
+                break
+    (OUT / "clips" / "clips.json").write_text(json.dumps(index, indent=2))
+
+
 def selfcheck():
     box, far = [10, 10, 20, 30], [50, 50, 60, 60]
     frames = []
@@ -488,4 +529,4 @@ if __name__ == "__main__":
         d = json.load(gzip.open(p, "rt"))
         print("\n".join(write(d["data"], d["meta"], p.parent)))
     elif "--selfcheck" not in sys.argv:
-        main()
+        clips() if MODE == "clips" else main()

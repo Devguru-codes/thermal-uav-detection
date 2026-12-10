@@ -138,3 +138,5 @@
 # pushed 2026-12-10 11:42 thermal-score-p2seeds after=eval-thermal-yolo26s-p2-hitmonet20-date0-s2,eval-thermal-yolo26s-p2-hitmonet20-date1-s2,eval-thermal-yolo26s-p2-hitmonet20-date2-s2
 # 10 Dec: deploy model for the backend, YOLO26s-P2 + mix on the official train split (pushed by hand)
 # pushed 2026-12-10 13:03 thermal-yolo26s-p2-hitmonet20-s0
+# 10 Dec: demo clips for the backend (track_alerts.py with MODE = "clips"; pushed by hand)
+# pushed 2026-12-10 13:49 thermal-demo-clips

@@ -21,3 +21,5 @@ research/kaggle/*-s[0-9]*/
 research/kaggle/eval-*/
 research/kaggle/thermal-score*/
 research/kaggle/queue.log
+# generated: sed s/^MODE = "track"/MODE = "clips"/ research/eval/track_alerts.py
+research/kaggle/thermal-demo-clips/demo_clips.py

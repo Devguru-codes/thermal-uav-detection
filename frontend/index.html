@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thermal UAV detection: operator test page</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Thermal UAV detection <small>operator test page</small></h1>
+  <div id="model" class="muted" aria-live="polite">Loading model info…</div>
+  <details class="settings">
+    <summary>Connection</summary>
+    <label>API base <input id="apiBase" placeholder="/api/v1"></label>
+    <label>API key <input id="apiKey" type="password" autocomplete="off" placeholder="(empty if auth is off)"></label>
+    <button id="saveConn" type="button">Save</button>
+  </details>
+</header>
+<p id="limits" class="banner" role="note"></p>
+
+<main>
+  <section class="panel" aria-labelledby="h-run">
+    <h2 id="h-run">1. Video and session</h2>
+    <form id="uploadForm">
+      <label>Upload a clip <input id="videoFile" type="file" accept="video/*" required></label>
+      <button type="submit">Upload</button>
+      <span id="uploadStatus" class="muted" aria-live="polite"></span>
+    </form>
+    <label>Video <select id="videoSelect" aria-label="Uploaded videos"></select></label>
+    <fieldset>
+      <legend>Alert rule (N-of-M)</legend>
+      <label>N <input id="ruleN" type="number" min="1" value="5"></label>
+      <label>M <input id="ruleM" type="number" min="1" value="10"></label>
+      <label>threshold <input id="ruleT" type="number" min="0.01" max="1" step="0.05" value="0.4"></label>
+      <button id="applyRule" type="button" disabled>Apply to running session</button>
+    </fieldset>
+    <label><input id="realtime" type="checkbox" checked> real time</label>
+    <label><input id="loop" type="checkbox"> loop</label>
+    <div class="row">
+      <button id="startBtn" type="button">Start session</button>
+      <button id="stopBtn" type="button" disabled>Stop</button>
+      <span id="sessionStatus" class="status" aria-live="polite"></span>
+    </div>
+    <div class="video-wrap">
+      <img id="stream" alt="Live annotated video" hidden>
+      <div id="noStream" class="muted">No session running.</div>
+    </div>
+    <dl id="stats" class="stats"></dl>
+  </section>
+
+  <section class="panel" aria-labelledby="h-alerts">
+    <h2 id="h-alerts">2. Alerts <span id="alertCount" class="pill">0</span></h2>
+    <p class="muted">Each alert is a person track confirmed by the N-of-M rule. Confirm or dismiss it.</p>
+    <ol id="alerts" class="alerts" aria-live="polite"></ol>
+    <a id="csvLink" href="#" hidden>Download alerts CSV</a>
+  </section>
+
+  <section class="panel" aria-labelledby="h-detect">
+    <h2 id="h-detect">3. Single image</h2>
+    <form id="detectForm">
+      <label>Image <input id="imageFile" type="file" accept="image/*" required></label>
+      <label>conf <input id="detectConf" type="number" min="0.01" max="1" step="0.05" value="0.25"></label>
+      <button type="submit">Detect</button>
+    </form>
+    <img id="detectImg" alt="Detections drawn on the image" hidden>
+    <pre id="detectOut" class="mono"></pre>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

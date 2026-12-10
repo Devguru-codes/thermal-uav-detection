@@ -71,6 +71,11 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
                            expose_headers=["X-Request-ID"])
     app.add_middleware(RequestContextMiddleware, on_request=metrics.count_request)
 
+    @app.api_route(settings.api_prefix + "/{path:path}", methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+                   include_in_schema=False)
+    async def _api_not_found(path: str):  # unknown API paths get the JSON error, not the frontend's 404
+        raise errors.ApiError(404, "not_found", f"No endpoint {settings.api_prefix}/{path}")
+
     if settings.frontend_enabled and settings.frontend_dir.is_dir():
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
