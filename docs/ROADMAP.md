@@ -60,7 +60,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 ## Phase 5: deployment and video 🔄
 
 - ✅ ONNX and TensorRT export on T4, batch 1, 640 px (`research/export/export_latency.py`, notebook `thermal-export`, 10 Dec; `research/reports/export_latency_2026-12-10.md`). End-to-end median: YOLO26n 11.1 ms PyTorch → 7.8 ms ONNX Runtime GPU → 4.3 ms TensorRT FP16; YOLO26s 11.7 → 5.1 ms TensorRT. TensorRT costs about 0.01 mAP50 (0.880 → 0.871). RF-DETR-S 47 ms PyTorch, 40 ms ONNX forward pass, no TensorRT step. Jetson figures cited, not measured. The P2 model itself is not in the export run yet
-- 🔄 Deploy model: YOLO26s-P2 + mix retrained on the official train split (`thermal-yolo26s-p2-hitmonet20-s0`), exported to ONNX by `backend/scripts/export_model.py`
+- ✅ Deploy model (0.877 mAP50, Person 0.925 on the official test split): YOLO26s-P2 + mix retrained on the official train split (`thermal-yolo26s-p2-hitmonet20-s0`), exported to ONNX by `backend/scripts/export_model.py`
 - ✅ Backend (`backend/`, 10 Dec): FastAPI; ONNX Runtime on CPU, CUDA or TensorRT FP16/FP32; ByteTrack + N-of-M alerts identical to the research code; MJPEG and SSE streaming; SQLite alerts with operator decisions; everything in `.env`; 67 tests, 94% coverage ([docs/backend.md](backend.md), [plan](development_plan_for_backend.md))
 - ✅ Backend speed on an RTX 3050 laptop, TensorRT FP16: 8.4 ms forward, 30 fps real time with no drops, p95 latency 32 ms ([benchmarks](backend_benchmarks.md))
 - ✅ Basic operator test page (`frontend/`); the production frontend is built separately

@@ -491,5 +491,47 @@
    "url": "https://github.com/Devguru-codes/thermal-uav-detection/releases/download/weights-2026-12-02/thermal-yolo26s-hitmonet20-date2-s0.pt",
    "weights_format": "ultralytics best.pt"
   }
- ]
+ ],
+ "serving": {
+  "release": "weights-2026-12-10",
+  "note": "served by backend/ (MODEL_PATH); see models/MODEL_CARD.md",
+  "files": [
+   {
+    "file": "yolo26s-p2-hitmonet20-s0.onnx",
+    "role": "backend model (ONNX, opset default, static 1x3x640x640, FP32)",
+    "kaggle_notebook": "devgurucodes/thermal-yolo26s-p2-hitmonet20-s0",
+    "model": "yolo26s-p2",
+    "data": "hitmonet20",
+    "split": "official",
+    "imgsz": 640,
+    "seed": 0,
+    "library": "ultralytics 8.4.221",
+    "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+    "test_mAP50": 0.877,
+    "test_mAP50_95": 0.5757,
+    "test_person_AP50": 0.9245,
+    "size_mb": 38.6,
+    "sha256": "ae0c2e54fe8fd739723c116ea1f060ac494937c192ea85c7a530d1395b645409",
+    "url": "https://github.com/Devguru-codes/thermal-uav-detection/releases/download/weights-2026-12-10/yolo26s-p2-hitmonet20-s0.onnx"
+   },
+   {
+    "file": "yolo26s-p2-hitmonet20-s0.pt",
+    "role": "Ultralytics weights the ONNX was exported from",
+    "kaggle_notebook": "devgurucodes/thermal-yolo26s-p2-hitmonet20-s0",
+    "model": "yolo26s-p2",
+    "data": "hitmonet20",
+    "split": "official",
+    "imgsz": 640,
+    "seed": 0,
+    "library": "ultralytics 8.4.221",
+    "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+    "test_mAP50": 0.877,
+    "test_mAP50_95": 0.5757,
+    "test_person_AP50": 0.9245,
+    "size_mb": 20.1,
+    "sha256": "c377c75a43a1fd0a3b1168d6f1244c9f3680a6a84b59571896ab88fefcbdf50e",
+    "url": "https://github.com/Devguru-codes/thermal-uav-detection/releases/download/weights-2026-12-10/yolo26s-p2-hitmonet20-s0.pt"
+   }
+  ]
+ }
 }

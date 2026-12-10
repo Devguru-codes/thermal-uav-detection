@@ -38,7 +38,7 @@ Picked over YOLO26n and RF-DETR-S on the three held-out-date folds; numbers are 
 | MONET test (new scenery; MONET frames in training) | mAP50 | 0.772 |
 | BIRDSAI (new site, camera and country; night) | Person AP50 | about 0.002 — **does not work** |
 | BIRDSAI animals | Person false alarms per 100 frames | 61 (RF-DETR-S: 216) |
-| HIT-UAV official test split (neighbouring frames of training flights; optimistic) | mAP50 | see `manifest.json` (`test_mAP50`) |
+| HIT-UAV official test split (neighbouring frames of training flights; optimistic) | mAP50 / Person AP50 | 0.877 / 0.925 (this exact model) |
 
 Tracking with the default alert rule on MONET test: 81 of 100 people tracks raised an alert; 6.2 false alerts per minute ([tracking report](../research/reports/tracking_2026-12-10.md)).
 

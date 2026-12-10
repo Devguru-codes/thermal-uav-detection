@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from app.config import BACKEND_DIR
+from app.config import BACKEND_DIR, Settings
 from app.inference.processing import letterbox, postprocess, preprocess, to_bgr8
 
-MODEL = (BACKEND_DIR / "../models/weights/yolo26s-p2-hitmonet20-date0-s0.onnx").resolve()
+MODEL = Settings(_env_file=None).model_path  # the serving model (python models/download.py)
 CLASSES = ["Person", "Car", "Bicycle", "OtherVehicle"]
 
 
