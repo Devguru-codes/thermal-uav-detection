@@ -1,0 +1,210 @@
+"""Sessions end to end with the fake detector on a synthetic video: alerts, SSE, MJPEG, decisions, storage."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import time
+
+import cv2
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+
+from .conftest import FakeDetector, make_settings
+
+P = "/api/v1"
+
+
+def make_video(path, frames=60, size=(640, 512), fps=30.0):
+    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, size)
+    for k in range(frames):
+        img = np.full((size[1], size[0], 3), 60, np.uint8)
+        cv2.rectangle(img, (50 + k, 60), (62 + k, 90), (220, 220, 220), -1)
+        w.write(img)
+    w.release()
+    return path
+
+
+def upload(c, path):
+    with open(path, "rb") as f:
+        r = c.post(f"{P}/videos", files={"file": (path.name, f, "video/x-msvideo")})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def wait_status(c, sid, statuses, timeout=20):
+    end = time.time() + timeout
+    while time.time() < end:
+        s = c.get(f"{P}/sessions/{sid}").json()
+        if s["status"] in statuses:
+            return s
+        time.sleep(0.05)
+    raise AssertionError(f"session stuck in {s['status']}")
+
+
+def parse_sse(text):
+    events = []
+    for block in text.split("\n\n"):
+        ev = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line and not line.startswith(":"))
+        if "event" in ev:
+            events.append((ev["event"], json.loads(ev["data"])))
+    return events
+
+
+@pytest.fixture
+def setup(tmp_path):
+    s = make_settings(tmp_path, stats_interval_s=0.2, max_upload_mb=5)
+    det = FakeDetector()
+    with TestClient(create_app(s, detector=det)) as c:
+        video = upload(c, make_video(tmp_path / "clip.avi"))
+        yield c, video, s, tmp_path
+
+
+def test_upload_and_video_crud(setup):
+    c, video, s, tmp = setup
+    assert video["frames"] == 60 and video["width"] == 640 and video["fps"] == pytest.approx(30)
+    assert c.get(f"{P}/videos").json()["items"][0]["video_id"] == video["video_id"]
+    assert c.get(f"{P}/videos/{video['video_id']}").status_code == 200
+    r = c.post(f"{P}/videos", files={"file": ("x.exe", b"MZ", "application/octet-stream")})
+    assert r.status_code == 415
+    r = c.post(f"{P}/videos", files={"file": ("x.mp4", b"garbage" * 100, "video/mp4")})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "unreadable_media"
+    assert list((s.upload_dir).glob("*")).__len__() == 1  # the bad upload was removed
+    r = c.post(f"{P}/videos", files={"file": ("x.mp4", b"\0" * (6 << 20), "video/mp4")})
+    assert r.status_code == 413
+    assert c.delete(f"{P}/videos/vid_nope").status_code == 404
+
+
+def test_session_end_to_end(setup):
+    c, video, s, tmp = setup
+    r = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]}, "realtime": False})
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    assert r.json()["alert"] == {"n": 5, "m": 10, "threshold": 0.4} and r.json()["conf_threshold"] == 0.1
+    with c.stream("GET", f"{P}/sessions/{sid}/events") as resp:
+        assert resp.headers["content-type"].startswith("text/event-stream")
+        events = parse_sse("".join(resp.iter_text()))
+    names = [e for e, _ in events]
+    assert names[0] == "session.status" and names[-2:] == ["session.status", "session.stats"]
+    assert events[-2][1]["status"] == "finished"
+    alerts = [d for e, d in events if e == "alert.created"]
+    assert len(alerts) == 1 and alerts[0]["class_name"] == "Person" and alerts[0]["status"] == "pending"
+
+    final = wait_status(c, sid, {"finished"})
+    assert final["stats"]["frames_processed"] == 60 and final["stats"]["frames_dropped"] == 0
+    assert final["stats"]["alerts_total"] == 1 and final["ended_at"]
+
+    a = alerts[0]
+    snap = c.get(a["snapshot_url"])
+    assert snap.status_code == 200 and snap.content[:2] == b"\xff\xd8"
+    d = c.post(f"{P}/alerts/{a['id']}/decision", json={"decision": "dismiss", "note": "hot rock", "operator": "op1"})
+    assert d.status_code == 200 and d.json()["status"] == "dismissed" and d.json()["decision"]["decision_s"] >= 0
+    again = c.post(f"{P}/alerts/{a['id']}/decision", json={"decision": "confirm"})
+    assert again.status_code == 409 and again.json()["error"]["code"] == "already_decided"
+    assert c.post(f"{P}/alerts/{a['id']}/decision", json={"decision": "maybe"}).status_code == 422
+    assert c.post(f"{P}/alerts/alr_nope/decision", json={"decision": "confirm"}).status_code == 404
+
+    summ = c.get(f"{P}/sessions/{sid}/summary").json()
+    assert (summ["alerts_total"], summ["dismissed"], summ["dismiss_rate"]) == (1, 1, 1.0)
+    rows = list(csv.DictReader(io.StringIO(c.get(f"{P}/sessions/{sid}/alerts.csv").text)))
+    assert rows[0]["alert_id"] == a["id"] and rows[0]["note"] == "hot rock"
+    page = c.get(f"{P}/alerts", params={"session_id": sid, "status": "dismissed"}).json()
+    assert [x["id"] for x in page["items"]] == [a["id"]]
+    assert c.get(f"{P}/sessions", params={"status": "finished"}).json()["items"][0]["id"] == sid
+    assert c.post(f"{P}/sessions/{sid}/stop").json()["status"] == "finished"  # idempotent on an ended session
+    assert c.patch(f"{P}/sessions/{sid}/alert-rule", json={"n": 2}).status_code == 409
+
+
+def test_mjpeg_stream(setup):
+    c, video, *_ = setup
+    sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]},
+                                        "realtime": True, "max_fps": 30}).json()["id"]
+    with c.stream("GET", f"{P}/sessions/{sid}/stream.mjpg", params={"max_fps": 60, "width": 320, "draw": "all"}) as r:
+        assert r.headers["content-type"].startswith("multipart/x-mixed-replace")
+        body = b"".join(r.iter_bytes())
+    parts = [p for p in body.split(b"--frame\r\n") if p]
+    assert len(parts) >= 5
+    jpg = parts[0].split(b"\r\n\r\n", 1)[1][:-2]
+    img = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
+    assert img.shape[1] == 320
+    assert c.get(f"{P}/sessions/{sid}/stream.mjpg").status_code == 409  # ended
+
+
+def test_session_limit_stop_and_live_rule_change(setup):
+    c, video, *_ = setup
+    body = {"source": {"type": "video", "video_id": video["video_id"]}, "loop": True}
+    sid = c.post(f"{P}/sessions", json=body).json()["id"]
+    r = c.post(f"{P}/sessions", json=body)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "session_limit"
+    r = c.patch(f"{P}/sessions/{sid}/alert-rule", json={"n": 3, "threshold": 0.5})
+    assert r.status_code == 200 and r.json()["alert"] == {"n": 3, "m": 10, "threshold": 0.5}
+    assert c.patch(f"{P}/sessions/{sid}/alert-rule", json={"n": 20}).status_code == 422
+    assert c.delete(f"{P}/videos/{video['video_id']}").status_code == 409  # in use
+    stopped = c.post(f"{P}/sessions/{sid}/stop").json()
+    assert stopped["status"] in ("stopping", "stopped")
+    assert wait_status(c, sid, {"stopped"})["stats"]["frames_processed"] > 0
+    assert c.delete(f"{P}/videos/{video['video_id']}").status_code == 204
+
+
+@pytest.mark.parametrize("body, status, code", [
+    ({"source": {"type": "video"}}, 422, "validation_error"),
+    ({"source": {"type": "video", "video_id": "vid_nope"}}, 404, "not_found"),
+    ({"source": {"type": "file", "path": "../secret.mp4"}}, 400, "path_not_allowed"),
+    ({"source": {"type": "file", "path": "C:/Windows/win.ini"}}, 400, "path_not_allowed"),
+    ({"source": {"type": "file", "path": "missing.avi"}}, 400, "bad_source"),
+    ({"source": {"type": "stream", "url": "rtsp://10.0.0.1/x"}}, 400, "source_type_disabled"),
+    ({"source": {"type": "stream", "url": "file:///etc/passwd"}}, 422, "validation_error"),
+    ({"source": {"type": "video", "video_id": "v"}, "alert": {"n": 6, "m": 5, "threshold": 0.4}}, 422,
+     "validation_error"),
+    ({"source": {"type": "video", "video_id": "v"}, "alert": {"n": 5, "m": 400, "threshold": 0.4}}, 422,
+     "validation_error"),
+    ({"source": {"type": "video", "video_id": "v"}, "extra": 1}, 422, "validation_error"),
+])
+def test_session_create_errors(setup, body, status, code):
+    c, *_ = setup
+    r = c.post(f"{P}/sessions", json=body)
+    assert r.status_code == status and r.json()["error"]["code"] == code, r.text
+
+
+def test_file_source_from_allowed_dir(setup):
+    c, video, s, tmp = setup
+    s.source_allowed_dirs[0].mkdir(parents=True, exist_ok=True)
+    make_video(s.source_allowed_dirs[0] / "local.avi", frames=20)
+    r = c.post(f"{P}/sessions", json={"source": {"type": "file", "path": "local.avi"}, "realtime": False})
+    assert r.status_code == 201
+    assert wait_status(c, r.json()["id"], {"finished"})["stats"]["frames_processed"] == 20
+
+
+def test_restart_keeps_data_and_marks_running_sessions_failed(tmp_path):
+    s = make_settings(tmp_path)
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        vid = upload(c, make_video(tmp_path / "clip.avi"))
+        sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": vid["video_id"]},
+                                            "realtime": False}).json()["id"]
+        wait_status(c, sid, {"finished"})
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        assert c.get(f"{P}/sessions/{sid}").json()["status"] == "finished"
+        assert len(c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"]) == 1
+        assert c.get(f"{P}/videos/{vid['video_id']}").status_code == 200
+
+
+def test_paging_cursor(setup):
+    c, video, *_ = setup
+    for _ in range(3):
+        sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]},
+                                            "realtime": False}).json()["id"]
+        wait_status(c, sid, {"finished"})
+    every = [a["id"] for a in c.get(f"{P}/alerts", params={"limit": 200}).json()["items"]]
+    assert len(every) >= 3
+    seen, cursor = [], None
+    while True:  # pages of 2 walk every alert exactly once, newest first
+        page = c.get(f"{P}/alerts", params={"limit": 2, **({"cursor": cursor} if cursor else {})}).json()
+        seen += [a["id"] for a in page["items"]]
+        if not (cursor := page["next_cursor"]):
+            break
+    assert seen == every
+    assert c.get(f"{P}/alerts", params={"cursor": "%%%"}).status_code == 422

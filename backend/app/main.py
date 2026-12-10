@@ -11,10 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, errors
-from .api import detect, system
+from .api import alerts, detect, sessions, system, videos
 from .config import Settings, get_settings
 from .logs import RequestContextMiddleware, setup_logging
 from .metrics import Metrics
+from .pipeline.manager import SessionManager
+from .storage.db import Database
 
 log = logging.getLogger(__name__)
 
@@ -38,10 +40,17 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
             app.state.detector = await asyncio.to_thread(_load_detector, settings)
         if hasattr(app.state.detector, "metrics"):
             app.state.detector.metrics = metrics
+        app.state.db = Database(settings.db_path)
+        await app.state.db.connect()
+        app.state.manager = SessionManager(settings, app.state.detector, app.state.db, metrics)
         log.info("ready: model=%s provider=%s precision=%s", settings.model_name,
                  app.state.detector.provider_in_use, app.state.detector.precision)
-        yield
-        log.info("shutting down")
+        try:
+            yield
+        finally:
+            log.info("shutting down: stopping %d session(s)", app.state.manager.active_count())
+            await app.state.manager.shutdown()
+            await app.state.db.close()
 
     app = FastAPI(
         title="Thermal UAV detection backend", version=__version__, lifespan=lifespan,
@@ -52,7 +61,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
     app.state.settings, app.state.metrics, app.state.detector = settings, metrics, detector
 
     errors.install(app)
-    for r in (system.router, detect.router):
+    for r in (system.router, detect.router, videos.router, sessions.router, alerts.router):
         app.include_router(r, prefix=settings.api_prefix)
 
     if settings.cors_origins:

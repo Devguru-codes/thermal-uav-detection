@@ -1,0 +1,77 @@
+"""Frame sources: an uploaded video, a file in an allowed folder, an RTSP/HTTP stream or a local camera."""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from ..errors import ApiError
+
+
+class FrameSource:
+    """Wraps cv2.VideoCapture. read() returns (frame, position_s) or None at the end. Not thread-safe:
+    one reader thread owns it."""
+
+    def __init__(self, cap: cv2.VideoCapture, live: bool, label: str):
+        self.cap, self.live, self.label = cap, live, label
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        self.fps = float(fps) if fps and 1 <= fps <= 240 else 30.0  # streams often report 0 or junk
+        self.size = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        self.frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) if not live else 0
+        self._t0 = time.monotonic()
+
+    def read(self) -> tuple[np.ndarray, float] | None:
+        ok, frame = self.cap.read()
+        if not ok or frame is None:
+            return None
+        pos = (time.monotonic() - self._t0) if self.live else self.cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+        return frame, pos
+
+    def rewind(self) -> bool:
+        return not self.live and self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+
+    def close(self) -> None:
+        self.cap.release()
+
+
+def _open(target: str | int, timeout_s: float) -> cv2.VideoCapture:
+    ms = int(timeout_s * 1000)
+    if isinstance(target, int):
+        return cv2.VideoCapture(target)
+    params = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, ms, cv2.CAP_PROP_READ_TIMEOUT_MSEC, ms]
+    return cv2.VideoCapture(target, cv2.CAP_ANY, params)
+
+
+def open_source(kind: str, target: str | int | Path, timeout_s: float) -> FrameSource:
+    """Open and check one frame can be read (then rewind files). Raises ApiError 400 if not."""
+    live = kind in ("stream", "webcam")
+    cap = _open(target if isinstance(target, int) else str(target), timeout_s)
+    if not cap.isOpened():
+        cap.release()
+        raise ApiError(400, "bad_source", f"Could not open the {kind} source")
+    src = FrameSource(cap, live, kind)
+    if not live:
+        first = src.read()
+        if first is None or not src.rewind():
+            src.close()
+            raise ApiError(400, "bad_source", f"Could not read frames from the {kind} source")
+    return src
+
+
+def probe_video(path: Path) -> dict:
+    """Frames, fps, size and duration of a video file; raises ApiError 422 if it cannot be decoded."""
+    cap = cv2.VideoCapture(str(path))
+    try:
+        ok, frame = cap.read() if cap.isOpened() else (False, None)
+        if not ok or frame is None:
+            raise ApiError(422, "unreadable_media", "The file could not be decoded as a video")
+        fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+        fps = fps if 1 <= fps <= 240 else 30.0
+        frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
+        return {"frames": frames, "fps": round(fps, 3), "width": frame.shape[1], "height": frame.shape[0],
+                "duration_s": round(frames / fps, 3) if frames else 0.0}
+    finally:
+        cap.release()
