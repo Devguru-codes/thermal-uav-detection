@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from pathlib import Path
 
@@ -55,8 +56,9 @@ class SessionManager:
             target = await self._target(spec)
             source = await asyncio.to_thread(open_source, spec.source.type, target, self.settings.source_timeout_s,
                                              self.settings.max_frame_pixels)
+            telemetry = await self._telemetry(spec)
             session = Session(new_id("ses"), spec, source, self.detector, self.db, self.settings, self.metrics,
-                              on_end=self._ended)
+                              on_end=self._ended, telemetry=telemetry)
             try:
                 await session.start()
             except BaseException:
@@ -66,6 +68,15 @@ class SessionManager:
             log.info("session %s started on %s (%sx%s @ %.1f fps)", session.id, spec.source.type, *source.size,
                      source.fps)
             return session
+
+    async def _telemetry(self, spec: SessionCreate) -> list[dict]:
+        """The flight log attached to an uploaded video (PUT /videos/{id}/telemetry), else none."""
+        if spec.source.type != "video":
+            return []
+        v = await self.db.get_video(spec.source.video_id)
+        if not v or not v.get("telemetry") or not Path(v["telemetry"]).is_file():
+            return []
+        return json.loads(await asyncio.to_thread(Path(v["telemetry"]).read_text, "utf-8"))
 
     def _ended(self, session: Session) -> None:
         # keep ended sessions briefly so late viewers get the final state, but bound memory

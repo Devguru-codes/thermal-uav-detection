@@ -34,7 +34,9 @@ CREATE INDEX IF NOT EXISTS alerts_created ON alerts (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS alerts_status ON alerts (status);
 """
 # columns added after the first release: (table, column, type); applied at start-up if missing
-MIGRATIONS = [("alerts", "reason", "TEXT"), ("alerts", "frame", "TEXT"), ("alerts", "frame_boxes", "TEXT")]
+MIGRATIONS = [("alerts", "reason", "TEXT"), ("alerts", "frame", "TEXT"), ("alerts", "frame_boxes", "TEXT"),
+              ("alerts", "lat", "REAL"), ("alerts", "lon", "REAL"), ("alerts", "geo_method", "TEXT"),
+              ("videos", "telemetry", "TEXT"), ("videos", "telemetry_samples", "INTEGER NOT NULL DEFAULT 0")]
 
 
 class AlreadyDecided(Exception):
@@ -105,8 +107,8 @@ class Database:
     # ---- videos ----
     async def add_video(self, v: dict) -> None:
         await self.conn.execute(
-            "INSERT INTO videos VALUES (:video_id,:filename,:path,:size_bytes,:frames,:fps,:width,:height,"
-            ":duration_s,:created_at)", v)
+            "INSERT INTO videos (id,filename,path,size_bytes,frames,fps,width,height,duration_s,created_at) VALUES "
+            "(:video_id,:filename,:path,:size_bytes,:frames,:fps,:width,:height,:duration_s,:created_at)", v)
         await self.conn.commit()
 
     async def get_video(self, video_id: str) -> dict | None:
@@ -116,6 +118,11 @@ class Database:
     async def list_videos(self, limit: int, cursor: str | None) -> tuple[list[dict], str | None]:
         rows, nxt = await self._page("videos", [], [], limit, cursor)
         return [self._video(r) for r in rows], nxt
+
+    async def set_telemetry(self, video_id: str, path: str, samples: int) -> None:
+        await self.conn.execute("UPDATE videos SET telemetry=?, telemetry_samples=? WHERE id=?",
+                                (path, samples, video_id))
+        await self.conn.commit()
 
     async def delete_video(self, video_id: str) -> None:
         await self.conn.execute("DELETE FROM videos WHERE id=?", (video_id,))
@@ -167,10 +174,11 @@ class Database:
     async def insert_alert(self, a: dict) -> dict:
         await self.conn.execute(
             "INSERT INTO alerts (id,session_id,track_id,class_name,score,x1,y1,x2,y2,frame_index,frame_time_s,"
-            "created_at,snapshot,frame,frame_boxes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "created_at,snapshot,frame,frame_boxes,lat,lon,geo_method) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (a["id"], a["session_id"], a["track_id"], a["class_name"], a["score"], *a["box"], a["frame_index"],
              a["frame_time_s"], a["created_at"], a.get("snapshot"), a.get("frame"),
-             json.dumps(a["frame_boxes"]) if a.get("frame_boxes") else None))
+             json.dumps(a["frame_boxes"]) if a.get("frame_boxes") else None, a.get("lat"), a.get("lon"),
+             a.get("geo_method")))
         await self.conn.commit()
         return await self.get_alert(a["id"])
 

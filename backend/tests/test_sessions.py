@@ -390,3 +390,37 @@ def test_zones_gate_alerts_and_change_live(setup):
     wait_status(c, sid, {"stopped"})
     assert c.put(f"{P}/sessions/{sid}/zones", json={"zones": []}).status_code == 409
     assert c.get(f"{P}/sessions/{sid}").json()["zones"] == []
+
+
+def test_telemetry_gives_alert_positions(setup):
+    import math
+
+    c, video, s, tmp = setup
+    vid = video["video_id"]
+    log = "time_s,lat,lon,alt_m,yaw_deg,pitch_deg\n" + "".join(f"{t / 10},26.5,80.2,60,0,-90\n" for t in range(30))
+    put = lambda name, body: c.put(f"{P}/videos/{vid}/telemetry", files={"file": (name, body, "text/plain")})  # noqa: E731
+    assert put("log.txt", log).status_code == 415
+    assert put("log.csv", "time_s,lat,lon,alt_m\n").status_code == 422  # no samples
+    assert c.put(f"{P}/videos/vid_nope/telemetry", files={"file": ("a.csv", log, "text/csv")}).status_code == 404
+    r = put("log.csv", log)
+    assert r.status_code == 200 and r.json()["telemetry_samples"] == 30
+    sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": vid}, "realtime": False}).json()["id"]
+    wait_status(c, sid, {"finished"})
+    a = c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"][0]
+    assert a["position"]["method"] == "projected"
+    # nadir, 45 deg HFOV, 60 m up: the box's feet are left of and above the image centre -> west and north
+    x1, _, x2, y2 = a["box"]
+    f = 320 / math.tan(math.radians(22.5))
+    east, north = (x1 + x2) / 2 - 320, 256 - y2
+    expect = (26.5 + 60 * north / f / 111320, 80.2 + 60 * east / f / (111320 * math.cos(math.radians(26.5))))
+    assert a["position"]["lat"] == pytest.approx(expect[0], abs=1e-6)
+    assert a["position"]["lon"] == pytest.approx(expect[1], abs=1e-6)
+    assert "geo_method" in c.get(f"{P}/sessions/{sid}/alerts.csv").text.splitlines()[0]
+
+    put("log.csv", log.replace(",0,-90", ",,"))  # no heading logged: only the drone's position is known
+    sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": vid}, "realtime": False}).json()["id"]
+    wait_status(c, sid, {"finished"})
+    a = c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"][0]
+    assert a["position"] == {"lat": 26.5, "lon": 80.2, "method": "drone"}
+    tel = (s.upload_dir).glob("*.telemetry.json")
+    assert c.delete(f"{P}/videos/{vid}").status_code == 204 and not list(tel)  # deleted with the video

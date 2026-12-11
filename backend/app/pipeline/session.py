@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 
 from ..config import Settings
+from ..geo import at_time, pixel_to_ground
 from ..inference.processing import draw, to_bgr8
 from ..metrics import Metrics, Window
 from ..schemas import SessionCreate
@@ -44,9 +45,10 @@ class FrameResult:
 
 class Session:
     def __init__(self, session_id: str, spec: SessionCreate, source: FrameSource, detector, db: Database,
-                 settings: Settings, metrics: Metrics, on_end=None):
+                 settings: Settings, metrics: Metrics, on_end=None, telemetry: list[dict] | None = None):
         self.id, self.spec, self.source, self.detector, self.db = session_id, spec, source, detector, db
         self.settings, self.metrics, self._on_end = settings, metrics, on_end
+        self.telemetry = telemetry or []  # flight log samples sorted by video time, for alert positions
         alert = spec.alert or {"n": settings.alert_n, "m": settings.alert_m, "threshold": settings.alert_threshold}
         alert = alert if isinstance(alert, dict) else alert.model_dump()
         names = detector.classes
@@ -292,9 +294,26 @@ class Session:
             "id": aid, "session_id": self.id, "track_id": h.track.track_id,
             "class_name": self.detector.classes[h.track.class_id], "score": round(h.track.score, 4),
             "box": [round(v, 1) for v in h.track.box], "frame_index": r.index, "frame_time_s": round(r.pos_s, 3),
-            "created_at": now_iso(), "snapshot": snapshot, "frame": frame, "frame_boxes": boxes if frame else None})
+            "created_at": now_iso(), "snapshot": snapshot, "frame": frame, "frame_boxes": boxes if frame else None,
+            **self._position(r, h.track.box)})
         self.alerts_total += 1
         self.events.publish("alert.created", alert_out(row, self.settings.api_prefix))
+
+    def _position(self, r: FrameResult, box) -> dict:
+        """Where the alert's feet are on the ground, from the flight log at this video time (empty without one).
+        Without a logged heading only the drone's own position is known ("drone")."""
+        s = at_time(self.telemetry, r.pos_s)
+        if s is None:
+            return {}
+        pos = None
+        if s.get("yaw") is not None:
+            h, w = r.frame.shape[:2]
+            pitch = s["pitch"] if s.get("pitch") is not None else self.settings.default_gimbal_pitch_deg
+            pos = pixel_to_ground((box[0] + box[2]) / 2, box[3], w, h, self.settings.camera_hfov_deg, s["lat"],
+                                  s["lon"], s["alt"], s["yaw"], pitch)
+        if pos is None:  # no heading, or the box sits at or above the horizon
+            return {"lat": s["lat"], "lon": s["lon"], "geo_method": "drone"}
+        return {"lat": round(pos[0], 7), "lon": round(pos[1], 7), "geo_method": "projected"}
 
     def _save_images(self, alert_id: str, frame: np.ndarray, box) -> tuple[str, str | None]:
         """The crop shown to the operator and, with SAVE_ALERT_FRAMES, the full frame for the training export."""

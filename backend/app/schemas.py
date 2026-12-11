@@ -111,6 +111,7 @@ class Video(_Model):
     height: int
     duration_s: float
     created_at: str
+    telemetry_samples: int = 0
 
 
 class VideoPage(_Model):
@@ -269,6 +270,13 @@ class Alert(_Model):
     status: AlertStatus
     decision: DecisionOut | None
     snapshot_url: str
+    position: Position | None = None
+
+
+class Position(_Model):
+    lat: float
+    lon: float
+    method: Literal["projected", "drone"]
 
 
 class AlertPage(_Model):

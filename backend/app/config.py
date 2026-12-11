@@ -99,6 +99,8 @@ class Settings(BaseSettings):
     snapshot_dir: Path = Path("../data/snapshots")
     snapshot_pad: float = Field(0.5, ge=0, le=5)
     save_alert_frames: bool = True  # full frame + its boxes per alert, for the training export
+    camera_hfov_deg: float = Field(45.0, gt=0, lt=180)  # thermal camera's horizontal field of view, for geolocation
+    default_gimbal_pitch_deg: float = Field(-90.0, ge=-90, le=0)  # when telemetry has no pitch: -90 = straight down
 
     # streaming
     stream_jpeg_quality: int = Field(80, ge=10, le=95)

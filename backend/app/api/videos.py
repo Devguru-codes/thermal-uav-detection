@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 
 from ..errors import ApiError, not_found
+from ..geo import parse_csv, parse_srt
 from ..pipeline.sources import probe_video
 from ..schemas import ErrorOut, Video, VideoPage
 from ..security import require_api_key
 from ..storage.db import new_id, now_iso
-from ..storage.files import extension, save_limited
+from ..storage.files import extension, read_limited, save_limited
 
 router = APIRouter(tags=["videos"], dependencies=[Depends(require_api_key)])
 
 
 def _public(v: dict) -> dict:
-    return {k: v[k] for k in Video.model_fields}
+    return {k: v[k] for k in Video.model_fields if k in v}
 
 
 @router.post("/videos", response_model=Video, status_code=201,
@@ -67,4 +69,32 @@ async def delete_video(request: Request, video_id: str):
         raise ApiError(409, "video_in_use", "A running session is reading this video")
     await state.db.delete_video(video_id)
     Path(v["path"]).unlink(missing_ok=True)
+    if v.get("telemetry"):
+        Path(v["telemetry"]).unlink(missing_ok=True)
     return Response(status_code=204)
+
+
+@router.put("/videos/{video_id}/telemetry", response_model=Video,
+            responses={404: {"model": ErrorOut}, 413: {"model": ErrorOut}, 415: {"model": ErrorOut},
+                       422: {"model": ErrorOut}})
+async def put_telemetry(request: Request, video_id: str,
+                        file: UploadFile = File(..., description="DJI .srt subtitle file or a .csv flight log")):
+    """Attach the drone's flight log so this video's alerts get map positions. Replaces any earlier one."""
+    s, db = request.app.state.settings, request.app.state.db
+    v = await db.get_video(video_id)
+    if v is None:
+        raise not_found("video", video_id)
+    ext = extension(file.filename)
+    if ext not in ("srt", "csv"):
+        raise ApiError(415, "unsupported_media_type", "Send a DJI .srt file or a .csv flight log")
+    text = (await read_limited(file, s.max_image_mb << 20)).decode("utf-8", errors="replace")
+    try:
+        samples = sorted(parse_srt(text) if ext == "srt" else parse_csv(text), key=lambda x: x["t"])
+    except ValueError as e:
+        raise ApiError(422, "unreadable_media", str(e)) from e
+    if not samples:
+        raise ApiError(422, "unreadable_media", "No position samples found (need latitude, longitude, altitude)")
+    path = Path(v["path"]).with_suffix(".telemetry.json")
+    await asyncio.to_thread(path.write_text, json.dumps(samples), "utf-8")
+    await db.set_telemetry(video_id, str(path), len(samples))
+    return _public(await db.get_video(video_id))

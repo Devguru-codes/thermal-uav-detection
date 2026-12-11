@@ -58,6 +58,7 @@ Every 4xx and 5xx response uses the same shape:
 | DELETE | `/sessions/{session_id}` | Delete an ended session, its alerts and snapshots |
 | PATCH | `/sessions/{session_id}/alert-rule` | Change N, M or threshold while running |
 | PUT | `/sessions/{session_id}/zones` | Replace the alert zones while running |
+| PUT | `/videos/{video_id}/telemetry` | Attach a drone flight log (DJI .srt or CSV) for alert positions |
 | GET | `/sessions/{session_id}/stream.mjpg` | Annotated live video |
 | GET | `/sessions/{session_id}/events` | Server-sent events: alerts, status, stats |
 | GET | `/sessions/{session_id}/summary` | Counts and operator decision stats |
@@ -150,14 +151,23 @@ Errors: `413`, `415`, `422 unreadable_media`, `503`.
 ```json
 {"video_id": "vid_8f2c…", "filename": "monet_test_clip.mp4", "size_bytes": 18234112,
  "frames": 900, "fps": 30.0, "width": 640, "height": 512, "duration_s": 30.0,
- "created_at": "2026-12-10T18:04:05.123Z"}
+ "created_at": "2026-12-10T18:04:05.123Z", "telemetry_samples": 0}
 ```
 
 Errors: `413`, `415`, `422 unreadable_media`.
 
 ### GET /videos, GET /videos/{video_id}, DELETE /videos/{video_id}
 
-`GET /videos?limit=50&cursor=` returns `{"items": [Video], "next_cursor": null}`. `DELETE` returns `204`, or `409 video_in_use` while a session reads it.
+`GET /videos?limit=50&cursor=` returns `{"items": [Video], "next_cursor": null}`. `DELETE` returns `204` (the flight log goes too), or `409 video_in_use` while a session reads it.
+
+### PUT /videos/{video_id}/telemetry
+
+Attach the drone's flight log so this video's alerts get map positions; replaces an earlier one. `multipart/form-data` field `file`, at most `MAX_IMAGE_MB`:
+
+- `.srt`: the subtitle file DJI drones record beside each video. Read per entry: `latitude`, `longitude`, `rel_alt` (height above take-off, used as height above ground), and `gb_yaw` / `gb_pitch` if the drone logs them. The older `GPS(lon, lat, alt)` form is read too.
+- `.csv`: header `time_s,lat,lon,alt_m,yaw_deg,pitch_deg` (video time in seconds; `yaw_deg`, `pitch_deg` may be empty).
+
+`200` with the Video (`telemetry_samples` > 0). `404`; `415` for another file type; `422 unreadable_media` if no samples with latitude, longitude and altitude are found. Sessions started on the video after this use it; streams and cameras have no telemetry input (KLV metadata in drone video streams is not read).
 
 ### POST /sessions
 
@@ -254,7 +264,7 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 
 ### GET /sessions/{session_id}/alerts.csv
 
-`text/csv` download with one row per alert: `alert_id, session_id, track_id, class_name, score, x1, y1, x2, y2, frame_index, frame_time_s, created_at, status, decision, reason, note, operator, decided_at, decision_s`.
+`text/csv` download with one row per alert: `alert_id, session_id, track_id, class_name, score, x1, y1, x2, y2, frame_index, frame_time_s, created_at, status, decision, reason, note, operator, decided_at, decision_s, lat, lon, geo_method`.
 
 ### GET /sessions/{session_id}/training-export.zip
 
@@ -287,6 +297,7 @@ Returns `{"items": [Alert], "next_cursor": null}`, newest first.
 | `status` | string | `pending`, `confirmed`, `dismissed` |
 | `decision` | object or null | `{decision, reason, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
 | `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg`, without host: resolve it against the API's origin |
+| `position` | object or null | `{lat, lon, method}` when the video has telemetry. `projected`: where the box's feet meet flat ground, from the drone's position, height above take-off, heading (`yaw`) and camera pitch (`DEFAULT_GIMBAL_PITCH_DEG` if not logged) with `CAMERA_HFOV_DEG`; error grows with oblique views, hills and distance. `drone`: the log has no heading, so only the drone's own position is given |
 
 ### GET /alerts/{alert_id}, GET /alerts/{alert_id}/snapshot.jpg
 
@@ -352,6 +363,8 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALLOWED_VIDEO_EXT` | comma list | `mp4,avi,mkv,mov` | Upload types |
 | `DB_PATH` | path | `../data/backend.sqlite3` | SQLite database |
 | `SNAPSHOT_DIR`, `SNAPSHOT_PAD` | path, float | `../data/snapshots`, `0.5` | Alert crops and their context margin (fraction of box size) |
+| `CAMERA_HFOV_DEG` | float | `45` | Horizontal field of view of the thermal camera, for alert positions (DJI Zenmuse XT2 13 mm: about 45°; set yours) |
+| `DEFAULT_GIMBAL_PITCH_DEG` | float | `-90` | Camera pitch when the flight log has none: `-90` = straight down, `0` = level |
 | `SAVE_ALERT_FRAMES` | bool | `true` | Also save each alert's full frame and every box on it (about 60 KB per alert at 640×512), for `training-export.zip`; deleted with the session |
 | `STREAM_JPEG_QUALITY`, `STREAM_MAX_FPS`, `STREAM_CLIENT_QUEUE` | int, float, int | `80`, `15`, `2` | MJPEG defaults |
 | `SSE_HEARTBEAT_S`, `STATS_INTERVAL_S` | float | `15`, `1` | Event stream timing |

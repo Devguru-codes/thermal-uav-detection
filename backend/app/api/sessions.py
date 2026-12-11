@@ -210,7 +210,7 @@ async def alerts_csv(request: Request, session_id: str):
     rows = await request.app.state.db.all_alerts(session_id)
     cols = ["alert_id", "session_id", "track_id", "class_name", "score", "x1", "y1", "x2", "y2", "frame_index",
             "frame_time_s", "created_at", "status", "decision", "reason", "note", "operator", "decided_at",
-            "decision_s"]
+            "decision_s", "lat", "lon", "geo_method"]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(cols)

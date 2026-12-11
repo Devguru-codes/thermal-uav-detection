@@ -26,7 +26,9 @@ def alert_out(row: dict, api_prefix: str) -> dict:
             "class_name": row["class_name"], "score": row["score"],
             "box": (row["x1"], row["y1"], row["x2"], row["y2"]), "frame_index": row["frame_index"],
             "frame_time_s": row["frame_time_s"], "created_at": row["created_at"], "status": row["status"],
-            "decision": decision, "snapshot_url": f"{api_prefix}/alerts/{row['id']}/snapshot.jpg"}
+            "decision": decision, "snapshot_url": f"{api_prefix}/alerts/{row['id']}/snapshot.jpg",
+            "position": {"lat": row["lat"], "lon": row["lon"], "method": row["geo_method"]}
+            if row.get("lat") is not None else None}
 
 
 def session_out(row: dict) -> dict:

@@ -71,8 +71,9 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
                            allow_headers=["Content-Type", "X-API-Key", "X-Request-ID"],
                            expose_headers=["X-Request-ID"])
     slack = 1 << 20  # multipart headers and boundaries around the file
+    small = (settings.max_image_mb << 20) + slack
     app.add_middleware(BodyLimit, limits={settings.api_prefix + "/videos": (settings.max_upload_mb << 20) + slack,
-                                          settings.api_prefix + "/detect": (settings.max_image_mb << 20) + slack})
+                                          settings.api_prefix + "/detect": small, "/telemetry": small})
     app.add_middleware(RequestContextMiddleware, on_request=metrics.count_request)
 
     @app.api_route(settings.api_prefix + "/{path:path}", methods=["GET", "POST", "PATCH", "PUT", "DELETE"],

@@ -54,10 +54,11 @@ class BodyLimit:
     whole multipart upload to a temporary file before the endpoint could check its size."""
 
     def __init__(self, app: ASGIApp, limits: dict[str, int]):
-        self.app, self.limits = app, limits  # request path -> max body bytes
+        self.app, self.limits = app, limits  # request path suffix -> max body bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        limit = self.limits.get(scope["path"]) if scope["type"] == "http" and scope["method"] == "POST" else None
+        limit = next((n for suffix, n in self.limits.items() if scope["path"].endswith(suffix)), None) \
+            if scope["type"] == "http" and scope["method"] in ("POST", "PUT") else None
         if limit is None:
             return await self.app(scope, receive, send)
         message = f"Request body is larger than {limit >> 20} MB"
