@@ -1,10 +1,27 @@
-# Thermal UAV detection: people and vehicles in drone thermal imagery
+# Thermal UAV detection
 
-This project detects **people and vehicles in thermal (infrared) drone footage**. It reports how well each model does on capture dates, sites and countries it has never seen, not only on the standard test split. The core dataset is HIT-UAV, MONET adds training data, and BIRDSAI is a held-out test. The models are YOLO26 and RF-DETR, and everything is trained and evaluated on Kaggle's free tier (2x T4).
+[![backend CI](https://github.com/Devguru-codes/thermal-uav-detection/actions/workflows/backend.yml/badge.svg)](https://github.com/Devguru-codes/thermal-uav-detection/actions/workflows/backend.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab)
+![Licence AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)
+![Models YOLO26 and RF-DETR](https://img.shields.io/badge/models-YOLO26%20%7C%20RF--DETR-555)
 
-It is built as **decision support with a human in the loop**: the model flags detections and an operator decides. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics. See the [PRD](docs/PRD.md).
+**People and vehicles in thermal (infrared) drone video:** a detector measured honestly on dates, sites and countries it never saw, and a backend that turns it into tracked, operator-confirmed alerts.
 
-> Status (11 Dec 2026): evaluation, probes and the model pick are done. The deployed model is YOLO26s-P2 with a small MONET mix, retrained on the full official train split; its weights are on the [`weights-2026-12-10` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10). A FastAPI backend serves it on CPU, CUDA or TensorRT with tracking, alerts and operator decisions. Left: the one-time BIRDSAI test score and a demo video. See the [roadmap](docs/ROADMAP.md).
+![Live view from the backend: tracked people and cars with alert boxes, on a MONET test sequence](docs/images/live_view.jpg)
+
+<sub>Frames from the backend's live MJPEG stream on MONET test sequences, which were not used in training. Yellow = person, blue = car, red = a person track that raised an alert (scored ≥ 0.40 in 5 of its last 10 frames). Right: zoomed crops.</sub>
+
+| | |
+|---|---|
+| **Built for** | Decision support with a human in the loop: the model flags people, an operator confirms or dismisses. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics ([PRD](docs/PRD.md)) |
+| **Data** | HIT-UAV (core), MONET (extra training data, new scenery), BIRDSAI (held out: night, African reserves, another camera) |
+| **Deployed model** | YOLO26s-P2 + a small MONET mix: 0.877 mAP50 on HIT-UAV's official test split, **0.507 ± 0.014 on held-out capture dates** (3 seeds); weights on the [`weights-2026-12-10` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10) |
+| **Speed** | 8.4 ms per frame (TensorRT FP16, laptop RTX 3050); 30 fps real time with no dropped frames |
+| **Backend** | FastAPI on CPU, CUDA or TensorRT: tracking, alert rule, alert zones, map positions from drone telemetry, evidence clips, operator decisions, retraining export, MJPEG + server-sent events, Docker, CI |
+| **Compute** | All training and evaluation on Kaggle's free tier (2x T4); 113 archived notebooks |
+| **Status (11 Dec 2026)** | Research, model pick and backend done. Left: the one-time BIRDSAI test score and a demo video ([roadmap](docs/ROADMAP.md)) |
+
+**Quick links:** [Run the backend](backend/README.md) · [API reference](docs/backend.md) · [OpenAPI spec](docs/openapi.json) · [Build a frontend](docs/frontend.md) · [For AI coding agents](AGENTS.md) · [Model card](models/MODEL_CARD.md) · [Experiment log](docs/EXPERIMENTS.md)
 
 ---
 
@@ -13,7 +30,7 @@ It is built as **decision support with a human in the loop**: the model flags de
 - [Key findings](#key-findings)
 - [Datasets](#datasets)
 - [Results](#results) (start with [Models tested and the one we chose](#models-tested-and-the-one-we-chose))
-- [Backend and frontend](#backend-and-frontend)
+- [Backend and frontend](#backend-and-frontend) (architecture, features, [build a frontend](docs/frontend.md))
 - [Method](#method)
 - [Repository layout](#repository-layout)
 - [Reproduce on Kaggle](#reproduce-on-kaggle)
@@ -55,6 +72,8 @@ Considered for later phases (not used yet): [VisDrone](https://github.com/VisDro
 ## Results
 
 ### Models tested and the one we chose
+
+![Three candidate models: held-out accuracy, latency and false alarms on animals](docs/images/model_comparison.png)
 
 Every model below trained on HIT-UAV plus every 20th MONET frame and was scored by the same scorer on the three held-out date folds (means over date0–2). Latency is end-to-end on a T4, batch 1, 640 px (`research/reports/export_latency_2026-12-10.md`).
 
@@ -134,22 +153,38 @@ Inverting image polarity drops every model to zero, so the models rely on white-
 
 ## Backend and frontend
 
-[`backend/`](backend/) is a FastAPI service around the chosen model. It takes a video (upload, file, RTSP stream or camera), detects and tracks people and vehicles, raises a **person alert** when a track passes the N-of-M rule from the research, streams annotated video (MJPEG) and events (server-sent events), and stores each alert with a snapshot and the operator's confirm or dismiss decision (SQLite).
+[`backend/`](backend/) is a FastAPI service around the deployed model. It takes a video (upload, file, RTSP stream or camera), detects and tracks people and vehicles, raises a **person alert** when a track passes the N-of-M rule from the research, streams annotated video (MJPEG) and events (server-sent events), and stores each alert with a snapshot and the operator's confirm or dismiss decision (SQLite).
+
+![The operator test page during a live session](docs/images/operator_page.jpg)
+
+<sub>The basic test page in [`frontend/`](frontend/), served at `/`: live annotated video on the left, the alert queue with confirm, dismiss and a dismiss reason on the right. The production frontend is built separately against [docs/frontend.md](docs/frontend.md).</sub>
+
+```mermaid
+flowchart LR
+    S[Video, RTSP stream<br/>or camera] --> R[Reader thread<br/>decode + pre-process]
+    R --> I[Inference thread<br/>ONNX Runtime: CPU / CUDA / TensorRT<br/>ByteTrack, zones, N-of-M alert rule]
+    I --> L[Event loop<br/>save alert, snapshot, clip, position]
+    L --> DB[(SQLite +<br/>snapshots)]
+    L --> M[MJPEG stream]
+    L --> E[Server-sent events]
+    M --> UI[Operator frontend]
+    E --> UI
+    UI -->|confirm / dismiss + reason| L
+    DB --> X[CSV, summary,<br/>training export]
+```
 
 | | |
 |---|---|
 | Runtimes | ONNX Runtime on `cpu`, `cuda` or `tensorrt` (FP16/FP32), set in `.env`; optional fallback chain |
 | Speed (RTX 3050 laptop, TensorRT FP16) | 8.4 ms forward pass; 30 fps real time with no dropped frames and 32 ms p95 latency; ~100 req/s on `/detect` ([benchmarks](docs/backend_benchmarks.md)) |
-| Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
 | Operator features | One alert per person across tracker ID switches (−37% alert events on MONET, nobody's alert lost); alert zones; dismiss reasons and a YOLO training export for retraining at a new site; alert positions from DJI .srt or CSV flight logs; evidence clips; white-hot/black-hot setting; stream auto-reconnect |
-| Deploy | CPU Docker image (`backend/Dockerfile`); GitHub Actions runs lint, tests and the image build; Prometheus metrics at `/api/v1/metrics/prometheus` |
-| Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream fails its session with a reason |
-| Tests | 94 tests, 95% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code |
-| API reference | [docs/backend.md](docs/backend.md) (every endpoint, field, type and setting); live at `/docs` |
+| Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
+| Deploy | CPU Docker image (`backend/Dockerfile`, non-root, requires `API_KEY`); GitHub Actions runs lint, tests and the image build; Prometheus metrics at `/api/v1/metrics/prometheus` |
+| Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream is retried, then fails its session with a reason |
+| Tests | 95 tests, 95% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code, docs and OpenAPI in sync |
+| Contract | [docs/backend.md](docs/backend.md) (every endpoint, field, event and setting) and [docs/openapi.json](docs/openapi.json) (generated, test-checked); live at `/docs` |
 
-[`frontend/`](frontend/) is a basic operator test page (upload, live video, alert feed with confirm/dismiss, single-image detect) served by the backend at `/`. The production frontend is being built separately against [docs/backend.md](docs/backend.md).
-
-Quick start: [backend/README.md](backend/README.md). Model details and limits: [models/MODEL_CARD.md](models/MODEL_CARD.md).
+**Run it:** [backend/README.md](backend/README.md) (Python or Docker). **Build a frontend:** [docs/frontend.md](docs/frontend.md) (flows, events, gotchas, a minimal client). **Model details and limits:** [models/MODEL_CARD.md](models/MODEL_CARD.md).
 
 ---
 
@@ -187,7 +222,9 @@ flowchart LR
 
 ```
 backend/                              FastAPI inference service: API, inference (ONNX Runtime: CPU / CUDA / TensorRT), tracking, alerts, storage
-frontend/                             basic operator test page served by the backend; the real frontend replaces it
+  Dockerfile                          CPU image (non-root, production mode)
+  scripts/                            export_model.py (.pt -> .onnx), export_openapi.py, benchmark.py
+frontend/                             basic operator test page served by the backend; a reference client for the real frontend
 research/                             everything that produced the results above
   train/hituav_train.py               one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
   eval/thermal_eval.py                cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
@@ -204,7 +241,10 @@ research/                             everything that produced the results above
   reports/                            data analysis, reviews, scorer outputs (scores_*.json), latency, tracking
 notebooks/                            every Kaggle notebook that ran: the code, metadata, log and result files
 models/                               model manifest (SHA-256, metrics), model card, download script; weights/ is git-ignored
-docs/                                 PRD, roadmap, experiment log, backend reference and plan, original project plan
+docs/                                 PRD, roadmap, experiment log, backend reference, OpenAPI spec, frontend guide, plans
+  images/                             pictures used in this README
+.github/workflows/backend.yml         CI: lint, tests, Docker build
+AGENTS.md, CLAUDE.md                  guide for AI coding agents (commands, where to change what, rules)
 DATA.md                               dataset sources, pinned versions, counts, licences
 ```
 
@@ -277,6 +317,10 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 - No model works on BIRDSAI yet. Field use at a new site is not supported by these results.
 - Jetson or Hailo speeds are not measured. Any edge figure is cited from published sources.
 
+**Where it fails, in one picture.** At a new site at night (BIRDSAI), warm animals are called Person: 947 of 1,176 Person false alarms sat on animals. Red = the model's Person box at its operating threshold. More sheets (missed people by size and day/night, bicycles, vehicles) are in the [error gallery](research/reports/error_gallery/error_gallery.md).
+
+![BIRDSAI dev: Person false alarms on animals](research/reports/error_gallery/birdsai_person_on_animal.png)
+
 ---
 
 ## Documents
@@ -286,7 +330,9 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [docs/PRD.md](docs/PRD.md) | Problem, users, goals, requirements, success metrics, risks |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, running and next |
 | [docs/backend.md](docs/backend.md) | Backend API reference: every endpoint, field, type, status code and setting |
-| [docs/frontend.md](docs/frontend.md) | Suggested features for the production operator frontend, and which API calls they use |
+| [docs/frontend.md](docs/frontend.md) | How to build the operator frontend: flows, events, gotchas, a minimal client, suggested features |
+| [docs/openapi.json](docs/openapi.json) | Machine-readable API contract for code generation (kept in sync by a test) |
+| [AGENTS.md](AGENTS.md) | For AI coding agents: commands, where to change what, the rules tests enforce |
 | [docs/development_plan_for_backend.md](docs/development_plan_for_backend.md) | Backend milestones, tests and what was dropped and why |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Run-by-run log with every number |
 | [docs/project_plan.md](docs/project_plan.md) | The original two-project plan (thermal detection and counter-drone) with sources |

@@ -2,9 +2,9 @@ name: backend
 
 on:
   push:
-    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", "docs/openapi.json", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", "docs/openapi.json", ".github/workflows/backend.yml"]
 
 jobs:
   test:

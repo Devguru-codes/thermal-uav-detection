@@ -25,3 +25,9 @@ def test_every_setting_documented_and_in_env_example():
     env = set(re.findall(r"^#?\s*([A-Z][A-Z0-9_]+)=", (BACKEND_DIR / ".env.example").read_text(encoding="utf-8"), re.M))
     assert keys - set(re.findall(r"`([A-Z][A-Z0-9_]+)`", DOC)) == set()
     assert keys - env == set()
+
+
+def test_openapi_file_matches_the_code():
+    from scripts.export_openapi import OUT, spec
+
+    assert OUT.read_text(encoding="utf-8") == spec(), "docs/openapi.json is stale: run python scripts/export_openapi.py"
