@@ -96,3 +96,20 @@ def test_frontend_served_and_api_404_stays_json(tmp_path):
         assert c.get("/app.js").status_code == 200
         r = c.get(f"{P}/does-not-exist")
         assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+
+
+def test_prometheus_metrics(client):
+    import cv2
+    import numpy as np
+
+    img = cv2.imencode(".png", np.zeros((8, 8), np.uint8))[1].tobytes()
+    assert client.post(f"{P}/detect", files={"file": ("a.png", img, "image/png")}).status_code == 200
+    r = client.get(f"{P}/metrics/prometheus")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
+    lines = r.text.splitlines()
+    assert "# TYPE thermal_requests_total counter" in lines and "thermal_sessions_active 0" in lines
+    assert "# TYPE thermal_detect_latency_ms summary" in lines and "thermal_detect_latency_ms_count 1" in lines
+    assert any(ln.startswith('thermal_detect_latency_ms{quantile="0.5"} ') for ln in lines)
+    assert not any(ln.startswith("thermal_gpu_memory_used_mb ") for ln in lines)  # unknown on CPU: no sample
+    types = [ln.split()[2] for ln in lines if ln.startswith("# TYPE")]
+    assert len(types) == len(set(types))  # one TYPE line per metric family

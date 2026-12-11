@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import PlainTextResponse
 
-from .. import __version__
+from .. import __version__, prometheus
 from ..errors import ApiError
 from ..schemas import Health, MetricsOut, ModelInfo, Ready
-from ..security import require_api_key
+from ..security import require_api_key, require_api_key_or_query
 
 router = APIRouter(tags=["system"])
 
@@ -40,6 +41,17 @@ async def metrics(request: Request) -> MetricsOut:
         sse_clients=m.sse_clients, mjpeg_clients=m.mjpeg_clients,
         gpu_memory_mb=det.gpu_memory_mb() if det is not None else None,
     )
+
+
+@router.get("/metrics/prometheus", response_class=PlainTextResponse, dependencies=[Depends(require_api_key_or_query)],
+            responses={200: {"content": {"text/plain": {}}}})
+async def metrics_prometheus(request: Request) -> PlainTextResponse:
+    """The same numbers as /metrics in Prometheus text format (scrapers may pass ?api_key=)."""
+    state = request.app.state
+    manager, det = getattr(state, "manager", None), state.detector
+    text = prometheus.render(state.metrics, manager.active_count() if manager else 0,
+                             det.gpu_memory_mb() if det is not None else None)
+    return PlainTextResponse(text, media_type="text/plain; version=0.0.4")
 
 
 @router.get("/model", response_model=ModelInfo, dependencies=[Depends(require_api_key)])

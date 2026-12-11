@@ -45,6 +45,7 @@ Every 4xx and 5xx response uses the same shape:
 | GET | `/health` | Liveness (no auth) |
 | GET | `/ready` | Model loaded and warm |
 | GET | `/metrics` | Counters and latency percentiles |
+| GET | `/metrics/prometheus` | The same, in Prometheus text format |
 | GET | `/model` | Model, runtime and default thresholds |
 | POST | `/detect` | Detect objects in one image |
 | POST | `/videos` | Upload a video clip |
@@ -99,6 +100,10 @@ No auth. Always `200` while the process runs.
 | `frames_dropped_total` | int | Frames dropped by backpressure |
 | `sse_clients` / `mjpeg_clients` | int | Connected viewers |
 | `gpu_memory_mb` | float or null | Used GPU memory, null on CPU |
+
+### GET /metrics/prometheus
+
+The `/metrics` numbers in Prometheus text format (0.4.0): counters `thermal_requests_total`, `thermal_frames_processed_total`, `thermal_frames_dropped_total`; gauges `thermal_uptime_seconds`, `thermal_sessions_active`, `thermal_sse_clients`, `thermal_mjpeg_clients`, `thermal_gpu_memory_used_mb` (only when known); summaries `thermal_detect_latency_ms` and `thermal_inference_ms` with quantiles 0.5/0.95/0.99 over recent samples and a `_count`. With `API_KEY` set, a scraper that cannot send `X-API-Key` may pass `?api_key=` (Prometheus scrape config: `params: {api_key: [...]}`).
 
 ### GET /model
 
@@ -238,7 +243,7 @@ Body `{"zones": [Zone]}` (same rules as `zones` above; `[]` removes them). Appli
 | `width` | int | source width | 160–1920, keeps aspect |
 | `draw` | string | `all` | `all` (every track), `alerts` (only alerting tracks), `none` (raw video) |
 
-The stream ends when the session ends; asking for it after that gives `409 session_not_running`. Browsers send no API-key header for `<img>` or `EventSource`, so with `API_KEY` set this endpoint, `/events` and `/alerts/{id}/snapshot.jpg` also accept `?api_key=` (use only on a trusted network).
+The stream ends when the session ends; asking for it after that gives `409 session_not_running`. Browsers send no API-key header for `<img>` or `EventSource`, so with `API_KEY` set this endpoint, `/events`, `/alerts/{id}/snapshot.jpg`, `/alerts/{id}/clip.webp` and `/metrics/prometheus` also accept `?api_key=` (use only on a trusted network).
 
 ### GET /sessions/{session_id}/events
 
