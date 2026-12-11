@@ -30,6 +30,23 @@ Then open http://127.0.0.1:8000 for the test page. Put demo clips in `../data/vi
 
 **GPU.** Install the CUDA 12 build of ONNX Runtime (`onnxruntime-gpu`, in `requirements.txt`) and set `PROVIDER=cuda`. For TensorRT also `pip install tensorrt` (10.x) and set `PROVIDER=tensorrt` and `PRECISION=fp16`. The first TensorRT start builds the engine (1–3 minutes) and caches it in `TRT_CACHE_DIR`. On a machine without a GPU use `PROVIDER=cpu`, or set `PROVIDER_FALLBACK=true` to fall back automatically.
 
+## Run with Docker (CPU)
+
+From the repository root (Docker Desktop running):
+
+```powershell
+docker build -f backend/Dockerfile -t thermal-backend .
+```
+```powershell
+docker run -p 8000:8000 -v thermal-weights:/app/models/weights -v thermal-data:/app/data -e API_KEY=change-me thermal-backend
+```
+
+The first start downloads the model into the `thermal-weights` volume (SHA-256 checked). Any setting can be passed with `-e`, for example `-e ALERT_CLIPS=true`. The image is CPU only; for a GPU, run the backend directly as above. The GitHub workflow (`.github/workflows/backend.yml`) builds this image on every push.
+
+## Continuous integration
+
+`.github/workflows/backend.yml` runs on every push that touches the backend: `ruff`, the fast test suite with coverage (CPU builds of torch and ONNX Runtime; the real-model tests skip without the weights), and the Docker build.
+
 ## Configuration
 
 Everything is in `.env` (copy of `.env.example`): mode (`APP_ENV`), model and path, provider and precision, thresholds, alert rule, tracker, limits, folders, streaming. Nothing is hard-coded; the server refuses to start on an invalid value and names the variable. `APP_ENV=production` requires `API_KEY` and hides `/docs`.

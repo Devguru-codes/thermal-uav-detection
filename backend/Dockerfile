@@ -1,0 +1,26 @@
+# CPU image of the backend. Build from the repository root:
+#   docker build -f backend/Dockerfile -t thermal-backend .
+#   docker run -p 8000:8000 -v thermal-weights:/app/models/weights -v thermal-data:/app/data -e API_KEY=change-me thermal-backend
+# The model is downloaded on first start (models/download.py checks its SHA-256) into the weights volume.
+FROM python:3.11-slim
+
+# OpenCV needs these shared libraries even without a display
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app/backend
+# CPU torch first (the tracker imports it); otherwise pip pulls the multi-GB CUDA build
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+COPY backend/requirements.txt .
+RUN sed 's/^onnxruntime-gpu/onnxruntime/' requirements.txt > requirements-cpu.txt \
+    && pip install --no-cache-dir -r requirements-cpu.txt
+
+COPY backend/app app
+COPY frontend /app/frontend
+COPY models/download.py models/manifest.json /app/models/
+
+# every setting can be overridden with -e; HOST must listen outside the container
+ENV HOST=0.0.0.0 PORT=8000 PROVIDER=cpu PRECISION=fp32
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/api/v1/health')"
+CMD ["sh", "-c", "python /app/models/download.py && python -m app"]

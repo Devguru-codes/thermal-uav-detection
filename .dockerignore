@@ -1,0 +1,12 @@
+.git
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+backend/.env
+data
+models/weights
+models/trt_cache
+notebooks
+research
+docs

@@ -6,7 +6,7 @@ import io
 import json
 import os
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from fastapi import HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
@@ -102,9 +102,10 @@ def check_pixels(width: int, height: int, max_pixels: int, what: str) -> None:
 
 def safe_join(roots: list[Path], rel: str) -> Path:
     """Resolve `rel` inside one of `roots`; rejects absolute paths, `..` and symlink escapes (400)."""
-    p = Path(rel)
-    if p.is_absolute() or p.drive or ".." in p.parts:
+    win, posix = PureWindowsPath(rel), PurePosixPath(rel)  # judge both styles, whatever OS the server runs on
+    if win.drive or win.is_absolute() or posix.is_absolute() or ".." in win.parts or ".." in posix.parts:
         raise ApiError(400, "path_not_allowed", "Path must be relative to an allowed folder, without '..'")
+    p = Path(rel)
     for root in roots:
         cand = (root / p).resolve()
         if cand.is_relative_to(root.resolve()) and cand.is_file():

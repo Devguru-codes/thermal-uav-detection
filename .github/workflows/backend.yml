@@ -1,0 +1,36 @@
+name: backend
+
+on:
+  push:
+    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", ".github/workflows/backend.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install (CPU builds of torch and ONNX Runtime)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          sed 's/^onnxruntime-gpu/onnxruntime/' requirements-dev.txt requirements.txt | grep -v '^-r' > ci.txt
+          pip install -r ci.txt
+      - name: Lint
+        run: ruff check .
+      - name: Tests (the real-model tests skip without the weights)
+        run: pytest -m "not model" -q --cov=app --cov-report=term
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the CPU image
+        run: docker build -f backend/Dockerfile -t thermal-backend .
