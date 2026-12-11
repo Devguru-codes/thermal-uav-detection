@@ -398,7 +398,9 @@ backend/app/
   security.py          API-key dependencies (header; header or ?api_key= for streams)
   logs.py              logging set-up (plain or JSON), request-ID and access-log middleware
   schemas.py           Pydantic request and response models (the contract above)
-  serialize.py         database rows -> API shapes
+  serialize.py         database rows -> API shapes; public_source() masks stream passwords
+  geo.py               flight logs (parse_srt, parse_csv), at_time(), pixel_to_ground() for alert positions
+  prometheus.py        render(): the /metrics numbers in Prometheus text format
   api/                 routers: system.py, detect.py, videos.py, sessions.py, alerts.py
   inference/
     engine.py          Detector (ONNX Runtime session)
@@ -406,26 +408,29 @@ backend/app/
     types.py           Detection
   tracking/
     tracker.py         Tracker (ByteTrack wrapper)
-    alerts.py          AlertRule (N-of-M)
+    alerts.py          AlertRule (N-of-M, merging across ID switches), near_group()
+    zones.py           ZoneFilter: include/exclude polygons, outlines on the stream
   pipeline/
     sources.py         FrameSource and open_source()
-    session.py         Session (threads, queues, stats)
+    session.py         Session (reader and inference threads, queues, stats, alerts, clips, reconnect, positions)
     broadcast.py       FrameBroadcaster (MJPEG), EventBus (SSE)
     manager.py         SessionManager
   storage/
     db.py              Database (aiosqlite): schema, sessions, alerts, decisions
     files.py           size-limited uploads, BodyLimit (request-size middleware), image/frame pixel checks, safe_join()
+    export.py          write_training_zip(): decided alerts -> YOLO dataset
   metrics.py           counters and latency percentiles
 backend/scripts/
   export_model.py      Ultralytics .pt -> ONNX + SHA-256
   benchmark.py         model / pipeline / load benchmarks
+  export_openapi.py    writes docs/openapi.json (--check: is it current?)
 ```
 
 ### Main classes and functions
 
 | Name | Signature | Returns | Notes |
 |---|---|---|---|
-| `create_app` | `create_app(settings: Settings \| None = None)` | `FastAPI` | Tests pass their own `Settings` |
+| `create_app` | `create_app(settings: Settings \| None = None, detector=None)` | `FastAPI` | Tests pass their own `Settings` and a fake detector; `None` loads the ONNX model at start-up |
 | `get_settings` | `get_settings()` | `Settings` | Cached; reads `.env` |
 | `Detector` | `Detector(model_path: Path, classes: list[str], input_size: int, provider: Literal["cpu","cuda","tensorrt"] = "cpu", precision: Literal["fp32","fp16"] = "fp32", trt_cache_dir: Path \| None = None, trt_workspace_mb: int = 1024, trt_lib_dir: Path \| None = None, cpu_threads: int = 0, fallback: bool = False, nms_iou: float = 0.7, max_det: int = 300)`; `Detector.from_settings(settings)` | – | Loads the ONNX session and checks the file's classes and input size; `provider_in_use` and `precision` say what actually loaded; `sha256` of the file |
 | `Detector.warmup` | `warmup(runs: int)` | `float` (ms) | Runs dummy frames |
@@ -436,12 +441,19 @@ backend/scripts/
 | `preprocess` | `preprocess(frame: np.ndarray, size: int)` | `(np.ndarray[1,3,S,S] float32, LetterboxMeta)` | Grey and 16-bit frames converted to 8-bit, 3-channel |
 | `postprocess` | `postprocess(out: np.ndarray, meta: LetterboxMeta, conf: float, iou: float = 0.7, max_det: int = 300, classes: set[int] \| None = None)` | `list[Detection]` | Standard head `[1, 4+C, A]` (cx, cy, w, h, class scores; class-aware NMS, as the P2 model) or end-to-end head `[1, N, 6]` (no NMS) |
 | `Tracker` | `Tracker(track_high_thresh, track_low_thresh, new_track_thresh, track_buffer, match_thresh, fuse_score)`; `Tracker.from_settings(settings)` / `update(dets: list[Detection], frame_shape: tuple[int, int])` | `list[Track]` | Ultralytics `BYTETracker`; `Track(track_id: int, class_id: int, score: float, box: tuple)` |
-| `AlertRule` | `AlertRule(n: int, m: int, threshold: float, classes: set[int])` / `update(tracks: list[Track])` | `list[AlertHit]` | `AlertHit(track: Track, new: bool)`; same output as the research `alerts()` |
+| `AlertRule` | `AlertRule(n: int, m: int, threshold: float, classes: set[int], merge_frames: int = 0, merge_dist: float = 0.0)` / `update(tracks: list[Track])` | `list[AlertHit]` | `AlertHit(track: Track, new: bool)`; same output as the research `alerts()`, merging included (`tests/test_tracking.py`) |
+| `near_group` | `near_group(groups: dict, present: set, box, f: int, merge_frames: int, merge_dist: float)` | `int \| None` | The alert a newly confirmed track continues: one whose tracks are all gone, seen within `merge_frames`, within `merge_dist` box sizes |
+| `ZoneFilter` | `ZoneFilter(zones: list[dict])` / `allows(box, h: int, w: int)`, `draw(img)` | `bool` | Zones in 0–1 coordinates; tested at the box's bottom centre |
 | `AlertRule.reconfigure` | `reconfigure(n: int, m: int, threshold: float)` | `None` | Keeps confirmed tracks |
 | `open_source` | `open_source(kind: str, target: str \| int \| Path, timeout_s: float, max_pixels: int)` | `FrameSource` | Checks the frame size and reads one frame; `FrameSource.read() -> tuple[np.ndarray, float] \| None` (frame, position s), `.fps`, `.size`, `.live`, `.rewind()`, `.close()` |
 | `probe_video` | `probe_video(path: Path, max_pixels: int)` | `dict` | `frames, fps, width, height, duration_s`; 422 if it cannot be decoded, 413 if frames are too big |
-| `Session` | `Session(session_id, spec: SessionCreate, source: FrameSource, detector, db: Database, settings: Settings, metrics: Metrics, on_end=None)` / `await start()`, `await stop(wait_s=10)`, `reconfigure(n, m, threshold)`, `stats()`, `to_dict()` | – | Owns the reader and inference threads; `broadcaster` (MJPEG) and `events` (SSE) feed the streaming endpoints |
+| `Session` | `Session(session_id, spec: SessionCreate, source: FrameSource, detector, db: Database, settings: Settings, metrics: Metrics, on_end=None, telemetry: list[dict] \| None = None)` / `await start()`, `await stop(wait_s=10)`, `reconfigure(n, m, threshold)`, `set_zones(zones)`, `stats()`, `to_dict()` | – | Owns the reader and inference threads; `broadcaster` (MJPEG) and `events` (SSE) feed the streaming endpoints |
 | `FrameBroadcaster` | `FrameBroadcaster(encode)` / `publish(result)`, `frames(params: dict, max_fps: float)` (async iterator), `close()` | `bytes` (JPEG) | Latest frame wins; one encode per frame and settings, shared by viewers |
 | `EventBus` | `EventBus(queue_size)` / `subscribe()`, `publish(event, data)`, `unsubscribe(q)`, `close()` | SSE text | One bounded queue per subscriber |
 | `SessionManager` | `SessionManager(settings, detector, db, metrics)` / `await create(spec)`, `get(id)`, `await stop(id)`, `active_count()`, `video_in_use(video_id)`, `await shutdown()` | `Session` | Resolves and opens the source; enforces `MAX_SESSIONS` |
-| `Database` | `Database(path)` / `connect()`, `close()`, `add_video`, `get_video`, `list_videos`, `delete_video`, `create_session`, `update_session(id, **fields)`, `get_session`, `list_sessions(status, limit, cursor)`, `insert_alert`, `get_alert`, `list_alerts(session_id, status, limit, cursor)`, `all_alerts(session_id)`, `decide(alert_id, decision, note, operator)`, `alert_counts(session_id)` (all async) | dicts | WAL mode; `decide` is atomic and raises `AlreadyDecided` → `409`; cursors are opaque strings |
+| `Database` | `Database(path)` / `connect()`, `close()`, `add_video`, `get_video`, `list_videos`, `delete_video`, `create_session`, `update_session(id, **fields)`, `get_session`, `list_sessions(status, limit, cursor)`, `insert_alert`, `get_alert`, `list_alerts(session_id, status, limit, cursor)`, `all_alerts(session_id)`, `decide(alert_id, decision, note, operator, reason=None)`, `alert_counts(session_id)`, `delete_session(id)`, `set_telemetry(video_id, path, samples)`, `set_alert_clip(alert_id, path)` (all async) | dicts | WAL mode; `decide` is atomic and raises `AlreadyDecided` → `409`; cursors are opaque strings; new columns are added to old databases at start-up (`MIGRATIONS`) |
+| `write_training_zip` | `write_training_zip(rows: list[dict], classes: list[str], out: Path)` | `int` (images) | YOLO dataset of decided alerts; the decided box is ground truth, other boxes need review |
+| `parse_srt`, `parse_csv` | `parse_srt(text)`, `parse_csv(text)` | `list[dict]` | Flight-log samples `{t, lat, lon, alt, yaw, pitch}` (yaw/pitch may be `None`) |
+| `at_time` | `at_time(samples, times, t: float, max_gap_s: float)` | `dict \| None` | Nearest sample to video time `t`, or `None` if none is within `max_gap_s` |
+| `pixel_to_ground` | `pixel_to_ground(px, py, w, h, hfov_deg, lat, lon, alt, yaw_deg, pitch_deg)` | `(lat, lon) \| None` | Flat-ground pinhole projection; `None` at or above the horizon |
+| `render` (prometheus) | `render(metrics: Metrics, sessions_active: int, gpu_memory_mb: float \| None)` | `str` | Prometheus text format |

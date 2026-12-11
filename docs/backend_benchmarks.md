@@ -88,7 +88,7 @@ MONET dirt-road clip, alert merging at its default and `ALERT_CLIPS=true`, backg
 
 ## Test suite
 
-`pytest` (94 tests, about 60 s including real-model and GPU tests), statement coverage of `app/` **95%**:
+`pytest` (96 tests, about 60 s including real-model and GPU tests), statement coverage of `app/` **95%**:
 
 | Area | Covered by |
 |---|---|

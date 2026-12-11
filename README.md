@@ -181,7 +181,7 @@ flowchart LR
 | Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
 | Deploy | CPU Docker image (`backend/Dockerfile`, non-root, requires `API_KEY`); GitHub Actions runs lint, tests and the image build; Prometheus metrics at `/api/v1/metrics/prometheus` |
 | Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream is retried, then fails its session with a reason |
-| Tests | 95 tests, 95% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code, docs and OpenAPI in sync |
+| Tests | 96 tests, 95% coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code, docs and OpenAPI in sync |
 | Contract | [docs/backend.md](docs/backend.md) (every endpoint, field, event and setting) and [docs/openapi.json](docs/openapi.json) (generated, test-checked); live at `/docs` |
 
 **Run it:** [backend/README.md](backend/README.md) (Python or Docker). **Build a frontend:** [docs/frontend.md](docs/frontend.md) (flows, events, gotchas, a minimal client). **Model details and limits:** [models/MODEL_CARD.md](models/MODEL_CARD.md).

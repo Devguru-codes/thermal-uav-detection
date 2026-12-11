@@ -31,3 +31,9 @@ def test_openapi_file_matches_the_code():
     from scripts.export_openapi import OUT, spec
 
     assert OUT.read_text(encoding="utf-8") == spec(), "docs/openapi.json is stale: run python scripts/export_openapi.py"
+
+
+def test_every_module_in_the_code_map():
+    """So a coding agent reading docs/backend.md finds every file of the service."""
+    missing = [p.name for p in (BACKEND_DIR / "app").rglob("*.py") if p.name != "__init__.py" and p.name not in DOC]
+    assert missing == [], f"add these to the code map in docs/backend.md: {missing}"
