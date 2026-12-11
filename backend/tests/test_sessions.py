@@ -325,9 +325,14 @@ def test_lost_stream_reconnects_and_keeps_running(tmp_path, monkeypatch):
     s = make_settings(tmp_path, allowed_source_types=["stream"], stream_reconnect_s=5)
     with TestClient(create_app(s, detector=FakeDetector())) as c:
         sid = c.post(f"{P}/sessions", json={"source": {"type": "stream", "url": "rtsp://cam.local/live"}}).json()["id"]
-        end = time.time() + 15
-        while (st := c.get(f"{P}/sessions/{sid}").json())["stats"]["reconnects"] < 1 and time.time() < end:
+        end, st = time.time() + 15, c.get(f"{P}/sessions/{sid}").json()
+
+        def back() -> bool:  # reconnected AND reading again (the counter moves just before the next frame)
+            return st["stats"]["reconnects"] >= 1 and st["stats"]["frames_read"] > 15
+
+        while not back() and time.time() < end:
             time.sleep(0.1)
+            st = c.get(f"{P}/sessions/{sid}").json()
         assert st["status"] == "running" and st["stats"]["reconnects"] >= 1 and st["stats"]["frames_read"] > 15
         c.post(f"{P}/sessions/{sid}/stop")
         assert wait_status(c, sid, {"stopped", "failed"})["status"] == "stopped"
@@ -359,3 +364,29 @@ def test_black_hot_is_inverted_for_the_model_only(tmp_path):
         r = c.post(f"{P}/detect", params={"polarity": "black_hot"}, files={"file": ("a.png", img, "image/png")})
         assert r.status_code == 200 and det.seen[0] > 150
         assert c.get(f"{P}/sessions/{sid}").json()["polarity"] == "black_hot"  # from the database once ended
+
+
+def test_zones_gate_alerts_and_change_live(setup):
+    c, video, *_ = setup
+    everywhere_but = {"name": "all", "mode": "exclude", "points": [[0, 0], [1, 0], [1, 1], [0, 1]]}
+    outside = {"name": "x", "mode": "include", "points": [[0, 0], [2, 0], [1, 1]]}  # x = 2 is off the frame
+    bad = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]}, "zones": [outside]})
+    assert bad.status_code == 422
+    r = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]}, "loop": True,
+                                      "realtime": False, "zones": [everywhere_but]})
+    assert r.status_code == 201 and r.json()["zones"][0]["mode"] == "exclude"
+    sid = r.json()["id"]
+    time.sleep(1.5)  # many frames, but the person stands in an exclude zone
+    assert c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"] == []
+    assert c.put(f"{P}/sessions/{sid}/zones", json={"zones": [{"name": "a", "mode": "include",
+                                                               "points": [[0, 0], [1, 0], [1]]}]}).status_code == 422
+    r = c.put(f"{P}/sessions/{sid}/zones", json={"zones": []})
+    assert r.status_code == 200 and r.json()["zones"] == []
+    end = time.time() + 10
+    while not c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"] and time.time() < end:
+        time.sleep(0.05)
+    assert c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"]  # alerts once the zone is gone
+    c.post(f"{P}/sessions/{sid}/stop")
+    wait_status(c, sid, {"stopped"})
+    assert c.put(f"{P}/sessions/{sid}/zones", json={"zones": []}).status_code == 409
+    assert c.get(f"{P}/sessions/{sid}").json()["zones"] == []

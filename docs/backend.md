@@ -57,6 +57,7 @@ Every 4xx and 5xx response uses the same shape:
 | POST | `/sessions/{session_id}/stop` | Stop a session |
 | DELETE | `/sessions/{session_id}` | Delete an ended session, its alerts and snapshots |
 | PATCH | `/sessions/{session_id}/alert-rule` | Change N, M or threshold while running |
+| PUT | `/sessions/{session_id}/zones` | Replace the alert zones while running |
 | GET | `/sessions/{session_id}/stream.mjpg` | Annotated live video |
 | GET | `/sessions/{session_id}/events` | Server-sent events: alerts, status, stats |
 | GET | `/sessions/{session_id}/summary` | Counts and operator decision stats |
@@ -177,6 +178,7 @@ Starts reading the source, detecting, tracking and raising alerts.
 | `loop` | bool | no | `false` | For files: restart at the end |
 | `max_fps` | float or null | no | `null` | Cap on processed frames per second |
 | `polarity` | string | no | `white_hot` | `black_hot` for cameras that show heat as dark: frames are inverted for the model only; video, snapshots and exports keep the camera's look |
+| `zones` | list | no | `[]` | Up to 20 `{name, mode, points}`: `mode` is `include` or `exclude`, `points` 3–64 corners `[x, y]` as fractions (0–1) of the frame width and height. A track can alert only where its feet (box bottom centre) are inside an include zone (if there is any) and inside no exclude zone. Tracking and the video are not affected; zones are outlined on the MJPEG stream |
 
 `201` returns a **Session**:
 
@@ -189,7 +191,7 @@ Starts reading the source, detecting, tracking and raising alerts.
 | `conf_threshold` | float | In force |
 | `created_at`, `started_at`, `ended_at` | string or null | Times |
 | `error` | string or null | Reason when `failed` |
-| `polarity` | string | In force |
+| `polarity`, `zones` | string, list | In force |
 | `stats` | object | `{frames_read, frames_processed, frames_dropped, fps, inference_ms_p50, latency_ms_p95, alerts_total, viewers, reconnects}`; `reconnects` counts how often a stream or camera came back |
 
 Errors: `400`, `404` (unknown `video_id`), `409 session_limit` (more than `MAX_SESSIONS`), `413` (frames over `MAX_FRAME_PIXELS`), `422`, `503`.
@@ -209,6 +211,10 @@ Deletes an ended session, all its alerts and their snapshot images; nothing else
 ### PATCH /sessions/{session_id}/alert-rule
 
 Body: any of `{"n": int, "m": int, "threshold": float}`, same rules as above. Applies from the next frame. Tracks that already alerted stay confirmed and do not alert again. `200` with the Session; `409 session_not_running` if it has ended.
+
+### PUT /sessions/{session_id}/zones
+
+Body `{"zones": [Zone]}` (same rules as `zones` above; `[]` removes them). Applies from the next frame; tracks that already alerted stay alerted. `200` with the Session; `409 session_not_running` if it has ended; `422` for a bad polygon.
 
 ### GET /sessions/{session_id}/stream.mjpg
 

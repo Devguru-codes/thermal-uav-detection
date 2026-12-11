@@ -35,5 +35,6 @@ def session_out(row: dict) -> dict:
              "latency_ms_p95": None, "alerts_total": 0, "viewers": 0} | (row.get("stats") or {})
     return {"id": row["id"], "status": row["status"], "source": public_source(row["source"]), "alert": row["alert"],
             "conf_threshold": row["conf_threshold"], "polarity": row["options"].get("polarity", "white_hot"),
+            "zones": row["options"].get("zones", []),
             "created_at": row["created_at"],
             "started_at": row["started_at"], "ended_at": row["ended_at"], "error": row["error"], "stats": stats}

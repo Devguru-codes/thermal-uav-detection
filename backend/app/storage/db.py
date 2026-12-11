@@ -136,7 +136,7 @@ class Database:
         await self.conn.commit()
 
     async def update_session(self, session_id: str, **fields: Any) -> None:
-        cols = {k: (json.dumps(v) if k in ("alert", "stats") else v) for k, v in fields.items()}
+        cols = {k: (json.dumps(v) if k in ("alert", "stats", "options") else v) for k, v in fields.items()}
         await self.conn.execute(f"UPDATE sessions SET {', '.join(f'{k}=?' for k in cols)} WHERE id=?",
                                 [*cols.values(), session_id])
         await self.conn.commit()

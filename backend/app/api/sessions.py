@@ -17,7 +17,16 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
 from ..errors import ApiError, not_found
-from ..schemas import AlertRulePatch, ErrorOut, Session, SessionCreate, SessionPage, SessionStatus, SessionSummary
+from ..schemas import (
+    AlertRulePatch,
+    ErrorOut,
+    Session,
+    SessionCreate,
+    SessionPage,
+    SessionStatus,
+    SessionSummary,
+    ZonesIn,
+)
 from ..security import require_api_key, require_api_key_or_query
 from ..serialize import session_out
 from ..storage.db import now_iso, parse_iso
@@ -103,6 +112,19 @@ async def patch_alert_rule(request: Request, session_id: str, body: AlertRulePat
         raise ApiError(422, "validation_error", f"need 1 <= n <= m <= {request.app.state.settings.alert_m_max}")
     live.reconfigure(n, m, t)
     await request.app.state.db.update_session(session_id, alert=live.alert_rule)
+    return live.to_dict()
+
+
+@router.put("/sessions/{session_id}/zones", response_model=Session, dependencies=auth,
+            responses={404: {"model": ErrorOut}, 409: {"model": ErrorOut}, 422: {"model": ErrorOut}})
+async def put_zones(request: Request, session_id: str, body: ZonesIn):
+    """Replace the session's alert zones; applies from the next frame. An empty list = alerts everywhere."""
+    live = request.app.state.manager.get(session_id)
+    if live is None or not live.active:
+        await _session_dict(request, session_id)
+        raise ApiError(409, "session_not_running", "The session has ended")
+    live.set_zones([z.model_dump() for z in body.zones])
+    await request.app.state.db.update_session(session_id, options=live.options)
     return live.to_dict()
 
 

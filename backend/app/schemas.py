@@ -145,11 +145,29 @@ class AlertRulePatch(_Model):
 
 
 Polarity = Literal["white_hot", "black_hot"]
+Point = tuple[float, float]
+
+
+class Zone(_Model):
+    name: str = Field(min_length=1, max_length=64)
+    mode: Literal["include", "exclude"]
+    points: list[Point] = Field(min_length=3, max_length=64, description="Polygon corners, 0-1 of frame width/height")
+
+    @model_validator(mode="after")
+    def _in_frame(self) -> Zone:
+        if not all(0 <= x <= 1 and 0 <= y <= 1 for x, y in self.points):
+            raise ValueError("zone points are fractions of the frame: 0 <= x, y <= 1")
+        return self
+
+
+class ZonesIn(_Model):
+    zones: list[Zone] = Field(max_length=20)
 
 
 class SessionCreate(_Model):
     source: SourceSpec
     polarity: Polarity = Field("white_hot", description="black_hot frames are inverted for the model only")
+    zones: list[Zone] = Field([], max_length=20, description="Where people may alert; empty = everywhere")
     alert: AlertRuleIn | None = None
     conf_threshold: float | None = Field(None, gt=0, le=1)
     realtime: bool = True
@@ -179,6 +197,7 @@ class Session(_Model):
     alert: AlertRuleIn
     conf_threshold: float
     polarity: Polarity = "white_hot"
+    zones: list[Zone] = []
     created_at: str
     started_at: str | None = None
     ended_at: str | None = None

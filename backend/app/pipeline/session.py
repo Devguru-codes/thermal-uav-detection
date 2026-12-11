@@ -22,6 +22,7 @@ from ..serialize import alert_out, public_source
 from ..storage.db import Database, new_id, now_iso
 from ..tracking.alerts import AlertHit, AlertRule
 from ..tracking.tracker import Track, Tracker
+from ..tracking.zones import ZoneFilter
 from .broadcast import EventBus, FrameBroadcaster
 from .sources import FrameSource
 
@@ -53,6 +54,9 @@ class Session:
                               {names.index(c) for c in settings.alert_classes},
                               settings.alert_merge_frames, settings.alert_merge_dist)
         self.conf = spec.conf_threshold or settings.session_conf_threshold
+        self.zones = ZoneFilter([z.model_dump() for z in spec.zones])
+        self.options = {"realtime": spec.realtime, "loop": spec.loop, "max_fps": spec.max_fps,
+                        "polarity": spec.polarity, "zones": self.zones.zones}
         self.tracker = Tracker.from_settings(settings)
         self.status, self.error = "starting", None
         self.created_at, self.started_at, self.ended_at = now_iso(), None, None
@@ -97,7 +101,7 @@ class Session:
     def to_dict(self) -> dict:
         return {"id": self.id, "status": self.status, "source": public_source(self.spec.source.model_dump()),
                 "alert": self.alert_rule, "conf_threshold": self.conf, "polarity": self.spec.polarity,
-                "created_at": self.created_at,
+                "zones": self.zones.zones, "created_at": self.created_at,
                 "started_at": self.started_at, "ended_at": self.ended_at, "error": self.error, "stats": self.stats()}
 
     async def start(self) -> None:
@@ -105,8 +109,7 @@ class Session:
         await self.db.create_session({"id": self.id, "status": "starting",
                                       "source": public_source(self.spec.source.model_dump()),
                                       "alert": self.alert_rule, "conf_threshold": self.conf,
-                                      "options": {"realtime": self.spec.realtime, "loop": self.spec.loop,
-                                                  "max_fps": self.spec.max_fps, "polarity": self.spec.polarity},
+                                      "options": self.options,
                                       "created_at": self.created_at})
         self.started_at = now_iso()
         await self._set_status("running", started_at=self.started_at)
@@ -131,6 +134,11 @@ class Session:
         with self._rule_lock:
             self.rule.reconfigure(n, m, threshold)
 
+    def set_zones(self, zones: list[dict]) -> None:
+        with self._rule_lock:
+            self.zones = ZoneFilter(zones)
+            self.options["zones"] = zones
+
     # ---- threads ----
     def _read_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         spec, src = self.spec, self.source
@@ -147,9 +155,9 @@ class Session:
                 if item is None:
                     if spec.loop and src.rewind():
                         continue
-                    if src.live and not self._stop.is_set():  # a camera or stream has no natural end
-                        if self._reconnect(loop):
-                            continue
+                    # a camera or stream has no natural end: try to get it back first
+                    if src.live and not self._stop.is_set() and self._reconnect(loop):
+                        continue
                     if src.live and not self._stop.is_set():  # gave up (a stop request is not a failure)
                         self.error = (f"the stream stopped sending frames and did not come back within "
                                       f"{self.settings.stream_reconnect_s:g} s (STREAM_RECONNECT_S)")
@@ -231,8 +239,9 @@ class Session:
                 idx, pos, frame, read_t, prepared = item
                 dets, ms = self.detector.infer(prepared, self.conf)
                 tracks = self.tracker.update(dets, frame.shape[:2])
-                with self._rule_lock:
-                    hits = self.rule.update(tracks)
+                h, w = frame.shape[:2]
+                with self._rule_lock:  # only tracks standing inside the zones count toward alerts
+                    hits = self.rule.update([t for t in tracks if self.zones.allows(t.box, h, w)])
                     confirmed = frozenset(self.rule.confirmed)
                 self.inference.add(ms)
                 r = FrameResult(idx, pos, frame, tracks, hits, read_t, ms, confirmed)
@@ -355,4 +364,5 @@ class Session:
                      for t in shown]
             alerting = frozenset(k for k, t in enumerate(shown) if t.track_id in r.confirmed)
             draw(img, items, alerting)
+            self.zones.draw(img)
         return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, params.get("quality", 80)])[1].tobytes()
