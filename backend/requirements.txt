@@ -1,7 +1,9 @@
 # Runtime. Install ONE ONNX Runtime build: onnxruntime-gpu (CUDA / TensorRT providers) or onnxruntime (CPU only).
-fastapi>=0.135,<1
+# pinned: these three generate docs/openapi.json, which a test compares byte for byte (and the tests ran on them)
+fastapi==0.135.2
+starlette==1.0.0
 uvicorn[standard]>=0.42,<1
-pydantic>=2.12,<3
+pydantic==2.12.5
 pydantic-settings>=2.13,<3
 python-multipart>=0.0.26
 aiosqlite>=0.22,<1
