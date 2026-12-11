@@ -375,7 +375,7 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALLOWED_VIDEO_EXT` | comma list | `mp4,avi,mkv,mov` | Upload types |
 | `DB_PATH` | path | `../data/backend.sqlite3` | SQLite database |
 | `SNAPSHOT_DIR`, `SNAPSHOT_PAD` | path, float | `../data/snapshots`, `0.5` | Alert crops and their context margin (fraction of box size) |
-| `ALERT_CLIPS` | bool | `false` | Save an animated WebP per alert: `ALERT_CLIP_PRE_S` before to `ALERT_CLIP_POST_S` after, at `ALERT_CLIP_FPS`, `ALERT_CLIP_WIDTH` px wide, with boxes and zones drawn. Costs CPU (a few hundred ms per clip in a worker thread), memory for the pre-alert frames, and disk (about 100–500 KB per clip); deleted with the session |
+| `ALERT_CLIPS` | bool | `false` | Save an animated WebP per alert: `ALERT_CLIP_PRE_S` before to `ALERT_CLIP_POST_S` after, at `ALERT_CLIP_FPS`, `ALERT_CLIP_WIDTH` px wide, with boxes and zones drawn. Costs CPU (a few hundred ms per clip in a worker thread), memory for the pre-alert frames, and disk (about 0.5–1 MB per clip at the defaults; 670 KB on average for the MONET demo clip); deleted with the session |
 | `ALERT_CLIP_PRE_S`, `ALERT_CLIP_POST_S` | float | `2`, `2` | Seconds before and after the alert (0–10) |
 | `ALERT_CLIP_FPS`, `ALERT_CLIP_WIDTH` | float, int | `8`, `480` | Clip frame rate and width |
 | `CAMERA_HFOV_DEG` | float | `45` | Horizontal field of view of the thermal camera, for alert positions (DJI Zenmuse XT2 13 mm: about 45°; set yours) |

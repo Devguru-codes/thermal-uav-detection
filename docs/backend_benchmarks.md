@@ -61,6 +61,18 @@ Model alone (pre + forward + post in one thread, `scripts/benchmark.py model --f
 
 These numbers are lower than the table above because another heavy process was using the CPU during this run; the comparison is fair because both versions ran under it. Not done: hardware video decoding (decode is 1.2 ms a frame on these clips), a third thread for tracking, and CUDA graphs / I/O binding in ONNX Runtime.
 
+## With the 11 Dec features on (TensorRT FP16)
+
+MONET dirt-road clip, alert merging at its default and `ALERT_CLIPS=true`, background CPU load lighter than in the tables above:
+
+| Mode | Processed / read | Dropped | fps | Latency p95 | Alerts |
+|---|---|---|---|---|---|
+| as fast as possible | 900 / 900 | 0 | 96.1 (peak 115) | 47 ms | 38 |
+| real time | 900 / 900 | 0 | 29.6 | 32 ms | 38 |
+
+- **Alert merging:** 38 alerts on this clip instead of 88 before (−57%); the Kaggle study on the full MONET test sequences measured −37% with no person losing their own alert ([report](../research/reports/alert_merge_2026-12-11.md)).
+- **Clips:** every alert got its clip, written in worker threads without slowing the real-time run; about 670 KB each at the defaults.
+
 ## /detect under concurrent load (server, TensorRT FP16)
 
 `python scripts/benchmark.py load --image <800x600 PNG> --concurrency 1 4 16 -n 200`
@@ -76,7 +88,7 @@ These numbers are lower than the table above because another heavy process was u
 
 ## Test suite
 
-`pytest` (72 tests, about 45 s including real-model and GPU tests), statement coverage of `app/` **94%**:
+`pytest` (93 tests, about 60 s including real-model and GPU tests), statement coverage of `app/` **95%**:
 
 | Area | Covered by |
 |---|---|
