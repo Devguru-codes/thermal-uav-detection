@@ -231,7 +231,7 @@ def test_lost_stream_fails_the_session_and_hides_its_password(tmp_path, monkeypa
 
     video = make_video(tmp_path / "cam.avi", frames=20)  # stands in for a camera that drops after 20 frames
     monkeypatch.setattr(manager, "open_source", lambda *a: FrameSource(cv2.VideoCapture(str(video)), True, "stream"))
-    s = make_settings(tmp_path, allowed_source_types=["stream"])
+    s = make_settings(tmp_path, allowed_source_types=["stream"], stream_reconnect_s=0)
     with TestClient(create_app(s, detector=FakeDetector())) as c:
         r = c.post(f"{P}/sessions", json={"source": {"type": "stream", "url": "rtsp://op:s3cret@cam.local:554/live"}})
         assert r.status_code == 201 and r.json()["source"]["url"] == "rtsp://op:***@cam.local:554/live"
@@ -313,3 +313,49 @@ def test_old_database_gets_new_columns(tmp_path):
     with sqlite3.connect(db) as conn:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(alerts)")}
     assert {"reason", "frame", "frame_boxes"} <= cols
+
+
+def test_lost_stream_reconnects_and_keeps_running(tmp_path, monkeypatch):
+    from app.pipeline import manager
+    from app.pipeline.sources import FrameSource
+
+    video = make_video(tmp_path / "cam.avi", frames=15)  # "drops" every 15 frames; reopening works each time
+    monkeypatch.setattr(manager, "open_source",
+                        lambda *a: FrameSource(cv2.VideoCapture(str(video)), True, "stream", str(video), 1.0))
+    s = make_settings(tmp_path, allowed_source_types=["stream"], stream_reconnect_s=5)
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        sid = c.post(f"{P}/sessions", json={"source": {"type": "stream", "url": "rtsp://cam.local/live"}}).json()["id"]
+        end = time.time() + 15
+        while (st := c.get(f"{P}/sessions/{sid}").json())["stats"]["reconnects"] < 1 and time.time() < end:
+            time.sleep(0.1)
+        assert st["status"] == "running" and st["stats"]["reconnects"] >= 1 and st["stats"]["frames_read"] > 15
+        c.post(f"{P}/sessions/{sid}/stop")
+        assert wait_status(c, sid, {"stopped", "failed"})["status"] == "stopped"
+
+
+class SeesFrames(FakeDetector):
+    """Records the mean brightness of what the model is given."""
+
+    def __init__(self):
+        super().__init__()
+        self.seen = []
+
+    def prepare(self, frame):
+        self.seen.append(float(frame.mean()))
+        return frame
+
+
+def test_black_hot_is_inverted_for_the_model_only(tmp_path):
+    s = make_settings(tmp_path)
+    det = SeesFrames()
+    with TestClient(create_app(s, detector=det)) as c:
+        vid = upload(c, make_video(tmp_path / "v.avi", frames=10))  # background grey 60
+        sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": vid["video_id"]},
+                                            "realtime": False, "polarity": "black_hot"}).json()["id"]
+        st = wait_status(c, sid, {"finished"})
+        assert st["polarity"] == "black_hot" and min(det.seen) > 150  # model saw 255 - 60
+        det.seen.clear()
+        img = cv2.imencode(".png", np.full((64, 64), 60, np.uint8))[1].tobytes()
+        r = c.post(f"{P}/detect", params={"polarity": "black_hot"}, files={"file": ("a.png", img, "image/png")})
+        assert r.status_code == 200 and det.seen[0] > 150
+        assert c.get(f"{P}/sessions/{sid}").json()["polarity"] == "black_hot"  # from the database once ended

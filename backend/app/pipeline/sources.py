@@ -16,8 +16,10 @@ class FrameSource:
     """Wraps cv2.VideoCapture. read() returns (frame, position_s) or None at the end. Not thread-safe:
     one reader thread owns it."""
 
-    def __init__(self, cap: cv2.VideoCapture, live: bool, label: str):
+    def __init__(self, cap: cv2.VideoCapture, live: bool, label: str, target: str | int | None = None,
+                 timeout_s: float = 10.0):
         self.cap, self.live, self.label = cap, live, label
+        self._target, self._timeout_s = target, timeout_s  # for reopen()
         fps = cap.get(cv2.CAP_PROP_FPS)
         self.fps = float(fps) if fps and 1 <= fps <= 240 else 30.0  # streams often report 0 or junk
         self.size = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
@@ -34,6 +36,18 @@ class FrameSource:
     def rewind(self) -> bool:
         return not self.live and self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
 
+    def reopen(self) -> bool:
+        """Connect again to the same stream or camera (after it dropped). False if it is still unreachable."""
+        if self._target is None:
+            return False
+        cap = _open(self._target, self._timeout_s)
+        if not cap.isOpened():
+            cap.release()
+            return False
+        self.cap.release()
+        self.cap = cap
+        return True
+
     def close(self) -> None:
         self.cap.release()
 
@@ -49,11 +63,12 @@ def _open(target: str | int, timeout_s: float) -> cv2.VideoCapture:
 def open_source(kind: str, target: str | int | Path, timeout_s: float, max_pixels: int) -> FrameSource:
     """Open, check the frame size and that one frame can be read (then rewind files). ApiError 400/413 if not."""
     live = kind in ("stream", "webcam")
-    cap = _open(target if isinstance(target, int) else str(target), timeout_s)
+    target = target if isinstance(target, int) else str(target)
+    cap = _open(target, timeout_s)
     if not cap.isOpened():
         cap.release()
         raise ApiError(400, "bad_source", f"Could not open the {kind} source")
-    src = FrameSource(cap, live, kind)
+    src = FrameSource(cap, live, kind, target, timeout_s)
     try:
         check_pixels(*src.size, max_pixels, f"The {kind} source's frame")
         if not live:

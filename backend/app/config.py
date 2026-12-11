@@ -85,6 +85,7 @@ class Settings(BaseSettings):
     result_queue_size: int = Field(64, ge=1)  # processed frames waiting for the event loop; display-only frames drop
     event_queue_size: int = Field(256, ge=1)  # per SSE client
     source_timeout_s: float = Field(10, gt=0)  # open/read timeout for streams
+    stream_reconnect_s: float = Field(30, ge=0)  # keep retrying a lost stream/camera this long; 0 = fail at once
     allowed_source_types: Annotated[list[SourceType], NoDecode] = ["video", "file"]
     source_allowed_dirs: Annotated[list[Path], NoDecode] = [Path("../data/videos")]
     upload_dir: Path = Path("../data/uploads")

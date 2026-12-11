@@ -34,5 +34,6 @@ def session_out(row: dict) -> dict:
     stats = {"frames_read": 0, "frames_processed": 0, "frames_dropped": 0, "fps": 0.0, "inference_ms_p50": None,
              "latency_ms_p95": None, "alerts_total": 0, "viewers": 0} | (row.get("stats") or {})
     return {"id": row["id"], "status": row["status"], "source": public_source(row["source"]), "alert": row["alert"],
-            "conf_threshold": row["conf_threshold"], "created_at": row["created_at"],
+            "conf_threshold": row["conf_threshold"], "polarity": row["options"].get("polarity", "white_hot"),
+            "created_at": row["created_at"],
             "started_at": row["started_at"], "ended_at": row["ended_at"], "error": row["error"], "stats": stats}

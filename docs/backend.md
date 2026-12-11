@@ -126,6 +126,7 @@ No auth. Always `200` while the process runs.
 | `conf` | query | float | no | `CONF_THRESHOLD` | 0 < conf ≤ 1 |
 | `classes` | query | string | no | all | Comma list of class names, e.g. `Person,Car` |
 | `format` | query | string | no | `json` | `json` or `jpeg` (returns the image with boxes drawn) |
+| `polarity` | query | string | no | `white_hot` | `black_hot` inverts the image for the model only (the model was trained on white-hot imagery and scores near zero on black-hot) |
 
 `200` JSON:
 
@@ -175,6 +176,7 @@ Starts reading the source, detecting, tracking and raising alerts.
 | `realtime` | bool | no | `true` | For files: pace frames at the clip's fps (`false` = as fast as possible, for benchmarks) |
 | `loop` | bool | no | `false` | For files: restart at the end |
 | `max_fps` | float or null | no | `null` | Cap on processed frames per second |
+| `polarity` | string | no | `white_hot` | `black_hot` for cameras that show heat as dark: frames are inverted for the model only; video, snapshots and exports keep the camera's look |
 
 `201` returns a **Session**:
 
@@ -187,7 +189,8 @@ Starts reading the source, detecting, tracking and raising alerts.
 | `conf_threshold` | float | In force |
 | `created_at`, `started_at`, `ended_at` | string or null | Times |
 | `error` | string or null | Reason when `failed` |
-| `stats` | object | `{frames_read, frames_processed, frames_dropped, fps, inference_ms_p50, latency_ms_p95, alerts_total, viewers}` |
+| `polarity` | string | In force |
+| `stats` | object | `{frames_read, frames_processed, frames_dropped, fps, inference_ms_p50, latency_ms_p95, alerts_total, viewers, reconnects}`; `reconnects` counts how often a stream or camera came back |
 
 Errors: `400`, `404` (unknown `video_id`), `409 session_limit` (more than `MAX_SESSIONS`), `413` (frames over `MAX_FRAME_PIXELS`), `422`, `503`.
 
@@ -230,6 +233,8 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 | `session.stats` | Session `stats` object plus `session_id` | Every `STATS_INTERVAL_S` seconds |
 | `alert.created` | An **Alert** | A track is confirmed by the N-of-M rule (after the row is saved) |
 | `alert.decided` | An **Alert** with its `decision` | After `POST /alerts/{id}/decision` |
+| `source.reconnecting` | `{"session_id"}` | A stream or camera stopped sending frames; retrying for `STREAM_RECONNECT_S` |
+| `source.reconnected` | `{"session_id", "reconnects"}` | It came back; the session goes on (the session fails if it does not) |
 
 ### GET /sessions/{session_id}/summary
 
@@ -332,6 +337,7 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `RESULT_QUEUE_SIZE` | int | `64` | Processed frames waiting for the event loop; past it, frames without a new alert skip display (counted) |
 | `EVENT_QUEUE_SIZE` | int | `256` | Events buffered per SSE client; a stalled client loses its oldest |
 | `SOURCE_TIMEOUT_S` | float | `10` | Open/read timeout for RTSP/HTTP sources |
+| `STREAM_RECONNECT_S` | float | `30` | How long to keep reconnecting a lost stream or camera (backoff 1, 2, 4, then every 5 s) before the session fails; `0` = fail at once |
 | `ALLOWED_SOURCE_TYPES` | comma list | `video,file` | Enabled source types |
 | `SOURCE_ALLOWED_DIRS` | comma list of paths | `../data/videos` | Folders `file` sources may read |
 | `UPLOAD_DIR` | path | `../data/uploads` | Uploaded clips |

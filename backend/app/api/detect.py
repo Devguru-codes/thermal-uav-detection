@@ -13,7 +13,7 @@ from fastapi.responses import Response
 
 from ..errors import ApiError
 from ..inference.processing import draw, to_bgr8
-from ..schemas import DetectOut, ErrorOut
+from ..schemas import DetectOut, ErrorOut, Polarity
 from ..security import require_api_key
 from ..storage.files import check_pixels, extension, image_size, read_limited
 
@@ -55,6 +55,7 @@ async def detect(
     conf: float | None = Query(None, gt=0, le=1, description="Score threshold (default CONF_THRESHOLD)"),
     classes: str | None = Query(None, description="Comma list of class names to keep"),
     format: Literal["json", "jpeg"] = Query("json", description="json, or the image with boxes drawn"),
+    polarity: Polarity = Query("white_hot", description="black_hot images are inverted for the model only"),
 ):
     t0 = time.perf_counter()
     state = request.app.state
@@ -64,7 +65,8 @@ async def detect(
     keep = parse_classes(classes, det.classes)
     data = await read_limited(file, s.max_image_mb << 20)
     img = await asyncio.to_thread(_decode, data, s.max_frame_pixels)
-    dets, infer_ms = await asyncio.to_thread(det.detect, img, conf or s.conf_threshold, keep)
+    model_img = cv2.bitwise_not(to_bgr8(img)) if polarity == "black_hot" else img
+    dets, infer_ms = await asyncio.to_thread(det.detect, model_img, conf or s.conf_threshold, keep)
     if format == "jpeg":
         body = await asyncio.to_thread(_annotate, img, dets, det.classes)
         state.metrics.detect.add((time.perf_counter() - t0) * 1000)

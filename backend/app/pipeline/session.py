@@ -56,7 +56,7 @@ class Session:
         self.tracker = Tracker.from_settings(settings)
         self.status, self.error = "starting", None
         self.created_at, self.started_at, self.ended_at = now_iso(), None, None
-        self.frames_read = self.frames_processed = self.alerts_total = 0
+        self.frames_read = self.frames_processed = self.alerts_total = self.reconnects = 0
         # one drop counter per thread (reader / event loop): += from two threads can lose counts
         self._dropped_read = self._dropped_display = 0
         self.inference, self.latency = Window(512), Window(512)
@@ -92,11 +92,12 @@ class Session:
                 "frames_dropped": self.frames_dropped, "fps": round(fps, 2),
                 "inference_ms_p50": self.inference.percentiles()["p50"],
                 "latency_ms_p95": self.latency.percentiles()["p95"], "alerts_total": self.alerts_total,
-                "viewers": self.broadcaster.viewers + self.events.subscribers}
+                "viewers": self.broadcaster.viewers + self.events.subscribers, "reconnects": self.reconnects}
 
     def to_dict(self) -> dict:
         return {"id": self.id, "status": self.status, "source": public_source(self.spec.source.model_dump()),
-                "alert": self.alert_rule, "conf_threshold": self.conf, "created_at": self.created_at,
+                "alert": self.alert_rule, "conf_threshold": self.conf, "polarity": self.spec.polarity,
+                "created_at": self.created_at,
                 "started_at": self.started_at, "ended_at": self.ended_at, "error": self.error, "stats": self.stats()}
 
     async def start(self) -> None:
@@ -105,11 +106,11 @@ class Session:
                                       "source": public_source(self.spec.source.model_dump()),
                                       "alert": self.alert_rule, "conf_threshold": self.conf,
                                       "options": {"realtime": self.spec.realtime, "loop": self.spec.loop,
-                                                  "max_fps": self.spec.max_fps},
+                                                  "max_fps": self.spec.max_fps, "polarity": self.spec.polarity},
                                       "created_at": self.created_at})
         self.started_at = now_iso()
         await self._set_status("running", started_at=self.started_at)
-        self._threads = [threading.Thread(target=self._read_loop, name=f"{self.id}-read", daemon=True),
+        self._threads = [threading.Thread(target=self._read_loop, args=(loop,), name=f"{self.id}-read", daemon=True),
                          threading.Thread(target=self._infer_loop, args=(loop,), name=f"{self.id}-infer",
                                           daemon=True)]
         for t in self._threads:
@@ -131,8 +132,9 @@ class Session:
             self.rule.reconfigure(n, m, threshold)
 
     # ---- threads ----
-    def _read_loop(self) -> None:
+    def _read_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         spec, src = self.spec, self.source
+        invert = spec.polarity == "black_hot"
         try:
             if spec.realtime and not src.live:
                 cap_fps = min(src.fps, spec.max_fps or src.fps)
@@ -146,7 +148,11 @@ class Session:
                     if spec.loop and src.rewind():
                         continue
                     if src.live and not self._stop.is_set():  # a camera or stream has no natural end
-                        self.error = "the stream stopped sending frames (disconnected or timed out)"
+                        if self._reconnect(loop):
+                            continue
+                    if src.live and not self._stop.is_set():  # gave up (a stop request is not a failure)
+                        self.error = (f"the stream stopped sending frames and did not come back within "
+                                      f"{self.settings.stream_reconnect_s:g} s (STREAM_RECONNECT_S)")
                     break
                 frame = item[0]
                 if frame.shape[0] * frame.shape[1] > self.settings.max_frame_pixels:  # streams can change size
@@ -166,12 +172,27 @@ class Session:
                 self.frames_read += 1
                 read_t = time.monotonic()
                 # pre-process here, so it overlaps the inference thread's forward pass on the previous frame
-                self._put((self.frames_read - 1, item[1], frame, read_t, self.detector.prepare(frame)))
+                model_frame = cv2.bitwise_not(frame) if invert else frame  # the operator still sees the camera's view
+                self._put((self.frames_read - 1, item[1], frame, read_t, self.detector.prepare(model_frame)))
         except Exception as e:  # noqa: BLE001
             log.exception("reader failed")
             self.error = f"source error: {e}"
         finally:
             self._put(_END, end=True)
+
+    def _reconnect(self, loop: asyncio.AbstractEventLoop) -> bool:
+        """A lost stream or camera: retry with backoff (1, 2, 4, then every 5 s) for STREAM_RECONNECT_S."""
+        deadline, wait = time.monotonic() + self.settings.stream_reconnect_s, 1.0
+        if deadline > time.monotonic():
+            loop.call_soon_threadsafe(self.events.publish, "source.reconnecting", {"session_id": self.id})
+        while (left := deadline - time.monotonic()) > 0 and not self._stop.wait(min(wait, left)):
+            if self.source.reopen():
+                self.reconnects += 1
+                loop.call_soon_threadsafe(self.events.publish, "source.reconnected",
+                                          {"session_id": self.id, "reconnects": self.reconnects})
+                return True
+            wait = min(wait * 2, 5.0)
+        return False
 
     def _put(self, item, end: bool = False) -> None:
         """Real time / live: a full queue drops its oldest frame (counted). Otherwise block. The end marker always

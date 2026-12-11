@@ -144,8 +144,12 @@ class AlertRulePatch(_Model):
     threshold: float | None = Field(None, gt=0, le=1)
 
 
+Polarity = Literal["white_hot", "black_hot"]
+
+
 class SessionCreate(_Model):
     source: SourceSpec
+    polarity: Polarity = Field("white_hot", description="black_hot frames are inverted for the model only")
     alert: AlertRuleIn | None = None
     conf_threshold: float | None = Field(None, gt=0, le=1)
     realtime: bool = True
@@ -162,6 +166,7 @@ class SessionStats(_Model):
     latency_ms_p95: float | None = None
     alerts_total: int = 0
     viewers: int = 0
+    reconnects: int = 0
 
 
 SessionStatus = Literal["starting", "running", "stopping", "stopped", "finished", "failed"]
@@ -173,6 +178,7 @@ class Session(_Model):
     source: SourceSpec
     alert: AlertRuleIn
     conf_threshold: float
+    polarity: Polarity = "white_hot"
     created_at: str
     started_at: str | None = None
     ended_at: str | None = None
