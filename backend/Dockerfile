@@ -29,5 +29,6 @@ USER app
 # the server refuses to start without API_KEY rather than open the API to the network
 ENV HOST=0.0.0.0 PORT=8000 PROVIDER=cpu PRECISION=fp32 APP_ENV=production
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}{os.environ.get(\"API_PREFIX\", \"/api/v1\")}/health')"
+# the prefix is tidied exactly as Settings does (app/config.py), so any accepted API_PREFIX works
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}{(\"/\" + os.environ.get(\"API_PREFIX\", \"/api/v1\").strip(\"/\")).rstrip(\"/\")}/health')"
 CMD ["sh", "-c", "python /app/models/download.py && python -m app"]
