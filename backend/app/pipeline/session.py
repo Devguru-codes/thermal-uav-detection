@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import queue
 import threading
 import time
@@ -74,6 +75,10 @@ class Session:
         self.broadcaster = FrameBroadcaster(self._encode)
         self.events = EventBus(settings.event_queue_size)
         self._tasks: list[asyncio.Task] = []
+        # evidence clips: the last ALERT_CLIP_PRE_S of results, and alerts still collecting their after-frames
+        self._recent: deque[FrameResult] = deque(maxlen=max(1, math.ceil(settings.alert_clip_pre_s * source.fps)))
+        self._clip_jobs: list[dict] = []
+        self._clip_tasks: set[asyncio.Task] = set()
         self.done = asyncio.Event()
         self._drop_oldest = spec.realtime or source.live
 
@@ -272,6 +277,8 @@ class Session:
                 for h in r.hits:
                     if h.new:
                         await self._raise_alert(r, h)
+                if self.settings.alert_clips:
+                    self._collect_clip_frames(r)
                 self.broadcaster.publish(r)
                 self.latency.add((time.monotonic() - r.read_t) * 1000)
         except Exception as e:  # noqa: BLE001
@@ -298,6 +305,44 @@ class Session:
             **self._position(r, h.track.box)})
         self.alerts_total += 1
         self.events.publish("alert.created", alert_out(row, self.settings.api_prefix))
+        if self.settings.alert_clips:  # the alert's own frame and the after-frames are added by _collect_clip_frames
+            self._clip_jobs.append({"id": aid, "frames": list(self._recent),
+                                    "left": math.ceil(self.settings.alert_clip_post_s * self.source.fps) + 1})
+
+    def _collect_clip_frames(self, r: FrameResult) -> None:
+        for job in self._clip_jobs:
+            job["frames"].append(r)
+            job["left"] -= 1
+        for job in [j for j in self._clip_jobs if j["left"] <= 0]:
+            self._clip_jobs.remove(job)
+            self._start_clip(job)
+        self._recent.append(r)
+
+    def _start_clip(self, job: dict) -> None:
+        task = asyncio.create_task(self._write_clip(job))
+        self._clip_tasks.add(task)
+        task.add_done_callback(self._clip_tasks.discard)
+
+    async def _write_clip(self, job: dict) -> None:
+        try:
+            path = await asyncio.to_thread(self._save_clip, job["id"], job["frames"])
+            row = await self.db.set_alert_clip(job["id"], path)
+            if row and not self.events.closed:
+                self.events.publish("alert.clip_ready", alert_out(row, self.settings.api_prefix))
+        except Exception:  # noqa: BLE001 - a lost clip must not stop the session
+            log.exception("clip for %s failed", job["id"])
+
+    def _save_clip(self, alert_id: str, frames: list[FrameResult]) -> str:
+        from PIL import Image
+
+        step = max(1, round(self.source.fps / self.settings.alert_clip_fps))
+        params = {"draw": "all", "width": self.settings.alert_clip_width}
+        imgs = [Image.fromarray(cv2.cvtColor(self._render(f, params), cv2.COLOR_BGR2RGB)) for f in frames[::step]]
+        path = self.settings.snapshot_dir / self.id / f"{alert_id}_clip.webp"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        imgs[0].save(path, "WEBP", save_all=True, append_images=imgs[1:], loop=0, quality=60,
+                     duration=round(1000 * step / self.source.fps))
+        return str(path)
 
     def _position(self, r: FrameResult, box) -> dict:
         """Where the alert's feet are on the ground, from the flight log at this video time (empty without one).
@@ -352,6 +397,11 @@ class Session:
     async def _finish(self) -> None:
         for t in self._threads:
             await asyncio.to_thread(t.join, 5)
+        for job in self._clip_jobs:  # the session ended before these alerts had all their after-frames
+            self._start_clip(job)
+        self._clip_jobs.clear()
+        if self._clip_tasks:
+            await asyncio.gather(*self._clip_tasks, return_exceptions=True)
         self.source.close()
         self.ended_at = now_iso()
         status = "failed" if self.error else ("stopped" if self.status == "stopping" else "finished")
@@ -369,6 +419,11 @@ class Session:
                  self.frames_dropped, self.alerts_total)
 
     def _encode(self, r: FrameResult, params: dict) -> bytes:
+        img = self._render(r, params)
+        return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, params.get("quality", 80)])[1].tobytes()
+
+    def _render(self, r: FrameResult, params: dict) -> np.ndarray:
+        """The frame as viewers see it: resized to params["width"], with boxes and zones unless draw is "none"."""
         img = to_bgr8(r.frame)
         mode, width, scale = params.get("draw", "all"), params.get("width"), 1.0
         if width and width != img.shape[1]:  # resize first: drawing and encoding then touch fewer pixels
@@ -384,4 +439,4 @@ class Session:
             alerting = frozenset(k for k, t in enumerate(shown) if t.track_id in r.confirmed)
             draw(img, items, alerting)
             self.zones.draw(img)
-        return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, params.get("quality", 80)])[1].tobytes()
+        return img

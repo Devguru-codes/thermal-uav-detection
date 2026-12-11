@@ -47,6 +47,16 @@ async def snapshot(request: Request, alert_id: str):
     return FileResponse(row["snapshot"], media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
+@router.get("/alerts/{alert_id}/clip.webp", dependencies=[Depends(require_api_key_or_query)],
+            response_class=FileResponse, responses={200: {"content": {"image/webp": {}}}, 404: {"model": ErrorOut}})
+async def clip(request: Request, alert_id: str):
+    """Animated WebP of the seconds around the alert (ALERT_CLIPS); plays in an <img>."""
+    row = await request.app.state.db.get_alert(alert_id)
+    if row is None or not row.get("clip") or not Path(row["clip"]).is_file():
+        raise not_found("clip of alert", alert_id)
+    return FileResponse(row["clip"], media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
+
+
 @router.post("/alerts/{alert_id}/decision", response_model=Alert, dependencies=auth,
              responses={404: {"model": ErrorOut}, 409: {"model": ErrorOut}, 422: {"model": ErrorOut}})
 async def decide(request: Request, alert_id: str, body: DecisionIn):

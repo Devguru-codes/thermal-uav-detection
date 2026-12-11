@@ -131,6 +131,7 @@ function attach(s) {
   events.addEventListener("session.stats", (e) => showStats(JSON.parse(e.data)));
   events.addEventListener("alert.created", (e) => upsertAlert(JSON.parse(e.data)));
   events.addEventListener("alert.decided", (e) => upsertAlert(JSON.parse(e.data)));
+  events.addEventListener("alert.clip_ready", (e) => upsertAlert(JSON.parse(e.data)));
 }
 
 async function syncAlerts(id) {
@@ -187,7 +188,7 @@ function upsertAlert(a) {
   }
   li.className = `alert ${a.status}`;
   const img = document.createElement("img");
-  img.src = withKey(apiUrl(a.snapshot_url));
+  img.src = withKey(apiUrl(a.clip_url || a.snapshot_url));  // the evidence clip once it is ready (ALERT_CLIPS)
   img.alt = `Snapshot of alert on track ${a.track_id}`;
   img.loading = "lazy";
   const meta = document.createElement("div");

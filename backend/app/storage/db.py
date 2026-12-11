@@ -36,7 +36,8 @@ CREATE INDEX IF NOT EXISTS alerts_status ON alerts (status);
 # columns added after the first release: (table, column, type); applied at start-up if missing
 MIGRATIONS = [("alerts", "reason", "TEXT"), ("alerts", "frame", "TEXT"), ("alerts", "frame_boxes", "TEXT"),
               ("alerts", "lat", "REAL"), ("alerts", "lon", "REAL"), ("alerts", "geo_method", "TEXT"),
-              ("videos", "telemetry", "TEXT"), ("videos", "telemetry_samples", "INTEGER NOT NULL DEFAULT 0")]
+              ("videos", "telemetry", "TEXT"), ("videos", "telemetry_samples", "INTEGER NOT NULL DEFAULT 0"),
+              ("alerts", "clip", "TEXT")]
 
 
 class AlreadyDecided(Exception):
@@ -181,6 +182,11 @@ class Database:
              a.get("geo_method")))
         await self.conn.commit()
         return await self.get_alert(a["id"])
+
+    async def set_alert_clip(self, alert_id: str, path: str) -> dict | None:
+        await self.conn.execute("UPDATE alerts SET clip=? WHERE id=?", (path, alert_id))
+        await self.conn.commit()
+        return await self.get_alert(alert_id)
 
     async def get_alert(self, alert_id: str) -> dict | None:
         row = await (await self.conn.execute("SELECT * FROM alerts WHERE id=?", (alert_id,))).fetchone()

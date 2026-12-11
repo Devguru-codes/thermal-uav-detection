@@ -271,6 +271,7 @@ class Alert(_Model):
     decision: DecisionOut | None
     snapshot_url: str
     position: Position | None = None
+    clip_url: str | None = None
 
 
 class Position(_Model):

@@ -67,6 +67,7 @@ Every 4xx and 5xx response uses the same shape:
 | GET | `/alerts` | List alerts with filters |
 | GET | `/alerts/{alert_id}` | One alert |
 | GET | `/alerts/{alert_id}/snapshot.jpg` | Frame crop saved when the alert fired |
+| GET | `/alerts/{alert_id}/clip.webp` | Animated clip of the seconds around the alert (`ALERT_CLIPS`) |
 | POST | `/alerts/{alert_id}/decision` | Operator confirms or dismisses an alert |
 
 ### GET /health
@@ -249,6 +250,7 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 | `session.stats` | Session `stats` object plus `session_id` | Every `STATS_INTERVAL_S` seconds |
 | `alert.created` | An **Alert** | A track is confirmed by the N-of-M rule (after the row is saved) |
 | `alert.decided` | An **Alert** with its `decision` | After `POST /alerts/{id}/decision` |
+| `alert.clip_ready` | An **Alert** with its `clip_url` | Its evidence clip is saved (`ALERT_CLIPS`; a few seconds after `alert.created`) |
 | `source.reconnecting` | `{"session_id"}` | A stream or camera stopped sending frames; retrying for `STREAM_RECONNECT_S` |
 | `source.reconnected` | `{"session_id", "reconnects"}` | It came back; the session goes on (the session fails if it does not) |
 
@@ -297,11 +299,16 @@ Returns `{"items": [Alert], "next_cursor": null}`, newest first.
 | `status` | string | `pending`, `confirmed`, `dismissed` |
 | `decision` | object or null | `{decision, reason, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
 | `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg`, without host: resolve it against the API's origin |
+| `clip_url` | string or null | Path of `/alerts/{id}/clip.webp` once the clip is saved (`ALERT_CLIPS`), else `null` |
 | `position` | object or null | `{lat, lon, method}` when the video has telemetry. `projected`: where the box's feet meet flat ground, from the drone's position, height above take-off, heading (`yaw`) and camera pitch (`DEFAULT_GIMBAL_PITCH_DEG` if not logged) with `CAMERA_HFOV_DEG`; error grows with oblique views, hills and distance. `drone`: the log has no heading, so only the drone's own position is given |
 
 ### GET /alerts/{alert_id}, GET /alerts/{alert_id}/snapshot.jpg
 
 The alert as above, or the JPEG crop (box plus `SNAPSHOT_PAD` context) saved when it fired.
+
+### GET /alerts/{alert_id}/clip.webp
+
+Animated WebP (loops; plays in an `<img>` in current browsers) of the seconds around the alert, with boxes and zones drawn. Only with `ALERT_CLIPS`; ready a few seconds after the alert (`alert.clip_ready` event). Accepts `?api_key=` like the snapshot. `404` if there is none.
 
 ### POST /alerts/{alert_id}/decision
 
@@ -363,6 +370,9 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALLOWED_VIDEO_EXT` | comma list | `mp4,avi,mkv,mov` | Upload types |
 | `DB_PATH` | path | `../data/backend.sqlite3` | SQLite database |
 | `SNAPSHOT_DIR`, `SNAPSHOT_PAD` | path, float | `../data/snapshots`, `0.5` | Alert crops and their context margin (fraction of box size) |
+| `ALERT_CLIPS` | bool | `false` | Save an animated WebP per alert: `ALERT_CLIP_PRE_S` before to `ALERT_CLIP_POST_S` after, at `ALERT_CLIP_FPS`, `ALERT_CLIP_WIDTH` px wide, with boxes and zones drawn. Costs CPU (a few hundred ms per clip in a worker thread), memory for the pre-alert frames, and disk (about 100–500 KB per clip); deleted with the session |
+| `ALERT_CLIP_PRE_S`, `ALERT_CLIP_POST_S` | float | `2`, `2` | Seconds before and after the alert (0–10) |
+| `ALERT_CLIP_FPS`, `ALERT_CLIP_WIDTH` | float, int | `8`, `480` | Clip frame rate and width |
 | `CAMERA_HFOV_DEG` | float | `45` | Horizontal field of view of the thermal camera, for alert positions (DJI Zenmuse XT2 13 mm: about 45°; set yours) |
 | `DEFAULT_GIMBAL_PITCH_DEG` | float | `-90` | Camera pitch when the flight log has none: `-90` = straight down, `0` = level |
 | `SAVE_ALERT_FRAMES` | bool | `true` | Also save each alert's full frame and every box on it (about 60 KB per alert at 640×512), for `training-export.zip`; deleted with the session |

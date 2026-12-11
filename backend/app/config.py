@@ -99,6 +99,11 @@ class Settings(BaseSettings):
     snapshot_dir: Path = Path("../data/snapshots")
     snapshot_pad: float = Field(0.5, ge=0, le=5)
     save_alert_frames: bool = True  # full frame + its boxes per alert, for the training export
+    alert_clips: bool = False  # animated WebP of the seconds around each alert (CPU and disk cost)
+    alert_clip_pre_s: float = Field(2.0, ge=0, le=10)
+    alert_clip_post_s: float = Field(2.0, ge=0, le=10)
+    alert_clip_fps: float = Field(8.0, gt=0, le=30)
+    alert_clip_width: int = Field(480, ge=160, le=1920)
     camera_hfov_deg: float = Field(45.0, gt=0, lt=180)  # thermal camera's horizontal field of view, for geolocation
     default_gimbal_pitch_deg: float = Field(-90.0, ge=-90, le=0)  # when telemetry has no pitch: -90 = straight down
 

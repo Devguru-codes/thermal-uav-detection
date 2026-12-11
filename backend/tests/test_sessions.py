@@ -424,3 +424,30 @@ def test_telemetry_gives_alert_positions(setup):
     assert a["position"] == {"lat": 26.5, "lon": 80.2, "method": "drone"}
     tel = (s.upload_dir).glob("*.telemetry.json")
     assert c.delete(f"{P}/videos/{vid}").status_code == 204 and not list(tel)  # deleted with the video
+
+
+def test_alert_clips(tmp_path):
+    from PIL import Image
+
+    s = make_settings(tmp_path, alert_clips=True, alert_clip_pre_s=0.5, alert_clip_post_s=0.5, alert_clip_fps=10,
+                      alert_clip_width=320)
+    with TestClient(create_app(s, detector=FakeDetector())) as c:
+        vid = upload(c, make_video(tmp_path / "v.avi", frames=60))
+        sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": vid["video_id"]},
+                                            "realtime": False}).json()["id"]
+        wait_status(c, sid, {"finished"})
+        a = c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"][0]
+        assert a["clip_url"].endswith(f"/alerts/{a['id']}/clip.webp")
+        r = c.get(a["clip_url"])
+        assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
+        im = Image.open(io.BytesIO(r.content))
+        assert im.n_frames >= 4 and im.size == (320, 256)  # about 1 s at 10 fps, resized to 320 wide
+
+
+def test_no_clips_by_default(setup):
+    c, video, *_ = setup
+    sid = c.post(f"{P}/sessions", json={"source": {"type": "video", "video_id": video["video_id"]},
+                                        "realtime": False}).json()["id"]
+    wait_status(c, sid, {"finished"})
+    a = c.get(f"{P}/alerts", params={"session_id": sid}).json()["items"][0]
+    assert a["clip_url"] is None and c.get(f"{P}/alerts/{a['id']}/clip.webp").status_code == 404

@@ -28,7 +28,8 @@ def alert_out(row: dict, api_prefix: str) -> dict:
             "frame_time_s": row["frame_time_s"], "created_at": row["created_at"], "status": row["status"],
             "decision": decision, "snapshot_url": f"{api_prefix}/alerts/{row['id']}/snapshot.jpg",
             "position": {"lat": row["lat"], "lon": row["lon"], "method": row["geo_method"]}
-            if row.get("lat") is not None else None}
+            if row.get("lat") is not None else None,
+            "clip_url": f"{api_prefix}/alerts/{row['id']}/clip.webp" if row.get("clip") else None}
 
 
 def session_out(row: dict) -> dict:
