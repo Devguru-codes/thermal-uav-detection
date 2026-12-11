@@ -41,7 +41,7 @@ docker build -f backend/Dockerfile -t thermal-backend .
 docker run -p 8000:8000 -v thermal-weights:/app/models/weights -v thermal-data:/app/data -e API_KEY=change-me thermal-backend
 ```
 
-The first start downloads the model into the `thermal-weights` volume (SHA-256 checked). Any setting can be passed with `-e`, for example `-e ALERT_CLIPS=true`. The image is CPU only; for a GPU, run the backend directly as above. The GitHub workflow (`.github/workflows/backend.yml`) builds this image on every push.
+The image runs as a non-root user in production mode, so it **refuses to start without `API_KEY`** (it listens on the network) and hides `/docs`. The first start downloads the model into the `thermal-weights` volume (SHA-256 checked). Any setting can be passed with `-e`, for example `-e ALERT_CLIPS=true`. The image is CPU only; for a GPU, run the backend directly as above. The GitHub workflow (`.github/workflows/backend.yml`) builds this image on every push.
 
 ## Continuous integration
 

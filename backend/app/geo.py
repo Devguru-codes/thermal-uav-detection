@@ -49,13 +49,12 @@ def parse_csv(text: str) -> list[dict]:
              "yaw": num(r, "yaw_deg"), "pitch": num(r, "pitch_deg")} for r in rows]
 
 
-def at_time(samples: list[dict], t: float) -> dict | None:
-    """The sample nearest to video time t (samples sorted by t)."""
-    if not samples:
-        return None
-    i = bisect.bisect_left([s["t"] for s in samples], t)
-    near = [s for s in samples[max(0, i - 1):i + 1]]
-    return min(near, key=lambda s: abs(s["t"] - t))
+def at_time(samples: list[dict], times: list[float], t: float, max_gap_s: float) -> dict | None:
+    """The sample nearest to video time t, or None if none is within max_gap_s (the log may stop before the video).
+    samples are sorted by time and times = [s["t"] for s in samples], built once by the caller."""
+    i = bisect.bisect_left(times, t)
+    near = min(samples[max(0, i - 1):i + 1], key=lambda s: abs(s["t"] - t), default=None)
+    return near if near is not None and abs(near["t"] - t) <= max_gap_s else None
 
 
 def pixel_to_ground(px: float, py: float, w: int, h: int, hfov_deg: float, lat: float, lon: float, alt: float,

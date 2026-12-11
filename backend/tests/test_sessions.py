@@ -359,6 +359,10 @@ def test_black_hot_is_inverted_for_the_model_only(tmp_path):
                                             "realtime": False, "polarity": "black_hot"}).json()["id"]
         st = wait_status(c, sid, {"finished"})
         assert st["polarity"] == "black_hot" and min(det.seen) > 150  # model saw 255 - 60
+        frames = list((s.snapshot_dir / sid).glob("*_frame.jpg"))
+        assert frames and cv2.imread(str(frames[0])).mean() > 150  # the export frame is the model's (inverted) view
+        crops = [p for p in (s.snapshot_dir / sid).glob("*.jpg") if not p.stem.endswith("_frame")]
+        assert crops and cv2.imread(str(crops[0])).mean() < 150  # the operator's snapshot keeps the camera's look
         det.seen.clear()
         img = cv2.imencode(".png", np.full((64, 64), 60, np.uint8))[1].tobytes()
         r = c.post(f"{P}/detect", params={"polarity": "black_hot"}, files={"file": ("a.png", img, "image/png")})

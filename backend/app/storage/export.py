@@ -14,6 +14,7 @@ Labels: the decided alert's own box is ground truth from the operator: kept as i
 when dismissed (so the frame teaches the model what is NOT a person there). Every other box is the model's own
 prediction on that frame: REVIEW THEM (for example in CVAT or Label Studio) before training, or they teach the
 model its own mistakes. decisions.csv says what each dismissed alert really was (reason).
+Frames are white-hot, as the model sees them: sessions run with polarity black_hot are exported inverted.
 """
 
 
@@ -31,7 +32,8 @@ def write_training_zip(rows: list[dict], classes: list[str], out: Path) -> int:
                 "frame_time_s", "operator", "note"])
     with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:  # JPEGs do not compress further
         for r in rows:
-            if r["status"] == "pending" or not r["frame"] or not Path(r["frame"]).is_file():
+            if r["status"] == "pending" or not r["frame"] or not Path(r["frame"]).is_file() \
+                    or r["class_name"] not in classes:  # an alert from a model with other class names
                 continue
             fb = json.loads(r["frame_boxes"])
             lines = [yolo_line(c, b, fb["w"], fb["h"]) for c, *b, tid in fb["boxes"] if tid != r["track_id"]]

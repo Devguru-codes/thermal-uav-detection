@@ -228,6 +228,10 @@ async def training_export(request: Request, session_id: str):
     rows = await request.app.state.db.all_alerts(session_id)
     fd, tmp = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
-    n = await asyncio.to_thread(write_training_zip, rows, request.app.state.detector.classes, Path(tmp))
+    try:
+        n = await asyncio.to_thread(write_training_zip, rows, request.app.state.detector.classes, Path(tmp))
+    except BaseException:
+        os.unlink(tmp)
+        raise
     return FileResponse(tmp, media_type="application/zip", filename=f"{session_id}_training.zip",
                         headers={"X-Images": str(n)}, background=BackgroundTask(os.unlink, tmp))

@@ -19,8 +19,15 @@ COPY backend/app app
 COPY frontend /app/frontend
 COPY models/download.py models/manifest.json /app/models/
 
-# every setting can be overridden with -e; HOST must listen outside the container
-ENV HOST=0.0.0.0 PORT=8000 PROVIDER=cpu PRECISION=fp32
+# not root; the volumes mounted on these folders inherit this owner when first created
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/models/weights /app/data \
+    && chown -R app:app /app/models /app/data
+USER app
+
+# every setting can be overridden with -e. HOST listens outside the container, so production mode is the default:
+# the server refuses to start without API_KEY rather than open the API to the network
+ENV HOST=0.0.0.0 PORT=8000 PROVIDER=cpu PRECISION=fp32 APP_ENV=production
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/api/v1/health')"
 CMD ["sh", "-c", "python /app/models/download.py && python -m app"]

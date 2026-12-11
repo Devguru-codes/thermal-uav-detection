@@ -50,6 +50,7 @@ class Session:
         self.id, self.spec, self.source, self.detector, self.db = session_id, spec, source, detector, db
         self.settings, self.metrics, self._on_end = settings, metrics, on_end
         self.telemetry = telemetry or []  # flight log samples sorted by video time, for alert positions
+        self._telemetry_times = [s["t"] for s in self.telemetry]
         alert = spec.alert or {"n": settings.alert_n, "m": settings.alert_m, "threshold": settings.alert_threshold}
         alert = alert if isinstance(alert, dict) else alert.model_dump()
         names = detector.classes
@@ -347,7 +348,7 @@ class Session:
     def _position(self, r: FrameResult, box) -> dict:
         """Where the alert's feet are on the ground, from the flight log at this video time (empty without one).
         Without a logged heading only the drone's own position is known ("drone")."""
-        s = at_time(self.telemetry, r.pos_s)
+        s = at_time(self.telemetry, self._telemetry_times, r.pos_s, self.settings.telemetry_max_gap_s)
         if s is None:
             return {}
         pos = None
@@ -366,7 +367,10 @@ class Session:
         if not self.settings.save_alert_frames:
             return snapshot, None
         path = self.settings.snapshot_dir / self.id / f"{alert_id}_frame.jpg"
-        if not cv2.imwrite(str(path), to_bgr8(frame), [cv2.IMWRITE_JPEG_QUALITY, 95]):
+        img = to_bgr8(frame)
+        if self.spec.polarity == "black_hot":  # export the model's view (white-hot), so retraining stays in its domain
+            img = cv2.bitwise_not(img)
+        if not cv2.imwrite(str(path), img, [cv2.IMWRITE_JPEG_QUALITY, 95]):
             raise OSError(f"could not write {path}")
         return snapshot, str(path)
 

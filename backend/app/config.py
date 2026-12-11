@@ -105,6 +105,7 @@ class Settings(BaseSettings):
     alert_clip_fps: float = Field(8.0, gt=0, le=30)
     alert_clip_width: int = Field(480, ge=160, le=1920)
     camera_hfov_deg: float = Field(45.0, gt=0, lt=180)  # thermal camera's horizontal field of view, for geolocation
+    telemetry_max_gap_s: float = Field(2.0, gt=0)  # no position if the flight log has no sample this close in time
     default_gimbal_pitch_deg: float = Field(-90.0, ge=-90, le=0)  # when telemetry has no pitch: -90 = straight down
 
     # streaming

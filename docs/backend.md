@@ -275,7 +275,7 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 
 ### GET /sessions/{session_id}/training-export.zip
 
-`application/zip` with every decided alert that has a saved frame (`SAVE_ALERT_FRAMES`), as a YOLO dataset to review and retrain on: `images/<alert_id>.jpg` (full frame), `labels/<alert_id>.txt`, `data.yaml`, `decisions.csv` and `README.txt`. In each label file the decided alert's own box is the operator's ground truth (kept when confirmed, removed when dismissed); every other box is the model's prediction on that frame and must be reviewed before training. Header `X-Images` gives the image count. `404` for an unknown session. Pending alerts are left out.
+`application/zip` with every decided alert that has a saved frame (`SAVE_ALERT_FRAMES`), as a YOLO dataset to review and retrain on: `images/<alert_id>.jpg` (full frame), `labels/<alert_id>.txt`, `data.yaml`, `decisions.csv` and `README.txt`. In each label file the decided alert's own box is the operator's ground truth (kept when confirmed, removed when dismissed); every other box is the model's prediction on that frame and must be reviewed before training. Frames are white-hot as the model sees them (black-hot sessions are exported inverted). Alerts whose class the current model does not have are left out. Header `X-Images` gives the image count. `404` for an unknown session. Pending alerts are left out.
 
 ### GET /alerts
 
@@ -305,7 +305,7 @@ Returns `{"items": [Alert], "next_cursor": null}`, newest first.
 | `decision` | object or null | `{decision, reason, note, operator, decided_at, decision_s}`; `decision_s` = seconds from alert to decision |
 | `snapshot_url` | string | Path of `/alerts/{id}/snapshot.jpg`, without host: resolve it against the API's origin |
 | `clip_url` | string or null | Path of `/alerts/{id}/clip.webp` once the clip is saved (`ALERT_CLIPS`), else `null` |
-| `position` | object or null | `{lat, lon, method}` when the video has telemetry. `projected`: where the box's feet meet flat ground, from the drone's position, height above take-off, heading (`yaw`) and camera pitch (`DEFAULT_GIMBAL_PITCH_DEG` if not logged) with `CAMERA_HFOV_DEG`; error grows with oblique views, hills and distance. `drone`: the log has no heading, so only the drone's own position is given |
+| `position` | object or null | `{lat, lon, method}` when the video has telemetry within `TELEMETRY_MAX_GAP_S` of the alert. `projected`: where the box's feet meet flat ground, from the drone's position, height above take-off, heading (`yaw`) and camera pitch (`DEFAULT_GIMBAL_PITCH_DEG` if not logged) with `CAMERA_HFOV_DEG`; error grows with oblique views, hills and distance. `drone`: the log has no heading, so only the drone's own position is given |
 
 ### GET /alerts/{alert_id}, GET /alerts/{alert_id}/snapshot.jpg
 
@@ -380,7 +380,8 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `ALERT_CLIP_FPS`, `ALERT_CLIP_WIDTH` | float, int | `8`, `480` | Clip frame rate and width |
 | `CAMERA_HFOV_DEG` | float | `45` | Horizontal field of view of the thermal camera, for alert positions (DJI Zenmuse XT2 13 mm: about 45°; set yours) |
 | `DEFAULT_GIMBAL_PITCH_DEG` | float | `-90` | Camera pitch when the flight log has none: `-90` = straight down, `0` = level |
-| `SAVE_ALERT_FRAMES` | bool | `true` | Also save each alert's full frame and every box on it (about 60 KB per alert at 640×512), for `training-export.zip`; deleted with the session |
+| `TELEMETRY_MAX_GAP_S` | float | `2` | An alert gets a position only if the flight log has a sample within this many seconds of it (a log that stops early gives no position, not a stale one) |
+| `SAVE_ALERT_FRAMES` | bool | `true` | Also save each alert's full frame and every box on it (about 150 KB per alert at 800×600; black-hot sessions save it inverted, as the model saw it), for `training-export.zip`; deleted with the session |
 | `STREAM_JPEG_QUALITY`, `STREAM_MAX_FPS`, `STREAM_CLIENT_QUEUE` | int, float, int | `80`, `15`, `2` | MJPEG defaults |
 | `SSE_HEARTBEAT_S`, `STATS_INTERVAL_S` | float | `15`, `1` | Event stream timing |
 

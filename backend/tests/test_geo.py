@@ -54,7 +54,10 @@ def test_parse_srt_new_and_old_formats():
     assert s[0] == {"t": 0.0, "lat": 26.512345, "lon": 80.234567, "alt": 60.5, "yaw": 45.2, "pitch": -90.0}
     assert s[1]["yaw"] is None and s[1]["alt"] == 61.0  # no gimbal fields logged
     assert (s[2]["lat"], s[2]["lon"], s[2]["alt"]) == (26.5125, 80.2347, 62.0)  # older GPS(lon, lat, alt)
-    assert at_time(s, 0.6)["t"] == 1.0 and at_time(s, 9)["t"] == 2.0 and at_time([], 1) is None
+    times = [x["t"] for x in s]
+    assert at_time(s, times, 0.6, 2)["t"] == 1.0 and at_time(s, times, 3.5, 2)["t"] == 2.0
+    assert at_time(s, times, 25.0, 2) is None  # the log stopped at 2 s: no stale position for a later alert
+    assert at_time([], [], 1.0, 2) is None
 
 
 def test_parse_csv():

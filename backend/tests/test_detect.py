@@ -66,3 +66,13 @@ def test_oversized_body_is_refused_before_it_is_stored(client, settings):
     r = client.post(f"{P}/detect", content=chunks, headers={"content-type": "multipart/form-data; boundary=b"})
     assert "content-length" not in r.request.headers
     assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
+
+
+def test_oversized_telemetry_is_refused_before_it_is_stored(client, settings):
+    limit = (settings.max_image_mb << 20) + (1 << 20)
+    url = f"{P}/videos/vid_any/telemetry"  # refused before routing, so the video need not exist
+    r = client.put(url, files={"file": ("log.srt", b"\0" * (limit + 1), "text/plain")})
+    assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
+    chunks = (b"\0" * (1 << 20) for _ in range((limit >> 20) + 2))
+    r = client.put(url, content=chunks, headers={"content-type": "multipart/form-data; boundary=b"})
+    assert r.status_code == 413
