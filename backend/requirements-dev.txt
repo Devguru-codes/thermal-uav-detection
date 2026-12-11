@@ -3,4 +3,4 @@ pytest>=9
 pytest-asyncio>=1.4
 pytest-cov>=6
 httpx>=0.28
-ruff>=0.12
+ruff==0.12.2  # pinned: a newer ruff adds rules, and lint must give the same answer locally and in CI
