@@ -1,73 +1,382 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thermal UAV detection: operator test page</title>
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark";</script>
+  <title>Thermal UAV detection · Operator console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238cc47e' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 1v6M12 17v6M1 12h6M17 12h6'/%3E%3C/svg%3E">
 </head>
 <body>
-<header>
-  <h1>Thermal UAV detection <small>operator test page</small></h1>
-  <div id="model" class="muted" aria-live="polite">Loading model info…</div>
-  <details class="settings">
-    <summary>Connection</summary>
-    <label>API base <input id="apiBase" placeholder="/api/v1"></label>
-    <label>API key <input id="apiKey" type="password" autocomplete="off" placeholder="(empty if auth is off)"></label>
-    <button id="saveConn" type="button">Save</button>
-  </details>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="#ops" aria-label="Thermal UAV Detection, operator console">
+    <i class="ph-fill ph-drone brand-mark" aria-hidden="true"></i>
+    <span class="brand-text"><b>Thermal UAV Detection</b><small>Operator console</small></span>
+  </a>
+
+  <nav class="views" aria-label="Views">
+    <a href="#ops" data-view="ops"><i class="ph-duotone ph-crosshair" aria-hidden="true"></i>Ops</a>
+    <a href="#image" data-view="image"><i class="ph-duotone ph-image" aria-hidden="true"></i>Image</a>
+    <a href="#system" data-view="system"><i class="ph-duotone ph-pulse" aria-hidden="true"></i>System</a>
+    <a href="#brief" data-view="brief"><i class="ph-duotone ph-file-text" aria-hidden="true"></i>Brief</a>
+  </nav>
+
+  <div class="top-right">
+    <span id="health" class="health" role="status"><i class="dot"></i><span>Connecting…</span></span>
+    <span id="clock" class="clock mono" aria-label="UTC time">--:--:-- Z</span>
+    <button id="themeBtn" class="icon-btn" type="button" aria-pressed="false" title="Light theme">
+      <i class="ph-duotone ph-sun" aria-hidden="true"></i><span class="sr">Light theme</span>
+    </button>
+    <button id="connBtn" class="icon-btn" type="button" title="Connection settings">
+      <i class="ph-duotone ph-sliders-horizontal" aria-hidden="true"></i><span class="sr">Connection settings</span>
+    </button>
+  </div>
 </header>
-<p id="limits" class="banner" role="note"></p>
 
-<main>
-  <section class="panel" aria-labelledby="h-run">
-    <h2 id="h-run">1. Video and session</h2>
-    <form id="uploadForm">
-      <label>Upload a clip <input id="videoFile" type="file" accept="video/*" required></label>
-      <button type="submit">Upload</button>
-      <span id="uploadStatus" class="muted" aria-live="polite"></span>
-    </form>
-    <label>Video <select id="videoSelect" aria-label="Uploaded videos"></select></label>
-    <fieldset>
-      <legend>Alert rule (N-of-M)</legend>
-      <label>N <input id="ruleN" type="number" min="1" value="5"></label>
-      <label>M <input id="ruleM" type="number" min="1" value="10"></label>
-      <label>threshold <input id="ruleT" type="number" min="0.01" max="1" step="0.01" value="0.4"></label>
-      <button id="applyRule" type="button" disabled>Apply to running session</button>
-    </fieldset>
-    <label><input id="realtime" type="checkbox" checked> real time</label>
-    <label><input id="loop" type="checkbox"> loop</label>
-    <div class="row">
-      <button id="startBtn" type="button">Start session</button>
-      <button id="stopBtn" type="button" disabled>Stop</button>
-      <span id="sessionStatus" class="status" aria-live="polite"></span>
-    </div>
-    <div class="video-wrap">
-      <img id="stream" alt="Live annotated video" hidden>
-      <div id="noStream" class="muted">No session running.</div>
-    </div>
-    <dl id="stats" class="stats"></dl>
+<div class="advisory" role="note">
+  <i class="ph-duotone ph-warning" aria-hidden="true"></i>
+  <span><b>Decision support only.</b> <span id="limits">Every alert needs an operator's decision.</span></span>
+</div>
+
+<main id="main">
+
+  <!-- ============ OPS ============ -->
+  <section class="view view-ops" data-view="ops" aria-label="Operations">
+
+    <aside class="panel setup" aria-labelledby="h-setup">
+      <div class="panel-head"><h2 id="h-setup">Mission setup</h2></div>
+
+      <div class="panel-body">
+        <div class="field">
+          <span class="label" id="lbl-src">Source</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-src">
+            <label><input type="radio" name="srcType" value="video" checked><span><i class="ph-duotone ph-film-strip" aria-hidden="true"></i>Clip</span></label>
+            <label><input type="radio" name="srcType" value="stream"><span><i class="ph-duotone ph-broadcast" aria-hidden="true"></i>Stream</span></label>
+            <label><input type="radio" name="srcType" value="webcam"><span><i class="ph-duotone ph-video-camera" aria-hidden="true"></i>Camera</span></label>
+          </div>
+        </div>
+
+        <div class="src-pane" data-src="video">
+          <label class="drop" id="videoDrop">
+            <input id="videoFile" type="file" accept="video/*,.mkv,.avi">
+            <i class="ph-duotone ph-cloud-arrow-up" aria-hidden="true"></i>
+            <span><b>Upload a thermal clip</b><small>Drop a file or browse · mp4, avi, mkv, mov</small></span>
+            <span class="progress" hidden><i></i></span>
+          </label>
+          <p id="uploadStatus" class="hint" aria-live="polite"></p>
+          <div class="list-head"><span class="label">Clips</span><button id="refreshVideos" class="link-btn" type="button"><i class="ph-duotone ph-arrows-clockwise" aria-hidden="true"></i>Refresh</button></div>
+          <ul id="videoList" class="video-list" role="listbox" aria-label="Uploaded clips"></ul>
+        </div>
+        <div class="src-pane" data-src="stream" hidden>
+          <label class="field"><span class="label">Stream URL</span>
+            <input id="streamUrl" type="url" placeholder="rtsp://host:554/stream" autocomplete="off"></label>
+          <p class="hint">RTSP or HTTP. A password in the URL is used to connect and is never stored.</p>
+        </div>
+        <div class="src-pane" data-src="webcam" hidden>
+          <label class="field"><span class="label">Camera index</span>
+            <input id="camIndex" type="number" min="0" value="0"></label>
+        </div>
+
+        <div class="field">
+          <span class="label" id="lbl-pol">Polarity</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-pol">
+            <label><input type="radio" name="polarity" value="white_hot" checked><span>White-hot</span></label>
+            <label><input type="radio" name="polarity" value="black_hot"><span>Black-hot</span></label>
+          </div>
+        </div>
+
+        <fieldset class="rule">
+          <legend class="label">Alert rule</legend>
+          <p class="hint">Alert when a person track scores ≥ threshold in <b>N</b> of its last <b>M</b> frames.</p>
+          <div class="rule-grid">
+            <label><span>N</span><input id="ruleN" type="number" min="1" value="5" inputmode="numeric"></label>
+            <label><span>M</span><input id="ruleM" type="number" min="1" value="10" inputmode="numeric"></label>
+            <label class="thr"><span>Threshold <output id="ruleTOut" class="mono">0.40</output></span>
+              <input id="ruleT" type="range" min="0.05" max="0.95" step="0.01" value="0.4"></label>
+          </div>
+          <button id="applyRule" class="btn ghost sm" type="button" disabled>Apply to live session</button>
+          <dl id="ruleEffect" class="effect" hidden></dl>
+        </fieldset>
+
+        <div class="toggles">
+          <label class="switch"><input id="realtime" type="checkbox" checked><span></span>Real-time pacing</label>
+          <label class="switch"><input id="loop" type="checkbox"><span></span>Loop clip</label>
+        </div>
+      </div>
+
+      <div class="panel-foot">
+        <button id="startBtn" class="btn primary" type="button"><i class="ph-fill ph-play" aria-hidden="true"></i>Start session</button>
+        <button id="stopBtn" class="btn danger" type="button" hidden><i class="ph-fill ph-stop" aria-hidden="true"></i>Stop session</button>
+      </div>
+    </aside>
+
+    <section class="feed-col" aria-labelledby="h-feed">
+      <h2 id="h-feed" class="sr">Live feed</h2>
+      <div id="feed" class="feed">
+        <img id="stream" alt="Live annotated thermal video" hidden>
+        <div id="feedEmpty" class="feed-empty">
+          <div class="scope" aria-hidden="true"></div>
+          <b id="feedEmptyTitle">No active feed</b>
+          <span id="feedEmptyText">Pick a source and start a session.</span>
+        </div>
+        <div class="hud hud-tl">
+          <span id="liveTag" class="tag" data-state="idle"><i></i><span>Standby</span></span>
+          <span id="sessionTag" class="mono dim"></span>
+        </div>
+        <div class="hud hud-tr mono dim" id="sourceTag"></div>
+        <div id="reconnect" class="feed-banner" hidden><i class="ph-duotone ph-arrows-clockwise" aria-hidden="true"></i>Stream lost: reconnecting…</div>
+        <div class="hud hud-b">
+          <div class="seg seg-sm" role="radiogroup" aria-label="Overlay">
+            <label><input type="radio" name="draw" value="all" checked><span>All tracks</span></label>
+            <label><input type="radio" name="draw" value="alerts"><span>Alerts only</span></label>
+            <label><input type="radio" name="draw" value="none"><span>Raw</span></label>
+          </div>
+        </div>
+      </div>
+
+      <dl id="telemetry" class="telemetry" aria-label="Pipeline health"></dl>
+
+      <div class="legend">
+        <span><i class="sw person"></i>Person</span>
+        <span><i class="sw vehicle"></i>Vehicle</span>
+        <span><i class="sw alert"></i>Alerting track</span>
+        <span class="kbd-hint"><kbd>J</kbd><kbd>K</kbd> select · <kbd>C</kbd> confirm · <kbd>1</kbd>–<kbd>4</kbd> dismiss as background / animal / vehicle / other</span>
+      </div>
+    </section>
+
+    <aside class="panel queue" aria-labelledby="h-alerts">
+      <div class="panel-head">
+        <h2 id="h-alerts">Alert queue <span id="pendingCount" class="count" aria-live="polite">0</span></h2>
+        <button id="soundBtn" class="icon-btn sm" type="button" aria-pressed="true" title="New-alert sound">
+          <i class="ph-duotone ph-speaker-high" aria-hidden="true"></i><span class="sr">New-alert sound</span>
+        </button>
+      </div>
+      <div class="seg seg-sm queue-filter" role="radiogroup" aria-label="Show">
+        <label><input type="radio" name="qf" value="pending" checked><span>Pending</span></label>
+        <label><input type="radio" name="qf" value="decided"><span>Decided</span></label>
+        <label><input type="radio" name="qf" value="all"><span>All</span></label>
+      </div>
+      <ol id="alerts" class="alerts" aria-live="polite"></ol>
+      <div id="alertsEmpty" class="empty">
+        <i class="ph-duotone ph-check-circle" aria-hidden="true"></i>
+        <span>No alerts waiting.</span>
+      </div>
+      <div id="exports" class="panel-foot exports" hidden>
+        <button id="csvBtn" class="btn ghost sm" type="button"><i class="ph-duotone ph-download-simple" aria-hidden="true"></i>Alerts CSV</button>
+        <button id="zipBtn" class="btn ghost sm" type="button" title="Decided alerts as a YOLO dataset; labels need review"><i class="ph-duotone ph-download-simple" aria-hidden="true"></i>Training export</button>
+      </div>
+    </aside>
   </section>
 
-  <section class="panel" aria-labelledby="h-alerts">
-    <h2 id="h-alerts">2. Alerts <span id="alertCount" class="pill">0</span></h2>
-    <p class="muted">Each alert is a person track confirmed by the N-of-M rule. Confirm or dismiss it.</p>
-    <ol id="alerts" class="alerts" aria-live="polite"></ol>
-    <a id="csvLink" href="#" hidden>Download alerts CSV</a>
-    <a id="exportLink" href="#" hidden>Download training export (zip)</a>
+  <!-- ============ IMAGE ============ -->
+  <section class="view view-image" data-view="image" aria-labelledby="h-image" hidden>
+    <aside class="panel">
+      <div class="panel-head"><h2 id="h-image">Single-frame analysis</h2></div>
+      <form id="detectForm" class="panel-body">
+        <label class="drop" id="imageDrop">
+          <input id="imageFile" type="file" accept="image/*,.tif,.tiff">
+          <i class="ph-duotone ph-image" aria-hidden="true"></i>
+          <span><b id="imageName">Choose a thermal frame</b><small>JPEG, PNG, BMP or TIFF (8/16-bit)</small></span>
+        </label>
+        <label class="field"><span class="label">Min. confidence <output id="detectConfOut" class="mono">0.25</output></span>
+          <input id="detectConf" type="range" min="0.01" max="1" step="0.01" value="0.25"></label>
+        <div class="field">
+          <span class="label" id="lbl-ipol">Polarity</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-ipol">
+            <label><input type="radio" name="ipol" value="white_hot" checked><span>White-hot</span></label>
+            <label><input type="radio" name="ipol" value="black_hot"><span>Black-hot</span></label>
+          </div>
+        </div>
+        <button class="btn primary" type="submit"><i class="ph-duotone ph-crosshair" aria-hidden="true"></i>Run detection</button>
+        <dl id="detectStats" class="kv" hidden></dl>
+      </form>
+    </aside>
+    <section class="image-stage">
+      <div class="feed still">
+        <canvas id="detectImg" role="img" aria-label="Detections drawn on the image" hidden></canvas>
+        <div id="imageEmpty" class="feed-empty">
+          <div class="scope" aria-hidden="true"></div>
+          <b>No frame loaded</b>
+          <span>Run detection on one image to check the model at a new site.</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="detTable" class="table" hidden>
+          <thead><tr><th>#</th><th>Class</th><th>Score</th><th>Box (x1, y1, x2, y2)</th><th>Size</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <details class="raw"><summary>Raw JSON</summary><pre id="detectOut" class="mono"></pre></details>
+    </section>
   </section>
 
-  <section class="panel" aria-labelledby="h-detect">
-    <h2 id="h-detect">3. Single image</h2>
-    <form id="detectForm">
-      <label>Image <input id="imageFile" type="file" accept="image/*" required></label>
-      <label>conf <input id="detectConf" type="number" min="0.01" max="1" step="0.01" value="0.25"></label>
-      <button type="submit">Detect</button>
-    </form>
-    <canvas id="detectImg" role="img" aria-label="Detections drawn on the image" hidden></canvas>
-    <pre id="detectOut" class="mono"></pre>
+  <!-- ============ SYSTEM ============ -->
+  <section class="view view-system" data-view="system" aria-label="System" hidden>
+    <div class="sys-grid">
+      <section class="panel">
+        <div class="panel-head"><h2>Model and runtime</h2></div>
+        <dl id="modelInfo" class="kv panel-body"></dl>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Server metrics</h2><span class="hint">every 3 s</span></div>
+        <dl id="metrics" class="metric-grid panel-body"></dl>
+      </section>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>Session history</h2>
+        <button id="refreshSessions" class="link-btn" type="button"><i class="ph-duotone ph-arrows-clockwise" aria-hidden="true"></i>Refresh</button></div>
+      <div class="table-wrap">
+        <table class="table" id="sessionsTable">
+          <thead><tr><th>Session</th><th>Source</th><th>Status</th><th>Started (UTC)</th><th class="num">Frames</th><th class="num">Alerts</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="sessionsEmpty" class="hint pad" hidden>No sessions yet.</p>
+    </section>
+  </section>
+
+  <!-- ============ BRIEF ============ -->
+  <section class="view view-brief" data-view="brief" aria-labelledby="h-brief" hidden>
+    <header class="brief-hero">
+      <div>
+        <h1 id="h-brief">Finds people and vehicles in thermal drone video, and leaves the decision to an operator.</h1>
+        <p class="lede">A detector measured honestly on dates, sites and countries it never saw, and a real-time backend that turns its output into tracked, operator-confirmed alerts. The need comes from Indian defence problem statements for night-time awareness and drone-feed analytics (iDEX DISC 14, Army PS 22 and PS 16).</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#ops"><i class="ph-duotone ph-crosshair" aria-hidden="true"></i>Open the console</a>
+          <span class="running mono" id="runningModel"></span>
+        </div>
+      </div>
+      <dl class="spec">
+        <div><dt>Held-out capture dates</dt><dd><b>0.507</b> <small>mAP50 ± 0.014 · 3 seeds</small></dd></div>
+        <div><dt>Person AP50, held-out</dt><dd><b>0.80</b></dd></div>
+        <div><dt>New scenery (MONET)</dt><dd><b>0.772</b> <small>mAP50</small></dd></div>
+        <div><dt>Forward pass</dt><dd><b>8.4 ms</b> <small>TensorRT FP16 · RTX 3050</small></dd></div>
+        <div><dt>Real time</dt><dd><b>30 fps</b> <small>no dropped frames</small></dd></div>
+        <div><dt>Alert rule 5-of-10</dt><dd><b>6.2</b> <small>false alerts / min, vs 22.4 for 1-of-2</small></dd></div>
+      </dl>
+    </header>
+
+    <section class="caps" aria-label="What it does">
+      <article class="cap">
+        <figure class="cap-art">
+          <img src="img/detect.jpg" alt="Thermal drone frame beside an airstrip: two cars boxed in blue and a person in yellow" loading="lazy" style="object-position: 50% 30%">
+          <figcaption>MONET test · detector output</figcaption>
+        </figure>
+        <div class="cap-body">
+          <h3>Drone-feed detection</h3>
+          <p>People and vehicles in thermal video, about 8 ms a frame with TensorRT on a laptop GPU.</p>
+          <a class="btn soft" href="#ops">Open the console</a>
+        </div>
+      </article>
+      <article class="cap">
+        <figure class="cap-art">
+          <img src="img/track.jpg" alt="Thermal frame of a rural road: a group of people whose tracks raised alerts, boxed in red" loading="lazy" style="object-position: 50% 25%">
+          <figcaption>Red = track confirmed 5 of 10 frames</figcaption>
+        </figure>
+        <div class="cap-body">
+          <h3>Tracked, confirmed alerts</h3>
+          <p>ByteTrack plus a 5-of-10 rule: 6.2 false alerts a minute instead of 22.4, and 81 of 100 people still alerted.</p>
+          <button class="btn soft" type="button" data-scroll="h-pipe">See how it works</button>
+        </div>
+      </article>
+      <article class="cap">
+        <figure class="cap-art">
+          <img src="img/operator.jpg" alt="Night thermal frames of elephants that the model wrongly boxed as Person" loading="lazy" style="object-position: 50% 20%">
+          <figcaption>BIRDSAI · animals called Person</figcaption>
+        </figure>
+        <div class="cap-body">
+          <h3>Operator in the loop</h3>
+          <p>Warm animals get called Person. The operator dismisses them with a reason, and every decision exports as data for retraining.</p>
+          <button class="btn soft" type="button" data-scroll="h-limits">Know the limits</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="brief-sec" aria-labelledby="h-pipe">
+      <h2 id="h-pipe">How a detection becomes an alert</h2>
+      <ol class="pipeline">
+        <li><b>Source</b><span>Uploaded clip, RTSP stream or camera</span></li>
+        <li><b>Detect</b><span>YOLO26s-P2 on ONNX Runtime: CPU, CUDA or TensorRT</span></li>
+        <li><b>Track</b><span>ByteTrack keeps one ID per person and vehicle</span></li>
+        <li><b>Confirm</b><span>N-of-M rule: score ≥ 0.40 in 5 of the last 10 frames</span></li>
+        <li><b>Decide</b><span>Operator confirms or dismisses, with a reason</span></li>
+        <li><b>Learn</b><span>Decisions export as a YOLO dataset for retraining</span></li>
+      </ol>
+    </section>
+
+    <section class="brief-sec" aria-labelledby="h-models">
+      <h2 id="h-models">Models tested and the one deployed</h2>
+      <p class="sec-lede">All trained on HIT-UAV plus every 20th MONET frame and scored by one scorer on three held-out date folds. Latency: T4, batch 1, 640 px.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Model</th><th class="num">Held-out mAP50</th><th class="num">Person AP50</th><th class="num">MONET mAP50</th><th class="num">Animal false alarms /100</th><th class="num">Latency</th><th>Licence</th></tr></thead>
+          <tbody>
+            <tr><td>YOLO26s, plain baseline</td><td class="num">0.500</td><td class="num">0.781</td><td class="num">–</td><td class="num">–</td><td class="num">5.1 ms</td><td>AGPL-3.0</td></tr>
+            <tr><td>YOLO26n · edge option</td><td class="num">0.495</td><td class="num">0.796</td><td class="num">0.717</td><td class="num">39</td><td class="num">4.3 ms</td><td>AGPL-3.0</td></tr>
+            <tr class="hl"><td><b>YOLO26s-P2 · deployed</b></td><td class="num">0.507 ± 0.014</td><td class="num">0.800</td><td class="num"><b>0.772</b></td><td class="num">61</td><td class="num">≈ 5 ms</td><td>AGPL-3.0</td></tr>
+            <tr><td>RF-DETR-S · accuracy ceiling</td><td class="num"><b>0.628</b></td><td class="num"><b>0.869</b></td><td class="num">0.731</td><td class="num">216</td><td class="num">47 ms</td><td>Apache-2.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sec-note">Chosen for speed (about 9× faster than RF-DETR-S), fewer false alarms on animals, the best score on new scenery, and three seeds that agree within 0.014.</p>
+    </section>
+
+    <div class="brief-cols">
+      <section class="brief-sec" aria-labelledby="h-find">
+        <h2 id="h-find">Key findings</h2>
+        <ol class="findings">
+          <li><b>The official split hides the real accuracy.</b> Every model scores 0.88–0.89 mAP50 on HIT-UAV's own split; hold out whole capture dates and it falls to about 0.50.</li>
+          <li><b>People hold up; rare classes do not.</b> On unseen dates Person AP50 stays at 0.73–0.81 and Car at 0.83–0.85; Bicycle and OtherVehicle collapse.</li>
+          <li><b>Confirming over frames cuts false alerts.</b> The 5-of-10 rule raises 6.2 false alerts per minute against 22.4 for 1-of-2, and still alerts on 81 of 100 people.</li>
+          <li><b>RF-DETR generalises better,</b> about 3× YOLO26s on MONET when neither trained on it, but it is slow and calls animals Person far more often.</li>
+        </ol>
+      </section>
+      <section class="brief-sec" aria-labelledby="h-data">
+        <h2 id="h-data">Data</h2>
+        <dl class="kv data">
+          <div><dt>HIT-UAV</dt><dd>2,898 thermal frames, 60–130 m, day and night. Core training and evaluation. CC BY 4.0</dd></div>
+          <div><dt>MONET</dt><dd>About 53k frames of rural roads and runways. Extra training data; its test split measures new scenery. CC BY 4.0</dd></div>
+          <div><dt>BIRDSAI</dt><dd>Night video of people and wildlife in African reserves. Held out, never trained on. CDLA-Permissive-1.0</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="brief-sec caution" aria-labelledby="h-limits">
+      <h2 id="h-limits"><i class="ph-duotone ph-warning" aria-hidden="true"></i>Where it fails</h2>
+      <ul class="limits">
+        <li><b>New sites.</b> At BIRDSAI TestReal it finds 3% of people (Person AP50 0.002). Measure on local footage before relying on it.</li>
+        <li><b>Animals.</b> Warm animals are called Person: 143 false alarms per 100 animal frames on TestReal.</li>
+        <li><b>Night and small people.</b> About a third of people are missed on unseen dates; people under about 12 px are rarely found.</li>
+        <li><b>Black-hot imagery.</b> Inverted polarity drops every model to zero. Set Black-hot for such cameras.</li>
+      </ul>
+      <p class="sec-note">Not for identifying anyone, automatic action or targeting. A human confirms every alert, and the console records both decisions and the time taken to decide.</p>
+    </section>
   </section>
 </main>
+
+<dialog id="connDialog" class="dialog" aria-labelledby="h-conn">
+  <form method="dialog">
+    <h2 id="h-conn">Connection</h2>
+    <label class="field"><span class="label">API base</span><input id="apiBase" placeholder="/api/v1" autocomplete="off"></label>
+    <label class="field"><span class="label">API key</span><input id="apiKey" type="password" autocomplete="off" placeholder="Empty when auth is off"></label>
+    <p class="hint">Stored in this browser only. With a key set, video and events pass it as <code>?api_key=</code>; use only on a trusted network.</p>
+    <div class="dialog-actions">
+      <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+      <button id="saveConn" class="btn primary" value="save" type="submit">Save and reconnect</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="assertive"></div>
 <script src="app.js"></script>
 </body>
 </html>
