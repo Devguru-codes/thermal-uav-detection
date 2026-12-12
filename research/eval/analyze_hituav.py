@@ -5,6 +5,7 @@ It fetches the pinned data itself and writes stats.json plus figures to /kaggle/
 reports/data_analysis.md interprets them.
 """
 import json
+import sys
 import random
 import subprocess
 from collections import Counter, defaultdict
@@ -281,5 +282,6 @@ def selfcheck():
 
 
 if __name__ == "__main__":
-    selfcheck()
-    main()
+    selfcheck()  # cheap and offline; runs before every Kaggle run too
+    if "--selfcheck" not in sys.argv:  # without this check a local self-check downloaded and analysed the data
+        main()
