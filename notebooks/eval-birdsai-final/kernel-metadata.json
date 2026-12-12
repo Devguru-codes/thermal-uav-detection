@@ -1,0 +1,25 @@
+{
+  "id": "devgurucodes/eval-birdsai-final",
+  "id_no": 151462650,
+  "title": "eval-birdsai-final",
+  "code_file": "eval-birdsai-final.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [],
+  "dataset_sources": [],
+  "kernel_sources": [
+    "devgurucodes/thermal-extra-data",
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-date0-s0",
+    "devgurucodes/thermal-rfdetr-s-hitmonet20-date0-s0",
+    "devgurucodes/thermal-yolo26n-hitmonet20-date0-s0",
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-s0"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "machine_shape": "None"
+}

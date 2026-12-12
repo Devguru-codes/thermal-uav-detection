@@ -8,7 +8,8 @@ Sets:
   birdsai_dev    BIRDSAI TrainReal, never trained on: the out-of-domain set used for decisions
   birdsai_dev@<variant>  the same frames with a test-time intensity change (plan run 2): p1-p99 stretch, CLAHE,
                  or polarity inversion (white-hot <-> black-hot), to see how much the models depend on it
-  birdsai_test   BIRDSAI TestReal: the hold-out, dumped only when FINAL = True (score it once, at the end)
+  birdsai_test   BIRDSAI TestReal: the hold-out, dumped only when FINAL = True (score it once, at the end).
+                 A FINAL run dumps TestReal alone: every other set was dumped by the model's earlier eval run
 Writes /kaggle/working/<run>_preds_<set>.json. eval/score.py turns these (and the training runs' own
 <run>_preds_hit_*.json) into every metric, on CPU.
 """
@@ -85,11 +86,10 @@ def dump_set(model, family, img_dir, lab_dir, cluster, flags_dir=None, animals_d
 
 
 def sets():
-    """Name -> (folder with images/test + labels/test, has BIRDSAI flags/animals)."""
-    out = {"monet_test": (find_dir("monet"), False), "birdsai_dev": (find_dir("birdsai_dev"), True)}
+    """Name -> (folder with images/test + labels/test, has BIRDSAI flags/animals). FINAL: TestReal only."""
     if FINAL:
-        out["birdsai_test"] = (find_dir("birdsai"), True)
-    return out
+        return {"birdsai_test": (find_dir("birdsai"), True)}
+    return {"monet_test": (find_dir("monet"), False), "birdsai_dev": (find_dir("birdsai_dev"), True)}
 
 
 def transform(a, variant):
@@ -137,8 +137,9 @@ def main():
            (["rfdetr[train]==1.12.1"] if any(w.name != "best.pt" for w in weights) else [])  # = training pins
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *pkgs], check=True)
     jobs = [(name, d, birdsai, d / "images/test") for name, (d, birdsai) in sets().items()]
-    dev = find_dir("birdsai_dev")
-    jobs += [(f"birdsai_dev@{v}", dev, True, variant_images(dev, v)) for v in VARIANTS]
+    if not FINAL:  # the intensity variants are a dev-set study; the final run measures the plain frames only
+        dev = find_dir("birdsai_dev")
+        jobs += [(f"birdsai_dev@{v}", dev, True, variant_images(dev, v)) for v in VARIANTS]
     for w in weights:
         model, family, run = load(w)
         for name, d, birdsai, img_dir in jobs:

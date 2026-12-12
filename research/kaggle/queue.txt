@@ -142,3 +142,6 @@
 # pushed 2026-12-10 13:49 thermal-demo-clips
 # 11 Dec: alert-merge study for the backend (MODE = "merge" on thermal-track's frames.json.gz; pushed by hand)
 # pushed 2026-12-11 02:41 thermal-track-merge
+# 12 Dec: the one-time BIRDSAI TestReal score (FINAL = True copy of thermal_eval.py; deployed model + the three date0 pick candidates)
+# pushed 2026-12-12 09:28 eval-birdsai-final
+# pushed 2026-12-12 10:48 thermal-score-final

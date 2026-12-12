@@ -36,8 +36,8 @@ Picked over YOLO26n and RF-DETR-S on the three held-out-date folds; numbers are 
 | HIT-UAV, capture dates never seen in training | mAP50 (4 classes) | 0.507 ± 0.014 |
 | Same | Person AP50 | 0.80 |
 | MONET test (new scenery; MONET frames in training) | mAP50 | 0.772 |
-| BIRDSAI (new site, camera and country; night) | Person AP50 | about 0.002 — **does not work** |
-| BIRDSAI animals | Person false alarms per 100 frames | 61 (RF-DETR-S: 216) |
+| BIRDSAI TestReal (new site, camera and country; night; scored once, 12 Dec) | Person AP50 [95% CI] / recall at threshold | 0.002 [0.000–0.004] / 0.034 — **does not work** |
+| BIRDSAI animals | Person false alarms per 100 animal frames | dev (`birdsai_devB`, fold models): 61 (RF-DETR-S: 216); TestReal (this model): 143 |
 | HIT-UAV official test split (neighbouring frames of training flights; optimistic) | mAP50 / Person AP50 | 0.877 / 0.925 (this exact model) |
 
 Tracking with the default alert rule on MONET test: 81 of 100 people tracks raised an alert; 6.2 false alerts per minute ([tracking report](../research/reports/tracking_2026-12-10.md)).
@@ -46,7 +46,7 @@ Speed on an RTX 3050 laptop GPU with TensorRT FP16: 8.4 ms per forward pass, 14 
 
 ## Where it fails
 
-- **New sites.** Accuracy measured on HIT-UAV's own split (0.88) is optimistic; on unseen capture dates it drops to about 0.51, and at a new site (BIRDSAI) the model finds almost no one.
+- **New sites.** Accuracy measured on HIT-UAV's own split (0.88) is optimistic; on unseen capture dates it drops to about 0.51, and at a new site (BIRDSAI TestReal) it finds 3% of people, with 166 false alarms per 100 frames.
 - **Animals.** Warm animals are called Person, which floods the operator with false alerts in wildlife areas.
 - **Night and small people.** About a third of people are missed on held-out dates, mostly at night; people under about 12 px are rarely found.
 - **Rare classes.** Bicycle and OtherVehicle have few training boxes and score near zero on unseen dates.

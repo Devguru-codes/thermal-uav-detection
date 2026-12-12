@@ -2,7 +2,7 @@
 
 The full record behind the summary in the [README](../README.md). Numbers marked "Ultralytics" come from the training run's own test pass; "our scorer" means `research/eval/score.py`, which scores every model family the same way. Raw scorer outputs are in `research/reports/scores_*.json`.
 
-## Run-by-run status (updated 11 Dec 2026)
+## Run-by-run status (updated 12 Dec 2026)
 
 Rows up to the data-mix probe are from 30 Nov – 2 Dec. The 3–10 Dec runs have their own sections [below](#3-to-10-dec-model-pick-deploy-model-export-and-tracking).
 
@@ -234,3 +234,29 @@ Exported to ONNX with `backend/scripts/export_model.py` (38.6 MB). The backend's
 ### Backend (10 Dec, local)
 
 The FastAPI backend was built and tested on a local RTX 3050 laptop (the only work not done on Kaggle). Its plan, API reference and speed are in [development_plan_for_backend.md](development_plan_for_backend.md), [backend.md](backend.md) and [backend_benchmarks.md](backend_benchmarks.md).
+
+## 12 Dec: the one-time BIRDSAI TestReal score (`eval-birdsai-final`, `thermal-score-final`)
+
+BIRDSAI TestReal had never been scored or looked at. With every decision made, `thermal_eval.py` ran once with `FINAL = True` (TestReal only, plain frames) for the deployed model and the three date0 pick candidates, and `score.py` scored the dumps (`research/reports/scores_2026-12-12_final.json`). 2,140 frames, 2,158 people, 1,184 frames with animals; 95% intervals bootstrapped over the 16 test sequences. Each model's threshold is the lowest score at which its own HIT-UAV val precision is at least 0.9, fixed before TestReal was seen.
+
+| Model | Person AP50 [95% CI] | AP25 | AP50-95 | Recall at threshold | Recall at 1 false alarm/frame | False alarms /100 frames | Person on animal /100 animal frames |
+|---|---|---|---|---|---|---|---|
+| YOLO26s-P2 + mix, all dates (deployed) | 0.002 [0.000–0.004] | 0.163 | 0.000 | 0.034 | 0.028 | 166 | 143 |
+| YOLO26s-P2 + mix, date0 | 0.020 [0.000–0.040] | 0.236 | 0.004 | 0.095 | 0.100 | 89 | 80 |
+| YOLO26n + mix, date0 | 0.013 [0.000–0.025] | 0.247 | 0.002 | 0.061 | 0.086 | 91 | 48 |
+| RF-DETR-S + mix, date0 | 0.052 [0.001–0.082] | 0.461 | 0.010 | 0.173 | 0.184 | 89 | 82 |
+
+Person AP50 by animal split (scorer's `person_ap50_animal_split`):
+
+| Model | All frames | Frames without animals (956 frames, 569 people) | Frames with animals (1,184 frames, 1,589 people) | Animals hidden |
+|---|---|---|---|---|
+| Deployed | 0.002 | 0.002 | 0.002 | 0.003 |
+| YOLO26s-P2, date0 | 0.020 | 0.007 | 0.025 | 0.025 |
+| YOLO26n, date0 | 0.013 | 0.009 | 0.015 | 0.018 |
+| RF-DETR-S, date0 | 0.052 | 0.044 | 0.061 | 0.062 |
+
+- **Nothing works at this site**, as BIRDSAI dev predicted. The best model, RF-DETR-S, finds about 1 person in 6 at its threshold; the deployed model finds 3%.
+- **Animals are not the main cause on TestReal.** Unlike dev, people and animals share frames here (1,589 of 2,158 people). Hiding the animals moves AP50 by at most 0.01.
+- **Box placement is.** Person AP at 0.25 overlap is 0.16–0.46, ten to a hundred times AP50: many detections sit on or near a person but do not overlap the labelled box enough. The next study is box sizes, BIRDSAI labels against HIT-UAV's, before any SAHI or upscaling work.
+- **The deployed model is the weakest here** (0.002 vs 0.020 for the same recipe on the date0 fold, with a lower threshold, 0.37, and twice the false alarms). Both are near zero and the difference is under the 0.05 noise rule, so this does not change the pick; it is one more reason not to claim field use.
+- The ranking matches dev: RF-DETR-S first, then YOLO26s-P2 and YOLO26n. Dev was a fair proxy for the test split.

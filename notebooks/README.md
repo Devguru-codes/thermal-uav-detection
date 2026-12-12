@@ -1,6 +1,6 @@
 # Kaggle notebooks
 
-All 113 notebooks from this project that finished on Kaggle (30 Nov – 10 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
+All 115 notebooks from this project that finished on Kaggle (30 Nov – 12 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
 
 The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. What each run found: [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
 
@@ -64,10 +64,11 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-yolo26s-p2-hitmonet20-date2-s2`](thermal-yolo26s-p2-hitmonet20-date2-s2/) | weights not released (Kaggle output only) |
 | [`thermal-yolo26s-p2-hitmonet20-s0`](thermal-yolo26s-p2-hitmonet20-s0/) | **deployed model**; served as `yolo26s-p2-hitmonet20-s0.onnx` ([model card](../models/MODEL_CARD.md), `weights-2026-12-10`) |
 
-## Cross-domain prediction dumps (43)
+## Cross-domain prediction dumps (44)
 
 | Notebook | Notes |
 |---|---|
+| [`eval-birdsai-final`](eval-birdsai-final/) | **the one-time BIRDSAI TestReal dump** (`FINAL = True`): the deployed model and the three date0 pick candidates |
 | [`eval-hituav-rfdetr-s-animalneg-s0`](eval-hituav-rfdetr-s-animalneg-s0/) | for `hituav-rfdetr-s-animalneg-s0` |
 | [`eval-hituav-rfdetr-s-s0`](eval-hituav-rfdetr-s-s0/) | for `hituav-rfdetr-s-s0` |
 | [`eval-hituav-yolo26n-s0`](eval-hituav-yolo26n-s0/) | for `hituav-yolo26n-s0` |
@@ -112,13 +113,14 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`eval-thermal-yolo26s-p2-hitmonet20-date2-s1`](eval-thermal-yolo26s-p2-hitmonet20-date2-s1/) | for `thermal-yolo26s-p2-hitmonet20-date2-s1` |
 | [`eval-thermal-yolo26s-p2-hitmonet20-date2-s2`](eval-thermal-yolo26s-p2-hitmonet20-date2-s2/) | for `thermal-yolo26s-p2-hitmonet20-date2-s2` |
 
-## Scoring (10)
+## Scoring (11)
 
 | Notebook | Notes |
 |---|---|
 | [`thermal-score`](thermal-score/) | full scoring, 30 Nov (`scores_2026-12-01.json`) |
 | [`thermal-score-animalneg`](thermal-score-animalneg/) | animal hard negatives (`scores_2026-12-07_animalneg.json`) |
 | [`thermal-score-birdsai`](thermal-score-birdsai/) | BIRDSAI with and without animals (`scores_2026-12-02_birdsai_animals.json`) |
+| [`thermal-score-final`](thermal-score-final/) | **BIRDSAI TestReal, scored once** (`scores_2026-12-12_final.json`) |
 | [`thermal-score-mix`](thermal-score-mix/) | MONET mix probe, 960 px (`scores_2026-12-02_mix.json`) |
 | [`thermal-score-mix2`](thermal-score-mix2/) | mix seed 1 and P2 + mix seed 0 (`scores_2026-12-05_mix2.json`) |
 | [`thermal-score-mix640`](thermal-score-mix640/) | MONET mix at 640 on all folds (`scores_2026-12-02_mix640.json`) |

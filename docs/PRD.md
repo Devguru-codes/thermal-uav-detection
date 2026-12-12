@@ -75,7 +75,7 @@ A detector that marks people and vehicles in thermal drone frames and passes the
 | HIT-UAV mAP50, held-out dates (mean of 3 folds) | Beat plain YOLO26s (0.500, 2 seeds) by more than the seed spread | RF-DETR-S + mix 0.628 (1 seed): met. Deployed YOLO26s-P2 + mix 0.507 ± 0.014 (3 seeds): not met |
 | Person AP50, held-out dates | ≥ 0.85 | RF-DETR-S 0.912/0.879/0.815; deployed model 0.854/0.815/0.731 (3-seed mean) |
 | Person recall at 0.1 false alarms per image, held-out dates | ≥ 0.6 | Best single run 0.61 (P2 + mix, date0, seed 0). Deployed model, 3-seed fold means: 0.56/0.43/0.32: not met |
-| BIRDSAI Person AP50 (never trained on) | Clearly above zero | ≤ 0.03 for every model: not met |
+| BIRDSAI Person AP50 (never trained on) | Clearly above zero | Dev ≤ 0.03 for every model. TestReal, scored once (12 Dec): deployed model 0.002 [0.000–0.004], RF-DETR-S 0.052 [0.001–0.082]: not met |
 | Edge latency | Measured on T4, cited for Jetson | T4, TensorRT FP16: YOLO26n 4.3 ms, YOLO26s 5.1 ms end-to-end; Jetson cited only |
 
 ## 7. Data

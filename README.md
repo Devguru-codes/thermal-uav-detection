@@ -18,8 +18,8 @@
 | **Deployed model** | YOLO26s-P2 + a small MONET mix: 0.877 mAP50 on HIT-UAV's official test split, **0.507 ± 0.014 on held-out capture dates** (3 seeds); weights on the [`weights-2026-12-10` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10) |
 | **Speed** | 8.4 ms per frame (TensorRT FP16, laptop RTX 3050); 30 fps real time with no dropped frames |
 | **Backend** | FastAPI on CPU, CUDA or TensorRT: tracking, alert rule, alert zones, map positions from drone telemetry, evidence clips, operator decisions, retraining export, MJPEG + server-sent events, Docker, CI |
-| **Compute** | All training and evaluation on Kaggle's free tier (2x T4); 113 archived notebooks |
-| **Status (11 Dec 2026)** | Research, model pick and backend done. Left: the one-time BIRDSAI test score and a demo video ([roadmap](docs/ROADMAP.md)) |
+| **Compute** | All training and evaluation on Kaggle's free tier (2x T4); 115 archived notebooks |
+| **Status (12 Dec 2026)** | Research, model pick, backend and the one-time BIRDSAI TestReal score done. Left: a demo video ([roadmap](docs/ROADMAP.md)) |
 
 **Quick links:** [Run the backend](backend/README.md) · [API reference](docs/backend.md) · [OpenAPI spec](docs/openapi.json) · [Build a frontend](docs/frontend.md) · [For AI coding agents](AGENTS.md) · [Model card](models/MODEL_CARD.md) · [Experiment log](docs/EXPERIMENTS.md)
 
@@ -48,7 +48,7 @@
 3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
 4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
 5. **A small dose of MONET helps people and transfers to MONET, but no recipe beats the plain baseline on overall held-out mAP.** With a P2 head the first seed scored 0.523; over three seeds it is 0.507 ± 0.014 vs 0.500, inside seed noise (`research/reports/scores_2026-12-10_p2seeds.json`). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
-6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`research/reports/scores_2026-12-02_birdsai_animals.json`).
+6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`research/reports/scores_2026-12-02_birdsai_animals.json`). The one-time TestReal score (12 Dec) confirms it: the deployed model scores 0.002 Person AP50 and the best model, RF-DETR-S, 0.052. In TestReal people and animals do share frames, and hiding the animals changes almost nothing, so there animals are not the main cause. Person AP at a loose 0.25 overlap is 0.16–0.46, so many boxes land near people without matching the labelled box.
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
 8. **On held-out dates RF-DETR-S is the most accurate model by far, but it is slow and calls animals Person.** With the same MONET mix it scores 0.628 mAP50 against 0.507 for YOLO26s-P2, takes 47 ms per frame on a T4 against about 5 ms, and raises 216 person-on-animal false alarms per 100 BIRDSAI animal frames against 61. For real-time decision support we deploy YOLO26s-P2 and keep RF-DETR-S as the accuracy ceiling.
 9. **Confirming tracks over several frames cuts false alerts.** On MONET test video, alerting when a track scores ≥ 0.40 in 5 of its last 10 frames gives 6.2 false alerts per minute against 22.4 for 1 of 2, and still alerts on 81 of 100 people (`research/reports/tracking_2026-12-10.md`).
@@ -146,6 +146,19 @@ Each fold holds out a set of capture dates. Rows say how many seeds they average
 | RF-DETR-M, 960 (HIT + MONET) | 0.837* | 0.004 |
 
 \* MONET was in the training data, so MONET test is in-domain for these rows.
+
+### BIRDSAI TestReal: the final score (12 Dec, scored once)
+
+BIRDSAI's test split (2,140 frames, 2,158 people, 1,184 frames with animals) was never used for any decision. It was scored once, after the pick, for the deployed model and the three date0 pick candidates (`research/reports/scores_2026-12-12_final.json`). 95% intervals are bootstrapped over the 16 test sequences.
+
+| Model | Person AP50 [95% CI] | Person AP25 | Person recall at threshold | False alarms /100 frames | Person on animal /100 animal frames | Person AP50, animals hidden |
+|---|---|---|---|---|---|---|
+| **YOLO26s-P2 + mix (deployed, all dates)** | 0.002 [0.000–0.004] | 0.163 | 0.034 | 166 | 143 | 0.003 |
+| YOLO26s-P2 + mix, date0 | 0.020 [0.000–0.040] | 0.236 | 0.095 | 89 | 80 | 0.025 |
+| YOLO26n + mix, date0 | 0.013 [0.000–0.025] | 0.247 | 0.061 | 91 | 48 | 0.018 |
+| RF-DETR-S + mix, date0 | **0.052** [0.001–0.082] | **0.461** | **0.173** | 89 | 82 | 0.062 |
+
+No model works at this site: the best finds about 1 person in 6 at its threshold. The gap between AP25 and AP50 says the boxes are often near a person but too loose or offset to count, which points at box size and label style, not only at what the model sees.
 
 Inverting image polarity drops every model to zero, so the models rely on white-hot imagery. Contrast stretch and CLAHE change little. [EXPERIMENTS.md](docs/EXPERIMENTS.md) has the full log, including frozen-threshold recall, false alarms and confidence intervals.
 
@@ -314,7 +327,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 - Each date fold has only three test capture dates, so confidence intervals are wide and seed noise is large.
 - OtherVehicle has 102 training boxes, so its AP is close to zero on held-out dates.
 - MONET has a single vehicle class, mapped to Car.
-- No model works on BIRDSAI yet. Field use at a new site is not supported by these results.
+- No model works on BIRDSAI: on its one-time test score the deployed model reaches 0.002 Person AP50 and finds 3% of people. Field use at a new site is not supported by these results.
 - Jetson or Hailo speeds are not measured. Any edge figure is cited from published sources.
 
 **Where it fails, in one picture.** At a new site at night (BIRDSAI), warm animals are called Person: 947 of 1,176 Person false alarms sat on animals. Red = the model's Person box at its operating threshold. More sheets (missed people by size and day/night, bicycles, vehicles) are in the [error gallery](research/reports/error_gallery/error_gallery.md).
@@ -339,7 +352,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [models/README.md](models/README.md) | Trained weights (named by notebook id), the serving model, `download.py` |
 | [models/MODEL_CARD.md](models/MODEL_CARD.md) | The served model: intended use, data, results, where it fails |
 | [docs/backend_benchmarks.md](docs/backend_benchmarks.md) | Backend speed per runtime, pipeline and load results, test coverage |
-| [notebooks/README.md](notebooks/README.md) | Index of the 113 Kaggle notebooks that ran, with code and logs |
+| [notebooks/README.md](notebooks/README.md) | Index of the 115 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
 | [research/reports/data_analysis.md](research/reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |

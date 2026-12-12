@@ -78,13 +78,13 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 - ✅ Experiment log and notebook index for the 3–10 Dec runs (11 Dec)
 - ✅ Deploy-model weights release (`weights-2026-12-10`), checked with `models/download.py`
 
-- 💤 One final scoring run on BIRDSAI TestReal (`FINAL = True`). It runs once, after every decision is made.
+- ✅ One final scoring run on BIRDSAI TestReal (`FINAL = True`, 12 Dec; `eval-birdsai-final` + `thermal-score-final`, `research/reports/scores_2026-12-12_final.json`): deployed model Person AP50 0.002, best model RF-DETR-S 0.052. No model works at this site
 - ✅ Error gallery for YOLO26s-P2 + mix on date0 (`research/reports/error_gallery/`): 31% of people missed, mostly at night and 12 px or larger; 947 of 1,176 BIRDSAI Person false alarms sit on animals
 - ✅ Model card (`models/MODEL_CARD.md`); `models/download.py` fetches weights by manifest with SHA-256 checks
 - 💤 Short demo video on held-out footage
 
 ## Later
 
-- 🔄 Find out why every model fails on BIRDSAI (≤ 0.03 Person AP50). Done: the label converter is correct (frame numbering checked on Kaggle); animals cause most false alarms, but animal-free frames still score ≤ 0.16. Left: size and brightness histograms vs HIT-UAV, SAHI or upscaling
+- 🔄 Find out why every model fails on BIRDSAI (≤ 0.03 Person AP50). Done: the label converter is correct (frame numbering checked on Kaggle); animals cause most false alarms, but animal-free frames still score ≤ 0.16. TestReal: hiding animals changes almost nothing, and Person AP25 (0.16–0.46) is far above AP50 (≤ 0.05), so box size and label style matter. Left: a box-size study (BIRDSAI vs HIT-UAV boxes per person), size and brightness histograms vs HIT-UAV, SAHI or upscaling
 - 💤 RGB-thermal fusion (LLVIP or DroneVehicle) and RGB transfer (VisDrone); see [project_plan.md](project_plan.md)
 - 💤 Project 2: counter-drone detection with bird and aircraft confusers (separate repository)
