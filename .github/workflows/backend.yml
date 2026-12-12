@@ -2,9 +2,9 @@ name: backend
 
 on:
   push:
-    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", "docs/openapi.json", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "frontend/**", "research/**", "models/**", "docs/backend.md", "docs/openapi.json", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", "frontend/**", "research/eval/track_alerts.py", "docs/backend.md", "docs/openapi.json", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "frontend/**", "research/**", "models/**", "docs/backend.md", "docs/openapi.json", ".github/workflows/backend.yml"]
 
 jobs:
   test:
@@ -28,6 +28,18 @@ jobs:
         run: ruff check .
       - name: Tests (the real-model tests skip without the weights)
         run: pytest -m "not model" -q --cov=app --cov-report=term
+      - name: Research self-checks (offline; the same checks open every Kaggle run)
+        working-directory: .
+        run: |
+          for s in research/train/hituav_train.py research/eval/thermal_eval.py research/eval/score.py \
+                   research/eval/track_alerts.py research/eval/error_gallery.py research/eval/analyze_hituav.py \
+                   research/eval/domain_stats.py research/export/export_latency.py research/kaggle/queue_runner.py \
+                   research/kaggle/thermal-extra-data/prep_extra_data.py; do
+            echo "== $s"; python "$s" --selfcheck > /dev/null || { echo "FAILED: $s"; exit 1; }
+          done
+      - name: Test page JavaScript parses
+        working-directory: .
+        run: node --check frontend/app.js
   docker:
     runs-on: ubuntu-latest
     steps:

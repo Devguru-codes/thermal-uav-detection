@@ -58,6 +58,7 @@ def test_parse_srt_new_and_old_formats():
     assert at_time(s, times, 0.6, 2)["t"] == 1.0 and at_time(s, times, 3.5, 2)["t"] == 2.0
     assert at_time(s, times, 25.0, 2) is None  # the log stopped at 2 s: no stale position for a later alert
     assert at_time([], [], 1.0, 2) is None
+    assert parse_srt("header text\n\nno timestamp here\n\n" + SRT) == s  # blocks without a time are skipped
 
 
 def test_parse_csv():

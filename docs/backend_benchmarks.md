@@ -88,7 +88,7 @@ MONET dirt-road clip, alert merging at its default and `ALERT_CLIPS=true`, backg
 
 ## Test suite
 
-`pytest` (96 tests, about 60 s including real-model and GPU tests), statement coverage of `app/` **95%**:
+`pytest` (137 tests, about 2 minutes including real-model and GPU tests), line and branch coverage of `app/` **97%**. CI also runs the 10 research self-checks and checks that the test page's JavaScript parses. Not covered on purpose: GPU library loading in `engine.py` (machine-specific; the GPU tests cover it where a GPU exists) and two rare disk-write failures:
 
 | Area | Covered by |
 |---|---|
@@ -96,5 +96,6 @@ MONET dirt-road clip, alert merging at its default and `ALERT_CLIPS=true`, backg
 | API contract | Every endpoint; status codes 200/201/204/400/401/404/409/413/415/422/503; one error body; request IDs |
 | Security | API key on/off (header only, query only on stream endpoints), CORS allow/deny, upload size and type, oversized bodies refused while they arrive (with and without Content-Length), images, videos and files over `MAX_FRAME_PIXELS` (a few-KB PNG that decodes to 25 MP), stream passwords masked in responses and the database, path traversal (`..`, absolute paths), unknown classes, extra fields rejected |
 | Concurrency | Session limit, slow MJPEG viewer does not block, shared encodes, bounded event queues, slow model drops and counts frames in real time, offline mode drops none |
+| Failure paths | A database error, a source read error, a stream that never comes back (after `STREAM_RECONNECT_S`), a stream frame growing past `MAX_FRAME_PIXELS` and a failed session start each end or refuse the session with a reason, release the source and free the slot; a lost snapshot keeps its alert; a failed clip does not stop the session; a failed training export leaves no temp file; drawing never touches the shared frame; `models/download.py` refuses a bad checksum |
 | Robustness | Deleting an ended session removes its alerts and snapshots (409 while running), corrupt image/video, empty files, a stream that stops sending frames fails the session with a reason, inference crash fails the session with its reason and frees the slot, TensorRT unavailable (clear error or fallback), restart keeps data and marks interrupted sessions failed, graceful shutdown stops threads |
 | Settings | Every validation rule fails start-up with the variable named; comma lists, prefixes, relative paths |

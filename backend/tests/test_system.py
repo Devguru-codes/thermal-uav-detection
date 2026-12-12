@@ -69,6 +69,7 @@ def test_cors(tmp_path):
     ({"provider": "tpu"}, "provider"),
     ({"conf_threshold": 0}, "conf_threshold"),
     ({"track_low_thresh": 0.5, "track_high_thresh": 0.3}, "TRACK_LOW_THRESH"),
+    ({"model_classes": ""}, "MODEL_CLASSES"),
 ])
 def test_bad_settings_fail_with_a_named_reason(tmp_path, kw, msg):
     with pytest.raises(ValidationError, match=msg):
@@ -113,3 +114,14 @@ def test_prometheus_metrics(client):
     assert not any(ln.startswith("thermal_gpu_memory_used_mb ") for ln in lines)  # unknown on CPU: no sample
     types = [ln.split()[2] for ln in lines if ln.startswith("# TYPE")]
     assert len(types) == len(set(types))  # one TYPE line per metric family
+
+
+def test_uvicorn_entry_point_builds_the_app():
+    """`uvicorn app.main:app` reads the attribute `app`; it is built on first access, not at import."""
+    from fastapi import FastAPI
+
+    import app.main as m
+
+    assert isinstance(m.app, FastAPI)
+    with pytest.raises(AttributeError):
+        m.no_such_name  # noqa: B018

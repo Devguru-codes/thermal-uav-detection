@@ -18,10 +18,11 @@ Humans start at [README.md](README.md); this file is the short version for agent
 | Fast tests | `.venv\Scripts\python -m pytest -m "not model"` (fake detector, about 30 s, no weights or GPU needed) |
 | All tests | `.venv\Scripts\python -m pytest` (real-model and GPU tests skip themselves when weights or GPU are missing) |
 | Lint | `.venv\Scripts\python -m ruff check .` (ruff is pinned in `requirements-dev.txt`; CI uses the same version) |
+| Research self-checks | from the repo root: `python research/eval/score.py --selfcheck` (each research script has one; CI runs all 10) |
 | API contract | `.venv\Scripts\python scripts/export_openapi.py` after any API change (rewrites `docs/openapi.json`) |
 | Docker (CPU) | from the repo root: `docker build -f backend/Dockerfile -t thermal-backend .` |
 
-CI (`.github/workflows/backend.yml`) runs lint, the fast tests and the Docker build on every push. Keep it green.
+CI (`.github/workflows/backend.yml`) runs lint, the fast tests, the research self-checks, a JavaScript syntax check of the test page and the Docker build on every push. Keep it green. New failure paths get a test: `tests/test_pipeline.py` and `tests/test_api_gaps.py` show the pattern (break one dependency, assert the session or request ends with a reason).
 
 ## Where to change what
 
