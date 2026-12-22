@@ -9,6 +9,7 @@ on:
 jobs:
   test:
     strategy:
+      fail-fast: false  # one platform failing must not hide the other's result
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm]  # ARM: the same 64-bit Linux platform as a Raspberry Pi
     runs-on: ${{ matrix.os }}
@@ -45,6 +46,7 @@ jobs:
         run: node --check frontend/app.js
   docker:
     strategy:
+      fail-fast: false  # one platform failing must not hide the other's result
       matrix:
         include:
           - os: ubuntu-latest
@@ -57,8 +59,8 @@ jobs:
         run: docker build -f backend/Dockerfile -t thermal-backend .
       - name: Start it with the real model and detect on one image
         run: |
-          docker run -d --name t -p 8000:8000 -e API_KEY=ci ${{ matrix.args }} thermal-backend
+          docker run -d --name thermal -p 8000:8000 -e API_KEY=ci ${{ matrix.args }} thermal-backend
           for i in $(seq 60); do curl -sf -H "X-API-Key: ci" http://127.0.0.1:8000/api/v1/ready && break; sleep 3; done
           curl -sf -H "X-API-Key: ci" -F "file=@frontend/img/detect.jpg" http://127.0.0.1:8000/api/v1/detect | tee out.json
-          grep -q '"class_name"' out.json || { docker logs t; exit 1; }
-          docker stats --no-stream t
+          grep -q '"class_name"' out.json || { docker logs thermal; exit 1; }
+          docker stats --no-stream thermal
