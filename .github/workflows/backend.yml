@@ -61,6 +61,6 @@ jobs:
         run: |
           docker run -d --name thermal -p 8000:8000 -e API_KEY=ci ${{ matrix.args }} thermal-backend
           for i in $(seq 60); do curl -sf -H "X-API-Key: ci" http://127.0.0.1:8000/api/v1/ready && break; sleep 3; done
-          curl -sf -H "X-API-Key: ci" -F "file=@frontend/img/detect.jpg" http://127.0.0.1:8000/api/v1/detect | tee out.json
+          curl -sf -H "X-API-Key: ci" -F "file=@docs/images/live_view.jpg" http://127.0.0.1:8000/api/v1/detect | tee out.json
           grep -q '"class_name"' out.json || { docker logs thermal; exit 1; }
           docker stats --no-stream thermal
