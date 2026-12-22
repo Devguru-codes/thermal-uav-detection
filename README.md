@@ -8,9 +8,9 @@
 
 [Quick start](#quick-start) · [Console](#the-operator-console) · [How it works](#how-it-works) · [Results](#results) · [Limitations](#limitations) · [API reference](docs/backend.md) · [Model card](models/MODEL_CARD.md) · [All documents](#documents)
 
-<a href="docs/images/demo.mp4"><img src="docs/images/demo.webp" width="100%" alt="Demo: a thermal drone clip is started in the operator console, people and vehicles are tracked live, the operator confirms three person alerts with the C key, then dismisses four elephants as animals at a second site, and the session summary shows the decisions"></a>
+<img src="docs/images/demo.webp" width="100%" alt="Demo: a thermal drone clip is started in the operator console, people and vehicles are tracked live, the operator confirms three person alerts with the C key, then dismisses four elephants as animals at a second site, and the session summary shows the decisions">
 
-<sub>A real session on an RTX 3050 laptop, in real time, on footage the model never trained on (MONET test, then BIRDSAI). It also shows a failure: at the second site elephants are flagged as people, and the operator dismisses them. <a href="docs/images/demo.mp4">Watch as MP4</a> (28 s, no sound).</sub>
+<sub>A real session on an RTX 3050 laptop, in real time, on footage the model never trained on (MONET test, then BIRDSAI). It also shows a failure: at the second site elephants are flagged as people, and the operator dismisses them. <a href="docs/images/demo.mp4?raw=true">Download the MP4</a> (28 s, no sound).</sub>
 
 </div>
 
