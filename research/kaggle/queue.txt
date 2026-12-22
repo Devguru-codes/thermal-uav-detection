@@ -148,3 +148,6 @@
 # 22 Dec: alert rule and tracker at Raspberry Pi frame rates (track_alerts.py with MODE = "pi"; pushed by hand)
 # pushed 2026-12-22 15:22 thermal-track-pi
 # pushed 2026-12-22 16:46 thermal-track-pi (v2: adds the quieter rule at every frame rate)
+# 22 Dec: why BIRDSAI people are missed, on BIRDSAI dev only (research/eval/birdsai_study.py; pushed by hand)
+# pushed 2026-12-22 19:52 thermal-birdsai-why
+# pushed 2026-12-22 20:30 thermal-birdsai-why (v2: v1 stopped in its self-check, read-only folder)

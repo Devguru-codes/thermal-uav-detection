@@ -1,6 +1,6 @@
 # Kaggle notebooks
 
-All 116 notebooks from this project that finished on Kaggle (30 Nov – 22 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
+All 117 notebooks from this project that finished on Kaggle (30 Nov – 22 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
 
 The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. What each run found: [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
 
@@ -129,10 +129,11 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-score-prelim`](thermal-score-prelim/) | first scoring, 30 Nov |
 | [`thermal-score-res`](thermal-score-res/) | resolution and P2 probes (`scores_2026-12-02_res.json`) |
 
-## Analysis, export and deployment (6)
+## Analysis, export and deployment (7)
 
 | Notebook | Notes |
 |---|---|
+| [`thermal-birdsai-why`](thermal-birdsai-why/) | why people are missed on BIRDSAI dev: label fit, contrast, box shape, changed inputs ([report](../research/reports/birdsai_study_2026-12-22.md)) |
 | [`thermal-demo-clips`](thermal-demo-clips/) | renders the four demo clips for the backend (mp4 outputs not archived) |
 | [`thermal-error-gallery`](thermal-error-gallery/) | error gallery for YOLO26s-P2 + mix, date0 ([report](../research/reports/error_gallery/error_gallery.md)) |
 | [`thermal-export`](thermal-export/) | ONNX / TensorRT export and T4 latency ([report](../research/reports/export_latency_2026-12-10.md)) |
@@ -144,7 +145,7 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 
 | Notebook | Notes |
 |---|---|
-| [`birdsai-check`](birdsai-check/) | confirmed BIRDSAI labels sit on the people |
+| [`birdsai-check`](birdsai-check/) | BIRDSAI labels against the pixels; its automatic part measured no dev boxes, so see `thermal-birdsai-why` for dev |
 | [`hituav-coco-keys`](hituav-coco-keys/) | printed HIT-UAV COCO structure (found the `annotation` key) |
 | [`thermal-data-probe`](thermal-data-probe/) | early data-access probe |
 | [`thermal-rfdetr-m-hitmonet-960-e2-s0`](thermal-rfdetr-m-hitmonet-960-e2-s0/) | 2-epoch smoke test before the full RF-DETR-M run |

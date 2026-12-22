@@ -63,7 +63,7 @@ These four runs have no HIT validation dumps, so there are no frozen-threshold n
 | YOLO26s (HIT+MONET) | 0.864 (in-domain) | 0.772 | 0.001 | 0.002 | 5.2% |
 
 - **RF-DETR generalises much better than YOLO.** It scores roughly 3x YOLO26s on MONET test, which neither model trained on.
-- **No model works on BIRDSAI dev yet.** A Kaggle check (`birdsai-check`) confirmed the labels sit on the people in the frames, so this is a real failure, not a data bug. The YOLO models barely put a box near BIRDSAI people. RF-DETR finds 61% of them, but scores them below many false positives.
+- **No model works on BIRDSAI dev yet.** A Kaggle check (`birdsai-check`) looked at 12 dev frames by eye and found the labels on the people. *Corrected 22 Dec: this line used to say the check confirmed the dev labels, but its automatic part measured no dev boxes (n=0). The [22 Dec study](#22-dec-why-people-are-missed-on-birdsai-thermal-birdsai-why) measured 1,156 of them: they are in the right place but drawn looser than HIT-UAV's.* The YOLO models barely put a box near BIRDSAI people. RF-DETR finds 61% of them, but scores them below many false positives.
 - **MONET did not transfer.** HIT+MONET is excellent on MONET test (in-domain), but on BIRDSAI it is no better than HIT-only.
 - **Test-time intensity changes don't rescue it.** Stretch and CLAHE change little. Inverting polarity drops every model to zero, so the models depend on white-hot imagery.
 - **Fold models (full `thermal-score`, 30 Nov):**
@@ -237,7 +237,7 @@ The FastAPI backend was built and tested on a local RTX 3050 laptop (the only wo
 
 ## 12 Dec: the one-time BIRDSAI TestReal score (`eval-birdsai-final`, `thermal-score-final`)
 
-BIRDSAI TestReal had never been scored or looked at. With every decision made, `thermal_eval.py` ran once with `FINAL = True` (TestReal only, plain frames) for the deployed model and the three date0 pick candidates, and `score.py` scored the dumps (`research/reports/scores_2026-12-12_final.json`). 2,140 frames, 2,158 people, 1,184 frames with animals; 95% intervals bootstrapped over the 16 test sequences. Each model's threshold is the lowest score at which its own HIT-UAV val precision is at least 0.9, fixed before TestReal was seen.
+BIRDSAI TestReal had never been scored, and no decision had used it. (*Corrected 22 Dec: this used to say "or looked at", but `birdsai-check` had compared pixel brightness inside 236 of its labels, and `thermal-domain-stats` had computed its image statistics.*) With every decision made, `thermal_eval.py` ran once with `FINAL = True` (TestReal only, plain frames) for the deployed model and the three date0 pick candidates, and `score.py` scored the dumps (`research/reports/scores_2026-12-12_final.json`). 2,140 frames, 2,158 people, 1,184 frames with animals; 95% intervals bootstrapped over the 16 test sequences. Each model's threshold is the lowest score at which its own HIT-UAV val precision is at least 0.9, fixed before TestReal was seen.
 
 | Model | Person AP50 [95% CI] | AP25 | AP50-95 | Recall at threshold | Recall at 1 false alarm/frame | False alarms /100 frames | Person on animal /100 animal frames |
 |---|---|---|---|---|---|---|---|
@@ -257,7 +257,7 @@ Person AP50 by animal split (scorer's `person_ap50_animal_split`):
 
 - **Nothing works at this site**, as BIRDSAI dev predicted. The best model, RF-DETR-S, finds about 1 person in 6 at its threshold; the deployed model finds 3%.
 - **Animals are not the main cause on TestReal.** Unlike dev, people and animals share frames here (1,589 of 2,158 people). Hiding the animals moves AP50 by at most 0.01.
-- **Box placement is.** Person AP at 0.25 overlap is 0.16–0.46, ten to a hundred times AP50: many detections sit on or near a person but do not overlap the labelled box enough. The next study is box sizes, BIRDSAI labels against HIT-UAV's, before any SAHI or upscaling work.
+- **Box placement is.** Person AP at 0.25 overlap is 0.16–0.46, ten to a hundred times AP50: many detections sit on or near a person but do not overlap the labelled box enough. The next study is box sizes, BIRDSAI labels against HIT-UAV's, before any SAHI or upscaling work ([done on dev, 22 Dec](#22-dec-why-people-are-missed-on-birdsai-thermal-birdsai-why): there, box placement comes second to low contrast).
 - **The deployed model is the weakest here** (0.002 vs 0.020 for the same recipe on the date0 fold, with a lower threshold, 0.37, and twice the false alarms). Both are near zero and the difference is under the 0.05 noise rule, so this does not change the pick; it is one more reason not to claim field use.
 - The ranking matches dev: RF-DETR-S first, then YOLO26s-P2 and YOLO26n. Dev was a fair proxy for the test split.
 
@@ -274,3 +274,21 @@ The default rule and tracker were tuned at 30 fps. A Raspberry Pi 5 should reach
 - The tracker lost people between frames: `MATCH_THRESH=0.95` and `FUSE_SCORE=false` alone double the people alerted (53.0% with 5 of 10 at 0.40).
 - Tuned on MONET test, so not a held-out result; picking on one sequence and scoring on the other gives the same conclusion.
 - 3 of 6 alerts on 66.9% of people at 10 fps and 42.9% at 5 fps, so it needs the Pi to keep up.
+
+## 22 Dec: why people are missed on BIRDSAI (`thermal-birdsai-why`)
+
+BIRDSAI dev only, animal-free frames, date0 models with the MONET mix; TestReal not opened. Report with all tables, a picture and limits: [research/reports/birdsai_study_2026-12-22.md](../research/reports/birdsai_study_2026-12-22.md).
+
+| Person AP50 on BIRDSAI dev, animal-free frames | YOLO26s-P2 | RF-DETR-S |
+|---|---|---|
+| Original frames | 0.013 | 0.118 |
+| Contrast matched to HIT-UAV | 0.027 | 0.172 |
+| Light blur | 0.105 | 0.133 |
+| 2x zoom | 0.004 | 0.080 |
+| People with no Person box nearby, original → contrast matched | 79% → 55% | 47% → 28% |
+
+- **Low contrast is the largest cause measured.** People are 51 grey levels warmer than their surroundings, against 105 on HIT-UAV and 101 on MONET.
+- **Loose labels come second.** A person's warm spot fills 59% x 66% of a BIRDSAI label and 75% x 81% of a HIT-UAV one, so tight boxes miss the 0.5 overlap.
+- **Size is not the general cause:** people are as large as in HIT-UAV, except in one sequence (9 x 9 px), and zoom does not help.
+- **Nothing here is switched on.** Contrast matching lowers MONET Person AP50 (0.758 → 0.720 and 0.691 → 0.579), and 0.17 is still unusable. The likely fix, not tested, is training data with more sites and low-contrast people.
+- One seed per model and six sequences with people, three of which hold 85% of those measured.

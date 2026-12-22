@@ -46,7 +46,7 @@ Speed on an RTX 3050 laptop GPU with TensorRT FP16: 8.4 ms per forward pass, 14 
 
 ## Where it fails
 
-- **New sites.** Accuracy measured on HIT-UAV's own split (0.88) is optimistic; on unseen capture dates it drops to about 0.51, and at a new site (BIRDSAI TestReal) it finds 3% of people, with 166 false alarms per 100 frames.
+- **New sites.** Accuracy measured on HIT-UAV's own split (0.88) is optimistic; on unseen capture dates it drops to about 0.51, and at a new site (BIRDSAI TestReal) it finds 3% of people, with 166 false alarms per 100 frames. A [study](../research/reports/birdsai_study_2026-12-22.md) of the same recipe on BIRDSAI's dev split points to low contrast first: people there stand out half as much as in the training data.
 - **Animals.** Warm animals are called Person, which floods the operator with false alerts in wildlife areas.
 - **Night and small people.** About a third of people are missed on held-out dates, mostly at night; people under about 12 px are rarely found.
 - **Rare classes.** Bicycle and OtherVehicle have few training boxes and score near zero on unseen dates.

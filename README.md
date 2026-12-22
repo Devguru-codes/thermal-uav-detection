@@ -24,7 +24,7 @@ The need comes from Indian defence problem statements (iDEX DISC 14, Army PS 22 
 
 | | Part | What you get |
 |---|---|---|
-| 🔬 | **[Research](research/)** | YOLO26 and RF-DETR trained on public thermal data and tested on capture dates, sites and countries they never saw. Every run is logged: 116 Kaggle notebooks, all on the free tier |
+| 🔬 | **[Research](research/)** | YOLO26 and RF-DETR trained on public thermal data and tested on capture dates, sites and countries they never saw. Every run is logged: 117 Kaggle notebooks, all on the free tier |
 | ⚙️ | **[Backend](backend/)** | A FastAPI service. A video, RTSP stream or camera goes in; tracked alerts, live video, evidence and exports come out |
 | 🖥️ | **[Operator console](frontend/)** | A web page served by the backend: live view, alert queue, keyboard decisions, session records |
 
@@ -207,7 +207,7 @@ flowchart LR
 3. **People hold up better than rare classes.** On held-out dates, Person AP50 stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
 4. **Higher resolution and a P2 head help find people, not overall mAP.** Person recall at 0.1 false alarms per image rises from 0.48 to 0.53–0.58 (date0).
 5. **A small dose of MONET helps people and transfers to MONET, but no recipe beats the plain baseline on overall held-out mAP.** With a P2 head the first seed scored 0.523; over three seeds it is 0.507 ± 0.014 vs 0.500, inside seed noise (`research/reports/scores_2026-12-10_p2seeds.json`). Adding every 20th MONET training frame raises MONET Person AP50 from about 0.3 to 0.6–0.7, and HIT-UAV Person AP50 on 2 of 3 folds. A 1:1 mix hurts HIT-UAV cars.
-6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`research/reports/scores_2026-12-02_birdsai_animals.json`). The one-time TestReal score (12 Dec) confirms it: the deployed model scores 0.002 Person AP50 and the best model, RF-DETR-S, 0.052. In TestReal people and animals do share frames, and hiding the animals changes almost nothing, so there animals are not the main cause. Person AP at a loose 0.25 overlap is 0.16–0.46, so many boxes land near people without matching the labelled box.
+6. **Nothing transfers to BIRDSAI yet, and animals are half the reason.** Every model scores 0.03 or less Person AP50 on BIRDSAI (night, African reserves, a different camera). In BIRDSAI dev, people and animals never share a frame, and the models call elephants and other animals Person: RF-DETR-M makes 3.7 such false alarms per animal frame. Scored on animal-free frames only, RF-DETR-S rises from 0.025 to 0.155 and RF-DETR-M from 0.004 to 0.062. Even then the scores are poor, so animals are not the only problem (`research/reports/scores_2026-12-02_birdsai_animals.json`). The one-time TestReal score (12 Dec) confirms it: the deployed model scores 0.002 Person AP50 and the best model, RF-DETR-S, 0.052. In TestReal people and animals do share frames, and hiding the animals changes almost nothing, so there animals are not the main cause. Person AP at a loose 0.25 overlap is 0.16–0.46, so many boxes land near people without matching the labelled box. A study on BIRDSAI dev (22 Dec) found two more causes: people there have half the contrast of the training data, and the labels are drawn looser. Matching the contrast cuts people with no box nearby from 79% to 55% (YOLO26s-P2), but Person AP50 stays under 0.18 for every changed input tried ([report](research/reports/birdsai_study_2026-12-22.md)).
 7. **RF-DETR generalises better than YOLO.** RF-DETR-S scores about 3x YOLO26s on MONET test when neither trained on MONET (0.389 vs 0.230 Person AP50).
 8. **On held-out dates RF-DETR-S is the most accurate model by far, but it is slow and calls animals Person.** With the same MONET mix it scores 0.628 mAP50 against 0.507 for YOLO26s-P2, takes 47 ms per frame on a T4 against about 5 ms, and raises 216 person-on-animal false alarms per 100 BIRDSAI animal frames against 61. For real-time decision support we deploy YOLO26s-P2 and keep RF-DETR-S as the accuracy ceiling.
 9. **Confirming tracks over several frames cuts false alerts.** On MONET test video, alerting when a track scores ≥ 0.40 in 5 of its last 10 frames gives 6.2 false alerts per minute against 22.4 for 1 of 2, and still alerts on 81 of 100 people (`research/reports/tracking_2026-12-10.md`).
@@ -448,7 +448,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [`backend/`](backend/) | The API service, its tests and the Dockerfile |
 | [`frontend/`](frontend/) | The operator console |
 | [`research/`](research/) | Training, evaluation, export, and the reports behind the numbers above |
-| [`notebooks/`](notebooks/) | The 116 Kaggle notebooks that ran, with logs and results |
+| [`notebooks/`](notebooks/) | The 117 Kaggle notebooks that ran, with logs and results |
 | [`models/`](models/) | Model card, manifest and download script (the weights are on [Releases](https://github.com/Devguru-codes/thermal-uav-detection/releases)) |
 | [`docs/`](docs/) | API reference, frontend guide, experiment log, roadmap |
 
@@ -468,6 +468,7 @@ research/                             everything that produced the results above
   eval/error_gallery.py               image sheets of misses and false alarms
   eval/analyze_hituav.py              HIT-UAV statistics, figures and date folds
   eval/domain_stats.py                MONET and BIRDSAI statistics
+  eval/birdsai_study.py               why people are missed on BIRDSAI dev (labels, contrast, boxes, changed inputs)
   export/export_latency.py            ONNX / TensorRT export and T4 latency
   kaggle/make_kernels.py              writes one Kaggle notebook folder per run, eval or scorer
   kaggle/queue_runner.py              keeps both GPUs busy from kaggle/queue.txt
@@ -510,7 +511,7 @@ Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-
 | [models/README.md](models/README.md) | Trained weights (named by notebook id), the serving model, `download.py` |
 | [models/MODEL_CARD.md](models/MODEL_CARD.md) | The served model: intended use, data, results, where it fails |
 | [docs/backend_benchmarks.md](docs/backend_benchmarks.md) | Backend speed per runtime, pipeline and load results, test coverage |
-| [notebooks/README.md](notebooks/README.md) | Index of the 116 Kaggle notebooks that ran, with code and logs |
+| [notebooks/README.md](notebooks/README.md) | Index of the 117 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
 | [research/reports/data_analysis.md](research/reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |
@@ -523,7 +524,7 @@ Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-
 
 ## Status
 
-Done as of 22 Dec 2026: the research, the model choice, the backend, the console, the one-time BIRDSAI TestReal score and the demo video. Open questions, such as why every model fails on BIRDSAI, are in the [roadmap](docs/ROADMAP.md).
+Done as of 22 Dec 2026: the research, the model choice, the backend, the console, the one-time BIRDSAI TestReal score, the study of why people are missed there, and the demo video. Open questions, such as how to make a model work at a new site like BIRDSAI, are in the [roadmap](docs/ROADMAP.md).
 
 ---
 

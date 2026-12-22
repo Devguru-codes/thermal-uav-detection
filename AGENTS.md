@@ -18,7 +18,7 @@ Humans start at [README.md](README.md); this file is the short version for agent
 | Fast tests | `.venv\Scripts\python -m pytest -m "not model"` (fake detector, about 30 s, no weights or GPU needed) |
 | All tests | `.venv\Scripts\python -m pytest` (real-model and GPU tests skip themselves when weights or GPU are missing) |
 | Lint | `.venv\Scripts\python -m ruff check .` (ruff is pinned in `requirements-dev.txt`; CI uses the same version) |
-| Research self-checks | from the repo root: `python research/eval/score.py --selfcheck` (each research script has one; CI runs all 10) |
+| Research self-checks | from the repo root: `python research/eval/score.py --selfcheck` (each research script has one; CI runs all 11) |
 | API contract | `.venv\Scripts\python scripts/export_openapi.py` after any API change (rewrites `docs/openapi.json`) |
 | Docker (CPU) | from the repo root: `docker build -f backend/Dockerfile -t thermal-backend .` (x86-64 and 64-bit ARM) |
 | Raspberry Pi | settings in `backend/raspberry-pi.env`, steps in [backend/README.md](backend/README.md) |

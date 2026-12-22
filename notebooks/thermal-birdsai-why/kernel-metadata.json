@@ -1,0 +1,25 @@
+{
+  "id": "devgurucodes/thermal-birdsai-why",
+  "title": "thermal-birdsai-why",
+  "code_file": "thermal-birdsai-why.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": [
+    "devgurucodes/thermal-extra-data",
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-date0-s0",
+    "devgurucodes/eval-thermal-yolo26s-p2-hitmonet20-date0-s0",
+    "devgurucodes/thermal-rfdetr-s-hitmonet20-date0-s0",
+    "devgurucodes/eval-thermal-rfdetr-s-hitmonet20-date0-s0"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

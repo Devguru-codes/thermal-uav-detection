@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 11 Dec 2026. Project 1 is about 90% done; Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
+Updated 22 Dec 2026. Project 1 is complete as a portfolio project, with four accuracy targets not met by the deployed model ([PRD](PRD.md)); Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
 
 Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
@@ -88,6 +88,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
 ## Later
 
-- 🔄 Find out why every model fails on BIRDSAI (≤ 0.03 Person AP50). Done: the label converter is correct (frame numbering checked on Kaggle); animals cause most false alarms, but animal-free frames still score ≤ 0.16. TestReal: hiding animals changes almost nothing, and Person AP25 (0.16–0.46) is far above AP50 (≤ 0.05), so box size and label style matter. Left: a box-size study (BIRDSAI vs HIT-UAV boxes per person), size and brightness histograms vs HIT-UAV, SAHI or upscaling
+- ✅ Why every model fails on BIRDSAI (22 Dec, [report](../research/reports/birdsai_study_2026-12-22.md)). On dev: animals cause most false alarms; on animal-free frames people are missed mainly because of low contrast, then because labels are looser than HIT-UAV's. Zoom does not help, and part of the failure stays unexplained
+- 💤 Make a model work at a new site: contrast-reducing augmentation first, then training data from more sites, judged on BIRDSAI dev
 - 💤 RGB-thermal fusion (LLVIP or DroneVehicle) and RGB transfer (VisDrone); see [project_plan.md](project_plan.md)
 - 💤 Project 2: counter-drone detection with bird and aircraft confusers (separate repository)

@@ -105,6 +105,6 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## 10. Open questions
 
-- Why does every model fail on BIRDSAI: altitude, sensor, polarity, or label style?
+- ~~Why does every model fail on BIRDSAI: altitude, sensor, polarity, or label style?~~ Mostly low contrast, then looser labels, plus animals called Person; part is unexplained ([study](../research/reports/birdsai_study_2026-12-22.md)). Still open: does low-contrast training data fix it?
 - ~~Is the small MONET mix's gain for people real across seeds?~~ Over three seeds it helps people on 2 of 3 folds and MONET clearly, but not overall HIT-UAV mAP.
 - ~~Which model is the final pick?~~ YOLO26s-P2 + small MONET mix (speed, MONET, fewer false alarms); RF-DETR-S is the accuracy ceiling. See the [README](../README.md#models-tested-and-the-one-we-chose).

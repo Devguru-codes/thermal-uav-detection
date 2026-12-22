@@ -37,7 +37,7 @@ jobs:
         run: |
           for s in research/train/hituav_train.py research/eval/thermal_eval.py research/eval/score.py \
                    research/eval/track_alerts.py research/eval/error_gallery.py research/eval/analyze_hituav.py \
-                   research/eval/domain_stats.py research/export/export_latency.py research/kaggle/queue_runner.py \
+                   research/eval/domain_stats.py research/eval/birdsai_study.py research/export/export_latency.py research/kaggle/queue_runner.py \
                    research/kaggle/thermal-extra-data/prep_extra_data.py; do
             echo "== $s"; python "$s" --selfcheck > /dev/null || { echo "FAILED: $s"; exit 1; }
           done
