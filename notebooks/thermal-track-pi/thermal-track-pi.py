@@ -15,7 +15,7 @@ analysis can be re-run offline:  python track_alerts.py --analyze frames.json.gz
 Alert rule: a track raises a Person alert once its score was >= t in at least N of its last M frames (M = 2N;
 N=1 = no confirmation beyond ByteTrack's own). Once raised, the alert stays on while the track lives.
 "raw" rows: every Person detection with score >= t, no tracker (the detector alone).
-Writes /kaggle/working/tracking.json, tracking.md, tracking.png.
+Writes /kaggle/working/tracking.json, tracking.md, tracking.png. Other studies: see MODE.
 Self-check (offline, numpy only):  python track_alerts.py --selfcheck
 """
 import csv
@@ -49,6 +49,7 @@ PI_TRACKERS = [(b, mt, fs) for b in (8, 15, 30) for mt in (0.8, 0.9, 0.95) for f
 PI_RULES = [(n, m, t) for n, m in ((1, 1), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (3, 6), (4, 8), (5, 10))
             for t in (0.25, 0.4, 0.5, 0.6)]
 PI_DEFAULT, PI_MERGE_S = ((30, 0.8, True), (5, 10, 0.4)), 2.0  # backend defaults; its 60 merge frames are 2 s at 30 fps
+PI_QUIET = ((30, 0.95, False), (3, 6, 0.5))  # chosen by the user after the first run: about a third of the pick's false alerts
 BUDGET_S = 110 * 60  # whole-session wall time; after it no new frames are taken and results cover what was done
 NS, TS = [1, 3, 5, 10], [0.25, 0.4, 0.5, 0.6]  # ByteTrack starts tracks only at score >= 0.25 (new_track_thresh)
 START = time.time()
@@ -637,7 +638,7 @@ def pi_study():
 
     base = {s: res[(s, 1, *PI_DEFAULT)] for s in (*PI_DATA, "all")}
     pick = pi_pick(at("all", PI_PICK), base["all"]["false_alerts_per_min"])
-    shown = {PI_DEFAULT, *([pick, (PI_DEFAULT[0], pick[1])] if pick else [])}
+    shown = {PI_DEFAULT, PI_QUIET, *([pick, (PI_DEFAULT[0], pick[1])] if pick else [])}
     run([(s, k, o, tc, [r]) for s in PI_DATA for k in PI_STRIDES if k != PI_PICK for o in range(k) for tc, r in shown])
     lines = ["| data | fps | track_buffer, match_thresh, fuse_score | rule, t | false alerts/min | people alerted | "
              "with own alert | median time to alert (s) | recall |", "|---|---|---|---|---|---|---|---|---|"]
@@ -651,6 +652,7 @@ def pi_study():
     row("all", 1, PI_DEFAULT, " (reference)")
     for k in PI_STRIDES:
         row("all", k, PI_DEFAULT, " (defaults)")
+        row("all", k, PI_QUIET, " (quieter, in raspberry-pi.env)")
         if pick:
             row("all", k, pick, " (**pick**)")
             row("all", k, (PI_DEFAULT[0], pick[1]), " (picked rule, default tracker)")
@@ -660,6 +662,7 @@ def pi_study():
             if b != a:
                 row(b, 1, PI_DEFAULT, " (reference)")
                 row(b, PI_PICK, PI_DEFAULT, " (defaults)")
+                row(b, PI_PICK, PI_QUIET, " (quieter, in raspberry-pi.env)")
                 if p:
                     row(b, PI_PICK, p, f" (picked on {a})")
     lines += ["", "Best setting per tracker setting, or per rule, within the budget at the pick's frame rate:", "", *lines[:2]]

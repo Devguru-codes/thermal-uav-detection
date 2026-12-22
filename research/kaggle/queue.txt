@@ -147,3 +147,4 @@
 # pushed 2026-12-12 10:48 thermal-score-final
 # 22 Dec: alert rule and tracker at Raspberry Pi frame rates (track_alerts.py with MODE = "pi"; pushed by hand)
 # pushed 2026-12-22 15:22 thermal-track-pi
+# pushed 2026-12-22 16:46 thermal-track-pi (v2: adds the quieter rule at every frame rate)

@@ -268,8 +268,9 @@ The default rule and tracker were tuned at 30 fps. A Raspberry Pi 5 should reach
 | Setting at 7.5 fps | People alerted | False alerts/min | Median time to alert |
 |---|---|---|---|
 | Backend defaults | 25.9% | 1.3 | 3.3 s |
-| **`raspberry-pi.env`: 1 of 1 at 0.50, looser track matching** | **72.9%** | 16.0 | 0.8 s |
-| Quieter: 3 of 6 at 0.50, same tracker | 60.8% | 5.7 | 1.6 s |
+| Picked by the rule fixed before the run: 1 of 1 at 0.50, looser track matching | 72.9% | 16.0 | 0.8 s |
+| **`raspberry-pi.env`: 3 of 6 at 0.50, same tracker** (chosen after the run, for fewer false alerts) | **60.8%** | 5.7 | 1.6 s |
 
 - The tracker lost people between frames: `MATCH_THRESH=0.95` and `FUSE_SCORE=false` alone double the people alerted (53.0% with 5 of 10 at 0.40).
 - Tuned on MONET test, so not a held-out result; picking on one sequence and scoring on the other gives the same conclusion.
+- 3 of 6 alerts on 66.9% of people at 10 fps and 42.9% at 5 fps, so it needs the Pi to keep up.

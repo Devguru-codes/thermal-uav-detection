@@ -49,7 +49,7 @@ The backend runs on 64-bit ARM Linux with a smaller model, YOLO26n, set up in [`
 
 **What to expect.** About 8 frames per second on a Pi 5. This is an estimate: we have not run it on a real Pi. We slowed a laptop until the model took 120 ms per frame, close to the [123 ms Ultralytics measured](https://docs.ultralytics.com/guides/raspberry-pi/) for YOLO26n with ONNX on a Pi 5 (they report 7.8 frames per second), and ran the whole backend on a 30 s clip ([numbers](../docs/backend_benchmarks.md#raspberry-pi-estimate-22-dec)). The standard model would manage about 2 frames per second, too slow to track people.
 
-**Alerts.** `raspberry-pi.env` has its own alert rule and tracker settings, tuned on labelled video at 7.5 frames per second ([report](../research/reports/alerts_pi_2026-12-22.md)). They alert on 73% of the people, against 26% with the standard settings, but give about 16 false alerts a minute. For about a third of the false alerts and 61% of the people, set `ALERT_N=3` and `ALERT_M=6`; you can also change this in the console while a session runs.
+**Alerts.** `raspberry-pi.env` has its own alert rule and tracker settings, tuned on labelled video at 7.5 frames per second ([report](../research/reports/alerts_pi_2026-12-22.md)). They alert on 61% of the people, against 26% with the standard settings, with about 6 false alerts a minute. To find 73% of the people with about 16 false alerts a minute, set `ALERT_N=1` and `ALERT_M=1`; do this too if your Pi runs at 5 frames per second or less, where the standard Pi rule finds only 43%. You can also change it in the console while a session runs.
 
 With Docker, from the repository root on the Pi:
 

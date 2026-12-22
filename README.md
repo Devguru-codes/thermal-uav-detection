@@ -98,7 +98,7 @@ docker run -d --restart unless-stopped -p 8000:8000 --env-file backend/raspberry
   -v thermal-weights:/app/models/weights -v thermal-data:/app/data thermal-backend
 ```
 
-This uses a smaller model (YOLO26n: 0.494 mAP50 on the held-out dates of fold date0, 0.708 on MONET). Expect about 8 frames per second. Its alert settings are tuned for that speed: they alert on 73% of people in the MONET test video, with about 16 false alerts a minute. That speed is estimated on a slowed-down laptop, not measured on a real Pi. Camera setup, installing without Docker and the details: [backend/README.md](backend/README.md#raspberry-pi-and-other-arm-linux-computers).
+This uses a smaller model (YOLO26n: 0.494 mAP50 on the held-out dates of fold date0, 0.708 on MONET). Expect about 8 frames per second. Its alert settings are tuned for that speed: they alert on 61% of people in the MONET test video, with about 6 false alerts a minute. That speed is estimated on a slowed-down laptop, not measured on a real Pi. Camera setup, installing without Docker and the details: [backend/README.md](backend/README.md#raspberry-pi-and-other-arm-linux-computers).
 
 </details>
 

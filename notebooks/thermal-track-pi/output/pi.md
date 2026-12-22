@@ -2,19 +2,24 @@
 |---|---|---|---|---|---|---|---|---|
 | all (reference) | 30 | (30, 0.8, True) | 5 of 10, 0.4 | 17.44 | 80.0% | 73.0% | 0.63 | 0.289 |
 | all (defaults) | 10 | (30, 0.8, True) | 5 of 10, 0.4 | 2.16 | 45.5% | 40.5% | 2.00 | 0.060 |
+| all (quieter, in raspberry-pi.env) | 10 | (30, 0.95, False) | 3 of 6, 0.5 | 7.72 | 66.9% | 56.5% | 1.05 | 0.233 |
 | all (**pick**) | 10 | (30, 0.95, False) | 1 of 1, 0.5 | 18.27 | 79.3% | 72.2% | 0.60 | 0.339 |
 | all (picked rule, default tracker) | 10 | (30, 0.8, True) | 1 of 1, 0.5 | 14.29 | 71.9% | 64.2% | 0.80 | 0.202 |
 | all (defaults) | 7.5 | (30, 0.8, True) | 5 of 10, 0.4 | 1.31 | 25.9% | 22.4% | 3.33 | 0.023 |
+| all (quieter, in raspberry-pi.env) | 7.5 | (30, 0.95, False) | 3 of 6, 0.5 | 5.67 | 60.8% | 51.3% | 1.60 | 0.172 |
 | all (**pick**) | 7.5 | (30, 0.95, False) | 1 of 1, 0.5 | 15.95 | 72.9% | 63.3% | 0.80 | 0.279 |
 | all (picked rule, default tracker) | 7.5 | (30, 0.8, True) | 1 of 1, 0.5 | 10.47 | 63.6% | 55.8% | 1.20 | 0.133 |
 | all (defaults) | 5 | (30, 0.8, True) | 5 of 10, 0.4 | 0.17 | 7.2% | 5.9% | 7.20 | 0.006 |
+| all (quieter, in raspberry-pi.env) | 5 | (30, 0.95, False) | 3 of 6, 0.5 | 3.11 | 42.9% | 33.5% | 2.20 | 0.090 |
 | all (**pick**) | 5 | (30, 0.95, False) | 1 of 1, 0.5 | 9.97 | 63.6% | 53.2% | 1.20 | 0.180 |
 | all (picked rule, default tracker) | 5 | (30, 0.8, True) | 1 of 1, 0.5 | 4.94 | 45.8% | 40.7% | 1.80 | 0.068 |
 | runway_11:labels (reference) | 30 | (30, 0.8, True) | 5 of 10, 0.4 | 15.71 | 94.3% | 91.4% | 0.63 | 0.356 |
 | runway_11:labels (defaults) | 7.5 | (30, 0.8, True) | 5 of 10, 0.4 | 1.90 | 35.0% | 30.7% | 6.00 | 0.018 |
+| runway_11:labels (quieter, in raspberry-pi.env) | 7.5 | (30, 0.95, False) | 3 of 6, 0.5 | 6.78 | 83.6% | 79.3% | 1.60 | 0.203 |
 | runway_11:labels (picked on dirtroad_02:labels) | 7.5 | (30, 0.95, False) | 1 of 1, 0.5 | 15.83 | 87.9% | 82.9% | 0.80 | 0.310 |
 | dirtroad_02:labels (reference) | 30 | (30, 0.8, True) | 5 of 10, 0.4 | 19.34 | 72.3% | 63.1% | 0.67 | 0.229 |
 | dirtroad_02:labels (defaults) | 7.5 | (30, 0.8, True) | 5 of 10, 0.4 | 0.65 | 20.9% | 17.8% | 2.40 | 0.028 |
+| dirtroad_02:labels (quieter, in raspberry-pi.env) | 7.5 | (30, 0.95, False) | 3 of 6, 0.5 | 4.44 | 48.4% | 36.0% | 1.60 | 0.144 |
 | dirtroad_02:labels (picked on runway_11:labels) | 7.5 | (8, 0.9, False) | 1 of 1, 0.5 | 15.16 | 62.4% | 53.9% | 0.67 | 0.233 |
 
 Best setting per tracker setting, or per rule, within the budget at the pick's frame rate:

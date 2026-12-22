@@ -111,6 +111,6 @@ No Raspberry Pi was used. The backend ran on the laptop's CPU with `CPU_THREADS=
 | YOLO26s-P2 (standard) | 640 | 67 / 900 | 2.1 | 480 | 610 | 1 | 4.5 s | 0.9 GB |
 | YOLO26n, every frame (CUDA, for reference) | 640 | 900 / 900 | 50 | 16 | – | 47 | 0.1 s | 1.2 GB |
 
-- Skipping frames costs alerts (8 against 47) with the standard alert settings, used in this table. With the settings now in `raspberry-pi.env` the same clip gives 45, or 24 with `ALERT_N=3`, `ALERT_M=6`. Alerts were only counted here; the [labelled study](../research/reports/alerts_pi_2026-12-22.md) says how many are right.
+- Skipping frames costs alerts (8 against 47) with the standard alert settings, used in this table. With the settings now in `raspberry-pi.env` the same clip gives 24, or 45 with `ALERT_N=1`, `ALERT_M=1`. Alerts were only counted here; the [labelled study](../research/reports/alerts_pi_2026-12-22.md) says how many are right.
 - The 416 px input is faster, but its accuracy has not been measured, so `raspberry-pi.env` stays at 640.
 - The Pi's own video decoding, memory speed and heat are not covered by this estimate.

@@ -67,7 +67,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 - ✅ Audit fixes and video-pipeline optimisation (11 Dec): upload limits enforced while the body arrives, pixel limits for images, videos and streams, lost streams fail with a reason, stream passwords masked, alerts reloaded after an SSE reconnect; pre-processing overlapped with inference and faster post-processing: +38–47% fps as fast as possible, lower real-time latency ([benchmarks](backend_benchmarks.md#video-pipeline-optimisation-11-dec))
 - ✅ Operator features (11 Dec): one alert per person across tracker ID switches (measured: −37% alert events on MONET, nobody's own alert lost; `thermal-track-merge`), dismiss reasons and a YOLO training export, stream auto-reconnect, white-hot/black-hot setting, alert zones, alert positions from DJI .srt / CSV telemetry, evidence clips, Prometheus metrics, a CPU Docker image and a GitHub Actions workflow
 - ✅ Raspberry Pi 5 / ARM Linux support (22 Dec): ARM install, a small-model setup (`backend/raspberry-pi.env`) and ARM jobs in CI. Speed is estimated (about 8 fps), not measured on a Pi
-- ✅ Alert rule and tracker tuned for about 8 fps (22 Dec, `thermal-track-pi`): 73% of people alerted against 26% with the 30 fps settings, at about 16 false alerts a minute
+- ✅ Alert rule and tracker tuned for about 8 fps (22 Dec, `thermal-track-pi`): 61% of people alerted against 26% with the 30 fps settings, at about 6 false alerts a minute
 - 💤 Measure on a real Raspberry Pi 5; try NCNN FP16, about twice as fast as ONNX on a Pi 5 in Ultralytics' test
 - ✅ Demo clips for the backend (`thermal-demo-clips`: two MONET, two BIRDSAI)
 - 💤 INT8 quantisation and its accuracy cost
