@@ -120,7 +120,7 @@ The `/metrics` numbers in Prometheus text format (0.4.0): counters `thermal_requ
   "alert_classes": ["Person"],
   "defaults": {"conf_threshold": 0.25, "alert": {"n": 5, "m": 10, "threshold": 0.40}},
   "licence": "AGPL-3.0",
-  "tested_limits": "Held-out HIT-UAV dates mAP50 0.51; MONET 0.77; BIRDSAI night reserves about 0.01 (does not work there)"
+  "tested_limits": "Held-out HIT-UAV dates mAP50 0.51; MONET 0.77; BIRDSAI TestReal Person AP50 0.002 (does not work there)"
 }
 ```
 
@@ -247,7 +247,7 @@ The stream ends when the session ends; asking for it after that gives `409 sessi
 
 ### GET /sessions/{session_id}/events
 
-`text/event-stream` (server-sent events). A comment line `: ping` is sent every `SSE_HEARTBEAT_S` seconds. Each event has `id`, `event` and a JSON `data` line. `Last-Event-ID` is not supported: events sent while a client was disconnected are not replayed. `session.status` is always the first event of a connection, so on it reload `GET /alerts?session_id=…` (the test page does this).
+`text/event-stream` (server-sent events). A comment line `: ping` is sent every `SSE_HEARTBEAT_S` seconds. Each event has `id`, `event` and a JSON `data` line. `Last-Event-ID` is not supported: events sent while a client was disconnected are not replayed. `session.status` is always the first event of a connection, so on it reload `GET /alerts?session_id=…` (the operator console does this).
 
 | `event` | `data` | When |
 |---|---|---|
@@ -338,13 +338,13 @@ All settings are read from environment variables or `backend/.env` at start-up a
 | `API_KEY` | secret str | empty | Empty = auth off |
 | `CORS_ORIGINS` | comma list | empty | Allowed browser origins for the frontend |
 | `DOCS_ENABLED` | bool | `true` | Swagger UI at `/docs` |
-| `FRONTEND_ENABLED`, `FRONTEND_DIR` | bool, path | `true`, `../frontend` | Serve the basic test page at `/` |
+| `FRONTEND_ENABLED`, `FRONTEND_DIR` | bool, path | `true`, `../frontend` | Serve the operator console at `/` |
 | `LOG_LEVEL`, `LOG_JSON` | str, bool | `INFO`, `false` | Logging |
 | `MODEL_NAME` | str | `yolo26s-p2-hitmonet20` | Name shown by `/model` |
 | `MODEL_PATH` | path | `../models/weights/yolo26s-p2-hitmonet20-s0.onnx` | ONNX file |
 | `MODEL_CLASSES` | comma list | `Person,Car,Bicycle,OtherVehicle` | Class names by id |
 | `MODEL_INPUT_SIZE` | int | `640` | Square input size the model was exported at (checked against the file) |
-| `MODEL_LICENCE`, `MODEL_TESTED_LIMITS` | str | `AGPL-3.0`, the held-out scores | Shown by `/model` and the test page banner |
+| `MODEL_LICENCE`, `MODEL_TESTED_LIMITS` | str | `AGPL-3.0`, the held-out scores | Shown by `/model` and the operator console's warning bar |
 | `PROVIDER` | `cpu` / `cuda` / `tensorrt` | `cpu` | ONNX Runtime execution provider |
 | `PRECISION` | `fp32` / `fp16` | `fp32` | `fp16` applies to `tensorrt` |
 | `PROVIDER_FALLBACK` | bool | `false` | If the provider fails to load, fall back to the next one (`tensorrt` → `cuda` → `cpu`) instead of stopping |

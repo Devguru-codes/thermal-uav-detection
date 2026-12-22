@@ -236,7 +236,7 @@ main { padding: var(--gap); }
 }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 12px 20px; }
 .panel-head h2 { font-size: 17px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
-.panel-body { display: grid; gap: 20px; padding: 4px 20px 20px; align-content: start; }
+.panel-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 4px 20px 20px; align-content: start; }
 .panel-foot { display: flex; gap: 8px; padding: 16px 20px 20px; }
 .panel-foot .btn { flex: 1; }
 
@@ -264,9 +264,9 @@ main { padding: var(--gap); }
 .drop .progress i { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s linear; }
 
 .list-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
-.video-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
+.video-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: 220px; overflow-y: auto; }
 .video-list li {
-  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
   padding: 10px 8px 10px 14px; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease;
 }

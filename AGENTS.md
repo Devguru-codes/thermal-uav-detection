@@ -14,7 +14,7 @@ Humans start at [README.md](README.md); this file is the short version for agent
 | Set up | `python -m venv .venv` then `.venv\Scripts\pip install -r requirements-dev.txt` (Linux/macOS: `.venv/bin/pip`) |
 | Model weights | `python ../models/download.py` (SHA-256 checked; weights are never committed) |
 | Settings | copy `.env.example` to `.env`; every setting is documented there and in [docs/backend.md](docs/backend.md) |
-| Run | `.venv\Scripts\python -m app` -> http://127.0.0.1:8000 (test page), `/docs` (live API docs) |
+| Run | `.venv\Scripts\python -m app` -> http://127.0.0.1:8000 (operator console), `/docs` (live API docs) |
 | Fast tests | `.venv\Scripts\python -m pytest -m "not model"` (fake detector, about 30 s, no weights or GPU needed) |
 | All tests | `.venv\Scripts\python -m pytest` (real-model and GPU tests skip themselves when weights or GPU are missing) |
 | Lint | `.venv\Scripts\python -m ruff check .` (ruff is pinned in `requirements-dev.txt`; CI uses the same version) |
@@ -22,7 +22,7 @@ Humans start at [README.md](README.md); this file is the short version for agent
 | API contract | `.venv\Scripts\python scripts/export_openapi.py` after any API change (rewrites `docs/openapi.json`) |
 | Docker (CPU) | from the repo root: `docker build -f backend/Dockerfile -t thermal-backend .` |
 
-CI (`.github/workflows/backend.yml`) runs lint, the fast tests, the research self-checks, a JavaScript syntax check of the test page and the Docker build on every push. Keep it green. New failure paths get a test: `tests/test_pipeline.py` and `tests/test_api_gaps.py` show the pattern (break one dependency, assert the session or request ends with a reason).
+CI (`.github/workflows/backend.yml`) runs lint, the fast tests, the research self-checks, a JavaScript syntax check of the operator console and the Docker build on every push. Keep it green. New failure paths get a test: `tests/test_pipeline.py` and `tests/test_api_gaps.py` show the pattern (break one dependency, assert the session or request ends with a reason).
 
 ## Where to change what
 
@@ -35,7 +35,7 @@ CI (`.github/workflows/backend.yml`) runs lint, the fast tests, the research sel
 | Video pipeline (threads, queues, clips, reconnect) | `backend/app/pipeline/session.py` | `tests/test_sessions.py`, `tests/test_pipeline.py` |
 | Storage (SQLite) | `backend/app/storage/db.py` | New columns go in `MIGRATIONS` (applied at start-up to old databases), never only in `SCHEMA` |
 | The frontend contract or ideas | `docs/frontend.md` | Frontend feature ideas go there, not in the backend docs |
-| The test page | `frontend/` (plain JS, no build step) | It is a reference client, not the product |
+| The operator console | `frontend/` (plain JS, no build step: `index.html`, `app.js`, `style.css`) | No automated browser tests: run the backend and check the change in a browser. Load nothing from other sites (icons are in `frontend/vendor/`): it must work offline. Move finished ideas in `docs/frontend.md` to "Built" |
 | Research runs | `research/train/`, `research/eval/`, generated with `research/kaggle/make_kernels.py` | Results go to `docs/EXPERIMENTS.md`; finished notebooks are archived in `notebooks/` |
 
 ## Rules (tests or reviews enforce them)

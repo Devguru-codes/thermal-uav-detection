@@ -59,6 +59,10 @@ def test_cors(tmp_path):
         assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
         r = c.options(f"{P}/model", headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "GET"})
         assert "access-control-allow-origin" not in r.headers
+        for method in {m for r in c.app.routes for m in getattr(r, "methods", None) or ()} - {"HEAD"}:
+            r = c.options(f"{P}/model", headers={"Origin": "http://localhost:5173",
+                                                 "Access-Control-Request-Method": method})
+            assert r.status_code == 200, method  # every method the API uses must pass a browser's preflight
 
 
 @pytest.mark.parametrize("kw, msg", [

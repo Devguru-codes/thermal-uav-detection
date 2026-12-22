@@ -4,7 +4,7 @@ Target: done by the night of 10 Dec 2026. Each milestone ends with a check that 
 
 > Status (11 Dec 2026): M0–M9 done. The deploy model's weights are on the `weights-2026-12-10` release and `models/download.py` fetches them with checksum checks.
 
-The backend serves the chosen detector (YOLO26s-P2 + small MONET mix) to an operator. It takes a video, detects and tracks people and vehicles, raises **person alerts** with the N-of-M rule from the research, and records the operator's confirm or dismiss decision. Someone else builds the real frontend; this repo ships the API, its documentation ([backend.md](backend.md)) and a basic test page.
+The backend serves the chosen detector (YOLO26s-P2 + small MONET mix) to an operator. It takes a video, detects and tracks people and vehicles, raises **person alerts** with the N-of-M rule from the research, and records the operator's confirm or dismiss decision. This repo ships the API, its documentation ([backend.md](backend.md)) and, since 22 Dec, the operator console ([frontend.md](frontend.md)); the plan below was written when only a basic test page existed.
 
 ## Decisions already made
 
@@ -46,7 +46,7 @@ source ──►  │ reader thread ──► frame queue (size from .env; drops
 
 ```
 backend/                  FastAPI service (app/, tests/, scripts/, requirements*.txt, .env.example)
-frontend/                 basic operator test page (static HTML + JS), to be replaced
+frontend/                 operator console (static HTML + JS)
 research/                 train/, eval/, export/, kaggle/, reports/ (moved, paths unchanged inside)
 notebooks/                every Kaggle notebook that ran: code, metadata, log, result files
 models/                   manifest.json, MODEL_CARD.md, download.py; weights/ (git-ignored)

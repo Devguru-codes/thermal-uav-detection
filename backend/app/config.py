@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     model_input_size: int = Field(640, ge=32, le=4096)
     model_licence: str = "AGPL-3.0"
     model_tested_limits: str = (
-        "Held-out HIT-UAV dates mAP50 0.51; MONET 0.77; BIRDSAI night reserves about 0.01 (does not work there)"
+        "Held-out HIT-UAV dates mAP50 0.51; MONET 0.77; BIRDSAI TestReal Person AP50 0.002 (does not work there)"
     )
     provider: Provider = "cpu"
     precision: Literal["fp32", "fp16"] = "fp32"

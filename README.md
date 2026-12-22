@@ -168,9 +168,9 @@ Inverting image polarity drops every model to zero, so the models rely on white-
 
 [`backend/`](backend/) is a FastAPI service around the deployed model. It takes a video (upload, file, RTSP stream or camera), detects and tracks people and vehicles, raises a **person alert** when a track passes the N-of-M rule from the research, streams annotated video (MJPEG) and events (server-sent events), and stores each alert with a snapshot and the operator's confirm or dismiss decision (SQLite).
 
-![The operator test page during a live session](docs/images/operator_page.jpg)
+![The operator console during a live session](docs/images/operator_page.jpg)
 
-<sub>The basic test page in [`frontend/`](frontend/), served at `/`: live annotated video on the left, the alert queue with confirm, dismiss and a dismiss reason on the right. The production frontend is built separately against [docs/frontend.md](docs/frontend.md).</sub>
+<sub>The operator console in [`frontend/`](frontend/) (built by [Mriganka69](https://github.com/Mriganka69)), served at `/`: mission setup on the left, live annotated video in the middle, the alert queue with confirm and one-key dismiss reasons on the right. It also has single-image, system and briefing views, and works without internet. How it uses the API: [docs/frontend.md](docs/frontend.md).</sub>
 
 ```mermaid
 flowchart LR
@@ -237,7 +237,7 @@ flowchart LR
 backend/                              FastAPI inference service: API, inference (ONNX Runtime: CPU / CUDA / TensorRT), tracking, alerts, storage
   Dockerfile                          CPU image (non-root, production mode)
   scripts/                            export_model.py (.pt -> .onnx), export_openapi.py, benchmark.py
-frontend/                             basic operator test page served by the backend; a reference client for the real frontend
+frontend/                             operator console served by the backend (plain JS, no build step)
 research/                             everything that produced the results above
   train/hituav_train.py               one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
   eval/thermal_eval.py                cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)

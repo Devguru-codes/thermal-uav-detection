@@ -88,7 +88,7 @@ MONET dirt-road clip, alert merging at its default and `ALERT_CLIPS=true`, backg
 
 ## Test suite
 
-`pytest` (137 tests, about 2 minutes including real-model and GPU tests), line and branch coverage of `app/` **97%**. CI also runs the 10 research self-checks and checks that the test page's JavaScript parses. Not covered on purpose: GPU library loading in `engine.py` (machine-specific; the GPU tests cover it where a GPU exists) and two rare disk-write failures:
+`pytest` (137 tests, about 2 minutes including real-model and GPU tests), line and branch coverage of `app/` **97%**. CI also runs the 10 research self-checks and checks that the operator console's JavaScript parses. Not covered on purpose: GPU library loading in `engine.py` (machine-specific; the GPU tests cover it where a GPU exists) and two rare disk-write failures:
 
 | Area | Covered by |
 |---|---|

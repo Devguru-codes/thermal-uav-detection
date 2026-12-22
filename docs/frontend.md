@@ -1,24 +1,26 @@
-# Building the frontend
+# The frontend
 
-How to build the production operator frontend on top of the backend. Written for a person or an AI coding agent starting from zero. Three sources, in this order:
+How the operator console in [`frontend/`](../frontend/) works on top of the backend, and how to extend it or build another client. Written for a person or an AI coding agent starting from zero. Three sources, in this order:
 
 | Source | Use it for |
 |---|---|
 | [`docs/openapi.json`](openapi.json) | **The contract, machine-readable**: every path, parameter, request and response schema. Generate typed clients from it. A test keeps it identical to the code |
 | [`docs/backend.md`](backend.md) | Behaviour the schema cannot say: when events fire, what each status means, limits, error codes, settings |
-| [`frontend/app.js`](../frontend/app.js) | **A working reference client** (about 300 lines, no build step) that does every flow below. When in doubt, copy what it does |
+| [`frontend/app.js`](../frontend/app.js) | **The operator console** (plain JavaScript, about 750 lines, no build step): it does every flow below except zones and flight logs. When in doubt, copy what it does |
 
 The user is one operator watching a thermal drone feed, often at night, confirming or dismissing person alerts. Judge every screen by one question: does it help that operator decide faster and miss less?
 
-![The basic test page during a live session](images/operator_page.jpg)
+![The operator console during a live session](images/operator_page.jpg)
 
-*The test page served by the backend at `/`. The production frontend replaces it; everything it shows comes from the API below.*
+*The console the backend serves at `/`. Views: **Ops** (setup, live video, alert queue), **Image** (one frame), **System** (model, metrics, session history), **Brief** (what the model can and cannot do; its result numbers are typed into `index.html`, so update them with the model card).*
+
+It loads nothing from other sites, so it works offline: the icons are in `frontend/vendor/phosphor/` (MIT) and the fonts are the system's.
 
 ---
 
 ## 1. Run a backend to develop against
 
-Either way gives `http://127.0.0.1:8000/api/v1`, live API docs at `http://127.0.0.1:8000/docs`, and the test page at `http://127.0.0.1:8000/`.
+Either way gives `http://127.0.0.1:8000/api/v1`, live API docs at `http://127.0.0.1:8000/docs`, and the operator console at `http://127.0.0.1:8000/`.
 
 **Python (CPU is enough; no GPU needed):** follow [backend/README.md](../backend/README.md), or in short, from `backend/`:
 
@@ -101,6 +103,8 @@ Each message has `event:` and a JSON `data:` line. Listen by name: `es.addEventL
 ## 5. Rules that will bite
 
 - **Auth in `<img>` and `EventSource`.** They cannot send headers. With `API_KEY` set, add `?api_key=<key>` to `stream.mjpg`, `events`, `snapshot.jpg` and `clip.webp`. Every other call sends the `X-API-Key` header.
+- **Lists are pages.** `limit` is at most 200. Follow `next_cursor` until it is empty, or a long session silently loses its oldest pending alerts.
+- **Decisions are final.** Ignore key repeats (`event.repeat`) on decision shortcuts, or one held key decides the whole queue.
 - **URLs in responses are paths without a host** (`snapshot_url`, `clip_url`): resolve them against the API base, e.g. `new URL(alert.snapshot_url, apiBase)`.
 - **Boxes** are `[x1, y1, x2, y2]` pixels of the source frame. **Zones** are `[x, y]` fractions (0–1) of the frame, so draw them over the scaled video directly.
 - **Errors** always have the body `{"error": {"code", "message", "details", "request_id"}}`. Switch on `code`, show `message`, log `request_id`. Codes per status: [backend.md](backend.md#error-body).
@@ -121,8 +125,12 @@ async function run(videoId) {
   document.querySelector("#video").src = withKey(`${base}/sessions/${s.id}/stream.mjpg`);
   const es = new EventSource(withKey(`${base}/sessions/${s.id}/events`));
   es.addEventListener("session.status", async e => {
-    const alerts = await api(`/alerts?session_id=${s.id}&limit=200`);  // catch up after any (re)connect
-    alerts.items.forEach(show);
+    let cursor = "";
+    do {  // catch up after any (re)connect
+      const page = await api(`/alerts?session_id=${s.id}&limit=200${cursor}`);
+      page.items.forEach(show);
+      cursor = page.next_cursor ? `&cursor=${encodeURIComponent(page.next_cursor)}` : "";
+    } while (cursor);
     if (!["starting", "running", "stopping"].includes(JSON.parse(e.data).status)) es.close();
   });
   for (const name of ["alert.created", "alert.decided", "alert.clip_ready"]) es.addEventListener(name, e => show(JSON.parse(e.data)));
@@ -136,46 +144,25 @@ function show(alert) { /* render alert.class_name, alert.score, new URL(alert.cl
 
 ## Suggested features
 
-Status: suggestions, 11 Dec 2026. Nothing here is built in the production frontend yet.
+Status: 22 Dec 2026.
 
-### Must have (the backend already supports these)
+### Built in the operator console
 
-| Feature | Why | API |
-|---|---|---|
-| Reattach to the running session on load | A page refresh must not lose the live view; only `MAX_SESSIONS` may run, so starting again fails with 409 | `GET /sessions?status=running&limit=1` |
-| Reload alerts on every event-stream (re)connect | Events sent while disconnected are not replayed | On `session.status` (always the first event), `GET /alerts?session_id=…` |
-| Alert queue, oldest pending first, with time waiting | The operator's job is the pending list; `decision_s` is measured from the alert's creation | `GET /alerts?status=pending`, `POST /alerts/{id}/decision` |
-| Keyboard shortcuts: confirm, dismiss, next | Two clicks per alert is too slow when alerts come quickly | – |
-| New-alert cue: sound plus a visual flash, mutable | An operator watching the video can miss a list update | `alert.created` event |
-| Model limits always visible | The model does not work at new sites (BIRDSAI); the operator must know | `GET /model` → `tested_limits` |
-| Live alert-rule control with its effect shown | Tightening N-of-M trades recall for fewer false alerts; show the dismiss rate next to the controls | `PATCH /sessions/{id}/alert-rule`, `GET /sessions/{id}/summary` |
-| Pipeline health strip | Dropped frames or high latency mean the operator is not seeing real time | `session.stats` events, `GET /metrics` |
-| Video view options | Lower `width`/`quality` for weak links; `draw=alerts` to declutter | `stream.mjpg?width=&quality=&draw=` |
-| Session history: summary, CSV, delete | Records for review; delete keeps the disk from filling | `GET /sessions`, `/summary`, `/alerts.csv`, `DELETE /sessions/{id}` |
-| Snapshot and clip URLs resolved on the API host | `snapshot_url` and `clip_url` are paths without host | – |
+Reattach to the running session on load; reload of all alerts on every event-stream (re)connect; alert queue, oldest pending first, with time waiting; keyboard shortcuts with one key per dismiss reason; new-alert sound (can be muted) and flash; tested limits always visible; live alert-rule control with the dismiss rate next to it; pipeline health strip; overlay choice (all tracks, alerts only, raw); session history with review of undecided alerts, summary, CSV, training export and delete; evidence clips; polarity switch; "stream lost" banner; dark theme (default) and light theme.
 
-### Field use
-
-- **Night mode:** dark UI with dimmed whites (or a red-on-black theme), so the operator's night vision survives.
-- **Alert boxes not told apart by colour alone:** the video is grey thermal. Use thickness or a label as well, as the test page does.
-- **Large touch targets:** the screen may be a tablet in a vehicle.
-- **Works on a slow link:** degrade the MJPEG `width` and fps automatically when frames arrive late.
-
-### Backend ready (added 11 Dec): build the UI for these
+### Not built yet (the backend already supports these)
 
 | Feature | API |
 |---|---|
 | Draw alert zones (polygons) on the video: alerts only inside include zones, never inside exclude zones. Draw in 0–1 coordinates over the MJPEG image; the stream already outlines them | `zones` on `POST /sessions`, `PUT /sessions/{id}/zones` |
-| Map with alert positions (and the drone's track): upload the flight log with the video; label `drone` positions as approximate | `PUT /videos/{id}/telemetry`, alert `position {lat, lon, method}` |
-| Evidence clip per alert: show `clip_url` in an `<img>` (animated WebP) once `alert.clip_ready` arrives, the snapshot before that | `ALERT_CLIPS`, `GET /alerts/{id}/clip.webp`, `alert.clip_ready` |
-| White-hot / black-hot switch when starting a session, and for single images | `polarity` on `POST /sessions` and `/detect` |
-| Dismiss with a reason: background, animal, vehicle, other. One key per reason | `reason` on `POST /alerts/{id}/decision`; `dismiss_reasons` in the summary |
-| Training export button for ended sessions, with a note that the labels need review | `GET /sessions/{id}/training-export.zip` |
-| "Stream lost, reconnecting…" banner, cleared on reconnect; a failed session shows its reason | `source.reconnecting`, `source.reconnected`, `stats.reconnects` |
-| Nothing to do for duplicate alerts after tracker ID switches: the backend merges them (`ALERT_MERGE_FRAMES`) | – |
+| Map with alert positions (and the drone's track): upload the flight log with the video; label `drone` positions as approximate. Today the alert card shows the coordinates as text | `PUT /videos/{id}/telemetry`, alert `position {lat, lon, method}` |
+| Lower video `width` and `quality` on a slow link, by hand or automatically when frames arrive late | `stream.mjpg?width=&quality=&max_fps=` |
+| Large touch targets: the screen may be a tablet in a vehicle | – |
+| Ignore files dropped outside an upload box (today the browser opens the file and leaves the page) | – |
 
 ### Still needs backend
 
 | Feature | Backend feature it needs |
 |---|---|
+| Hide the Stream and Camera tabs when the server has them switched off (today starting one shows an error) | `ALLOWED_SOURCE_TYPES` in `GET /model` or similar |
 | Per-operator login; who decided what | User accounts and an audit log (today: one shared `API_KEY` and a free-text `operator`) |

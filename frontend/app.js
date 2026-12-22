@@ -128,13 +128,14 @@ function beep() {
 
 /* connection dialog */
 $("connBtn").addEventListener("click", () => { $("apiBase").value = conn.base; $("apiKey").value = conn.key; $("connDialog").showModal(); });
+$("cancelConn").addEventListener("click", () => $("connDialog").close("cancel"));
 $("connDialog").addEventListener("close", () => {
   if ($("connDialog").returnValue !== "save") return;
   conn.base = $("apiBase").value.trim().replace(/\/$/, "") || "/api/v1";
   conn.key = $("apiKey").value;
   localStorage.setItem("apiBase", conn.base);
   localStorage.setItem("apiKey", conn.key);
-  boot();
+  location.reload();  // drops the old server's session, events and queue
 });
 
 /* ---------- model ---------- */
@@ -183,8 +184,11 @@ function renderVideos() {
   if (!videos.size) { list.replaceChildren(h("li", { class: "none" }, "No clips yet. Upload one above.")); return; }
   list.replaceChildren(...[...videos.values()].map((v) => {
     const li = h("li", { role: "option", tabIndex: 0, "aria-selected": String(v.video_id === selectedVideo),
-      onclick: () => { selectedVideo = v.video_id; renderVideos(); },
-      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); li.click(); } } },
+      onclick: () => {  // in place, so the clip keeps the keyboard focus
+        selectedVideo = v.video_id;
+        [...list.children].forEach((x) => x.setAttribute("aria-selected", String(x === li)));
+      },
+      onkeydown: (e) => { if (e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); li.click(); } } },
     h("div", { class: "v-info" },
       h("div", { class: "v-name", title: v.filename }, v.filename),
       h("div", { class: "v-meta" }, `${v.width}×${v.height} · ${fmt(v.fps, 0)} fps · ${fmt(v.duration_s)} s`)),
@@ -195,7 +199,7 @@ function renderVideos() {
 }
 async function deleteVideo(v) {
   if (!confirm(`Delete clip "${v.filename}"?`)) return;
-  try { await api(`/videos/${v.video_id}`, { method: "DELETE" }); toast(`Deleted ${v.filename}`, "ok"); loadVideos(); }
+  try { await api(`/videos/${v.video_id}`, { method: "DELETE" }); toast(`Deleted ${v.filename}`, "ok"); await loadVideos(); $("videoList").querySelector("li").focus(); }
   catch (e) { toast(`Could not delete: ${e.message}`); }
 }
 $("refreshVideos").addEventListener("click", () => loadVideos());
@@ -323,6 +327,9 @@ function attach(s) {
   $("exports").hidden = true;
   $("sessionTag").textContent = s.id;
   $("sourceTag").textContent = describeSource(s.source);
+  $("ruleN").value = s.alert.n;  // the rule this session runs, which may not be the default
+  $("ruleM").value = s.alert.m;
+  setRange("ruleT", s.alert.threshold);
   setLive("live", s.status === "running" ? "Live" : s.status);
   if (s.stats) showStats(s.stats);
   if (events) events.close();
@@ -345,9 +352,14 @@ function attach(s) {
 
 async function syncAlerts(id) {
   try {
-    const page = await api(`/alerts?session_id=${id}&limit=200`);
-    page.items.forEach((a) => upsertAlert(a, false));
-    renderQueue();
+    let cursor = "";
+    do {
+      const page = await api(`/alerts?session_id=${id}&limit=200${cursor}`);
+      if ((session?.id ?? endedId) !== id) return;  // another session was opened meanwhile
+      page.items.forEach((a) => upsertAlert(a, false));
+      renderQueue();
+      cursor = page.next_cursor ? `&cursor=${encodeURIComponent(page.next_cursor)}` : "";
+    } while (cursor);
   } catch (e) { toast(`Could not reload alerts: ${e.message}`); }
 }
 
@@ -397,7 +409,7 @@ async function loadSummary(id) {
       h("div", {}, h("dt", {}, "Dismiss rate"), h("dd", {}, decided ? `${Math.round(s.dismiss_rate * 100)}%` : "–")),
       h("div", {}, h("dt", {}, "Decided"), h("dd", {}, `${decided}/${s.alerts_total}`)),
       h("div", {}, h("dt", {}, "Median time"), h("dd", {}, s.median_decision_s != null ? `${fmt(s.median_decision_s)}s` : "–")),
-      reasons ? h("div", { class: "reasons" }, h("dt", {}, "Dismissed as"), h("dd", {}, reasons)) : null);
+      ...(reasons ? [h("div", { class: "reasons" }, h("dt", {}, "Dismissed as"), h("dd", {}, reasons))] : []));
     $("ruleEffect").hidden = !s.alerts_total;
   } catch { /* summary is optional */ }
 }
@@ -485,13 +497,13 @@ function renderQueue() {
   const list = visibleAlerts();
   const ol = $("alerts");
   if (!list.some((a) => a.id === selectedId)) selectedId = list.find((a) => a.status === "pending")?.id ?? null;
-  // append in order: existing nodes move, so images keep playing
+  // move a card only when its place changed: a moved node loses the keyboard focus
   const keep = new Set(list.map((a) => a.id));
   [...ol.children].forEach((li) => { if (!keep.has(li.id.slice(2))) li.remove(); });
-  list.forEach((a) => {
+  list.forEach((a, i) => {
     const li = cards.get(a.id);
     li.setAttribute("aria-current", String(a.id === selectedId));
-    ol.append(li);
+    if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] ?? null);
   });
   const nPending = [...alerts.values()].filter((a) => a.status === "pending").length;
   $("pendingCount").textContent = String(nPending);
@@ -519,6 +531,7 @@ function tickWaiting() {
 
 async function decide(id, decision, reason) {
   const li = cards.get(id);
+  const hadFocus = li?.contains(document.activeElement);
   li?.querySelectorAll("button").forEach((b) => { b.disabled = true; });
   try {
     upsertAlert(await api(`/alerts/${id}/decision`, jsonBody("POST", { decision, reason })));
@@ -526,6 +539,8 @@ async function decide(id, decision, reason) {
     li?.querySelectorAll("button").forEach((b) => { b.disabled = false; });
     toast(e.message);
   }
+  if (hadFocus) $("alerts").focus({ preventScroll: true });  // the button is gone: Tab goes on from the queue
+  if (!session && endedId) loadSummary(endedId);  // an ended session sends no alert.decided event
 }
 
 document.addEventListener("keydown", (e) => {
@@ -538,6 +553,7 @@ document.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "j" || k === "arrowdown") { e.preventDefault(); select(list[Math.min(list.length - 1, i + 1)].id, true); }
   else if (k === "k" || k === "arrowup") { e.preventDefault(); select(list[Math.max(0, i - 1)].id, true); }
+  else if (e.repeat) return;  // a held key must decide one alert, not the whole queue
   else if (cur?.status === "pending" && k === "c") decide(cur.id, "confirm", null);
   else if (cur?.status === "pending" && ["1", "2", "3", "4"].includes(k)) decide(cur.id, "dismiss", REASONS[+k - 1]);
 });
@@ -656,6 +672,7 @@ async function loadSessions() {
         h("td", { class: "num" }, int(s.stats?.frames_processed)),
         h("td", { class: "num" }, int(s.stats?.alerts_total)),
         h("td", {}, h("div", { class: "row-actions" },
+          btn("list-checks", "Review alerts", () => reviewSession(s)),
           btn("chart-line-up", "Summary", () => toggleSummary(tr, s.id)),
           btn("download-simple", "Alerts CSV", () => download(s.id, "alerts.csv", "alerts.csv")),
           running ? null : btn("film-strip", "Training export (zip)", () => download(s.id, "training-export.zip", "training.zip")),
@@ -680,9 +697,21 @@ async function toggleSummary(tr, id) {
   } catch (e) { toast(e.message); }
 }
 
+function reviewSession(s) {  // open a session's alerts in the queue, to decide the ones left
+  if (session && session.id !== s.id) { toast("Stop the running session first: its alerts are in the queue."); return; }
+  location.hash = "#ops";
+  if (session) return;  // already open
+  clearAlerts();
+  if (ACTIVE.includes(s.status)) { attach(s); return; }
+  onStatus({ session_id: s.id, status: s.status, error: s.error });
+  $("sessionTag").textContent = s.id;
+  $("sourceTag").textContent = describeSource(s.source);
+  syncAlerts(s.id);
+}
+
 async function deleteSession(id) {
   if (!confirm(`Delete ${id}, its alerts and snapshots? Download the CSV first to keep a record.`)) return;
-  try { await api(`/sessions/${id}`, { method: "DELETE" }); toast("Session deleted.", "ok"); loadSessions(); }
+  try { await api(`/sessions/${id}`, { method: "DELETE" }); toast("Session deleted.", "ok"); loadSessions(); if (id === endedId) { endedId = null; clearAlerts(); $("exports").hidden = true; } }
   catch (e) { toast(e.message); }
 }
 

@@ -26,7 +26,7 @@ python ..\models\download.py
 .venv\Scripts\python -m app
 ```
 
-Then open http://127.0.0.1:8000 for the test page. Put demo clips in `../data/videos/` to use them as `file` sources, or upload them on the page.
+Then open http://127.0.0.1:8000 for the operator console. Put demo clips in `../data/videos/` to use them as `file` sources, or upload them on the page.
 
 **GPU.** Install the CUDA 12 build of ONNX Runtime (`onnxruntime-gpu`, in `requirements.txt`) and set `PROVIDER=cuda`. For TensorRT also `pip install tensorrt` (10.x) and set `PROVIDER=tensorrt` and `PRECISION=fp16`. The first TensorRT start builds the engine (1–3 minutes) and caches it in `TRT_CACHE_DIR`. On a machine without a GPU use `PROVIDER=cpu`, or set `PROVIDER_FALLBACK=true` to fall back automatically.
 
