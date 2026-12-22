@@ -15,7 +15,7 @@ analysis can be re-run offline:  python track_alerts.py --analyze frames.json.gz
 Alert rule: a track raises a Person alert once its score was >= t in at least N of its last M frames (M = 2N;
 N=1 = no confirmation beyond ByteTrack's own). Once raised, the alert stays on while the track lives.
 "raw" rows: every Person detection with score >= t, no tracker (the detector alone).
-Writes /kaggle/working/tracking.json, tracking.md, tracking.png.
+Writes /kaggle/working/tracking.json, tracking.md, tracking.png. Other studies: see MODE.
 Self-check (offline, numpy only):  python track_alerts.py --selfcheck
 """
 import csv
@@ -39,9 +39,16 @@ CONF, IMGSZ, IOU_THR = 0.1, 640, 0.5
 FPS = {"monet": 30.0, "birdsai": 30.0}
 MAX_FRAMES = {"monet": 4000, "birdsai": 1500}  # contiguous window from the first frame of each sequence
 BIRDSAI_PEOPLE, BIRDSAI_ANIMALS = 3, 3
-MODE = "track"  # "clips": demo videos for the backend (thermal-demo-clips); "merge": the alert-merge study
+MODE = "track"  # "clips": demo videos for the backend (thermal-demo-clips); "merge": the alert-merge study; "pi": low frame rates
 MERGE_GRID = [(0, 0.0)] + [(g, d) for g in (15, 30, 60, 90) for d in (1.0, 2.0, 3.0)]  # (frames, box sizes)
 CLIPS = {"monet": (2, 900), "birdsai": (2, 450)}  # (videos, frames each) at the assumed 30 fps
+# MODE = "pi": tracker (track_buffer, match_thresh, fuse_score) and rule (n, m, t) settings at the frame rates of a
+# Raspberry Pi. Stride 4 = 7.5 fps, close to the estimated 8; 3 and 6 (10 and 5 fps) only check the choice.
+PI_STRIDES, PI_PICK = (3, 4, 6), 4
+PI_TRACKERS = [(b, mt, fs) for b in (8, 15, 30) for mt in (0.8, 0.9, 0.95) for fs in (True, False)]
+PI_RULES = [(n, m, t) for n, m in ((1, 1), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (3, 6), (4, 8), (5, 10))
+            for t in (0.25, 0.4, 0.5, 0.6)]
+PI_DEFAULT, PI_MERGE_S = ((30, 0.8, True), (5, 10, 0.4)), 2.0  # backend defaults; its 60 merge frames are 2 s at 30 fps
 BUDGET_S = 110 * 60  # whole-session wall time; after it no new frames are taken and results cover what was done
 NS, TS = [1, 3, 5, 10], [0.25, 0.4, 0.5, 0.6]  # ByteTrack starts tracks only at score >= 0.25 (new_track_thresh)
 START = time.time()
@@ -546,6 +553,127 @@ def merge_study():
     print("\n".join(md))
 
 
+def pi_track(dets, tracker_cfg):
+    """ByteTrack over saved detections ([x0, y0, x1, y1, score, class] per frame), as backend/app/tracking/tracker.py.
+    -> per frame the Person tracks [id, score, x0, y0, x1, y1]."""
+    from types import SimpleNamespace
+
+    from ultralytics.engine.results import Boxes
+    from ultralytics.trackers.byte_tracker import BYTETracker
+
+    buffer, match_thresh, fuse = tracker_cfg
+    bt = BYTETracker(SimpleNamespace(tracker_type="bytetrack", track_high_thresh=0.25, track_low_thresh=0.1,
+                                     new_track_thresh=0.25, track_buffer=buffer, match_thresh=match_thresh,
+                                     fuse_score=fuse))
+    out = []
+    for d in dets:
+        rows = bt.update(Boxes(np.array(d, np.float32).reshape(-1, 6), (512, 640)))
+        out.append([[int(r[4]), float(r[5]), *map(float, r[:4])] for r in rows if int(r[6]) == 0])
+    return out
+
+
+def pi_job(job):
+    """One sequence at one stride, start offset and tracker setting -> [(key, counts)] for each rule."""
+    seq, stride, offset, tracker_cfg, rules = job
+    part = PI_DATA[seq][offset::stride]
+    frames = [{"tracks": tr, "gt": fr["gt"], "animals": []}
+              for tr, fr in zip(pi_track([fr["dets"] for fr in part], tracker_cfg), part)]
+    merge = round(PI_MERGE_S * FPS["monet"] / stride)
+    return [((seq, stride, tracker_cfg, r), evaluate(frames, alerts(frames, *r, merge, 1.0))) for r in rules]
+
+
+def pi_pick(rows, budget):
+    """The setting that alerts on the most people with at most `budget` false alerts per minute; ties: more people
+    with their own alert, then the faster one. rows: {setting: rates}. Fixed before any result was seen."""
+    ok = {k: r for k, r in rows.items() if r["false_alerts_per_min"] <= budget}
+    return max(ok, key=lambda k: (ok[k]["gt_tracks_alerted"] / ok[k]["gt_tracks"],
+                                  ok[k]["gt_tracks_with_alert_event"] / ok[k]["gt_tracks"],
+                                  -(ok[k]["tta_median_s"] or 1e9))) if ok else None
+
+
+def pi_study():
+    """MODE = "pi" (notebook thermal-track-pi; kernel source: the small YOLO26n model of backend/raspberry-pi.env).
+    Detect once on every MONET test frame, then replay the tracker and the rule on every stride-th frame, from each
+    start offset. The false-alert budget is what the same model gives at 30 fps with the backend defaults. Cross-check:
+    pick on one sequence, score on the other."""
+    global PI_DATA
+    import multiprocessing as mp
+
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics==8.4.221", "lap>=0.5.12"], check=True)
+    weights = sorted(INPUT.rglob("weights/best.pt"))
+    assert len(weights) == 1, weights
+    from ultralytics import YOLO
+
+    model, PI_DATA = YOLO(weights[0]), {}
+    for name, available, frames in monet_sequences():
+        PI_DATA[name] = []
+        for a, gt, _ in frames:  # rect=False: the backend's fixed 640x640 input
+            b = model.predict(np.repeat(a[..., None], 3, axis=2), conf=CONF, imgsz=IMGSZ, rect=False, verbose=False)[0].boxes
+            PI_DATA[name].append({"dets": np.round(b.data.cpu().numpy(), 4).tolist(), "gt": gt})
+        print(f"{name}: {len(PI_DATA[name])}/{available} frames, {(time.time() - START) / 60:.0f} min", flush=True)
+    with gzip.open(OUT / "detections.json.gz", "wt") as fh:
+        json.dump(PI_DATA, fh, default=float)
+
+    jobs = [(s, 1, 0, PI_DEFAULT[0], [PI_DEFAULT[1]]) for s in PI_DATA]
+    jobs += [(s, PI_PICK, o, tc, PI_RULES) for s in PI_DATA for o in range(PI_PICK) for tc in PI_TRACKERS]
+    res = {}
+
+    def run(jobs):
+        tot = {}
+        with mp.get_context("fork").Pool() as pool:
+            for i, part in enumerate(pool.imap_unordered(pi_job, jobs)):
+                for (seq, stride, tc, rule), c in part:
+                    for s in (seq, "all"):
+                        k = (s, stride, tc, rule)
+                        tot[k] = {x: tot[k][x] + c[x] for x in c} if k in tot else c
+                if i % 20 == 0:
+                    print(f"job {i}/{len(jobs)}, {(time.time() - START) / 60:.0f} min", flush=True)
+        res.update({k: rates(c, FPS["monet"] / k[1]) for k, c in tot.items()})
+
+    run(jobs)
+
+    def at(seq, stride):
+        return {k[2:]: r for k, r in res.items() if k[:2] == (seq, stride)}
+
+    base = {s: res[(s, 1, *PI_DEFAULT)] for s in (*PI_DATA, "all")}
+    pick = pi_pick(at("all", PI_PICK), base["all"]["false_alerts_per_min"])
+    shown = {PI_DEFAULT, *([pick, (PI_DEFAULT[0], pick[1])] if pick else [])}
+    run([(s, k, o, tc, [r]) for s in PI_DATA for k in PI_STRIDES if k != PI_PICK for o in range(k) for tc, r in shown])
+    lines = ["| data | fps | track_buffer, match_thresh, fuse_score | rule, t | false alerts/min | people alerted | "
+             "with own alert | median time to alert (s) | recall |", "|---|---|---|---|---|---|---|---|---|"]
+
+    def row(seq, stride, cfg, note=""):
+        r = res[(seq, stride, *cfg)]
+        pct = [f"{r[k] / r['gt_tracks']:.1%}" for k in ("gt_tracks_alerted", "gt_tracks_with_alert_event")]
+        lines.append(f"| {seq}{note} | {FPS['monet'] / stride:g} | {cfg[0]} | {cfg[1][0]} of {cfg[1][1]}, {cfg[1][2]} | "
+                     f"{r['false_alerts_per_min']:.2f} | {pct[0]} | {pct[1]} | {fmt(r['tta_median_s'])} | {r['recall']:.3f} |")
+
+    row("all", 1, PI_DEFAULT, " (reference)")
+    for k in PI_STRIDES:
+        row("all", k, PI_DEFAULT, " (defaults)")
+        if pick:
+            row("all", k, pick, " (**pick**)")
+            row("all", k, (PI_DEFAULT[0], pick[1]), " (picked rule, default tracker)")
+    for a in PI_DATA:  # cross-check
+        p = pi_pick(at(a, PI_PICK), base[a]["false_alerts_per_min"])
+        for b in PI_DATA:
+            if b != a:
+                row(b, 1, PI_DEFAULT, " (reference)")
+                row(b, PI_PICK, PI_DEFAULT, " (defaults)")
+                if p:
+                    row(b, PI_PICK, p, f" (picked on {a})")
+    lines += ["", "Best setting per tracker setting, or per rule, within the budget at the pick's frame rate:", "", *lines[:2]]
+    now = at("all", PI_PICK)
+    for group in [[k for k in now if k[0] == tc] for tc in PI_TRACKERS] + [[k for k in now if k[1] == r] for r in PI_RULES]:
+        p = pi_pick({k: now[k] for k in group}, base["all"]["false_alerts_per_min"])
+        if p:
+            row("all", PI_PICK, p)
+    (OUT / "pi.json").write_text(json.dumps({"weights": str(weights[0]), "pick": pick, "merge_s": PI_MERGE_S, "rows": [
+        {"data": k[0], "stride": k[1], "tracker": k[2], "rule": k[3], **r} for k, r in res.items()]}, default=float))
+    (OUT / "pi.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def selfcheck():
     box, far = [10, 10, 20, 30], [50, 50, 60, 60]
     frames = []
@@ -592,6 +720,13 @@ def selfcheck():
     two = [{"tracks": [[1, 0.9, *box]] + ([[2, 0.9, *side]] if f >= 10 else []), "raw": [],
             "gt": [[7, *box, 0], [8, *side, 0]], "animals": []} for f in range(30)]
     assert evaluate(two, alerts(two, 3, 6, 0.25, 30, 3.0))["gt_with_event"] == 2
+    # the Raspberry Pi pick: most people alerted within the false-alert budget
+    r = {"gt_tracks": 10, "gt_tracks_with_alert_event": 5, "tta_median_s": 1.0}
+    rows = {"many": {**r, "gt_tracks_alerted": 9, "false_alerts_per_min": 9.0},
+            "ok": {**r, "gt_tracks_alerted": 8, "false_alerts_per_min": 4.0},
+            "slow": {**r, "gt_tracks_alerted": 8, "false_alerts_per_min": 1.0, "tta_median_s": 2.0}}
+    assert pi_pick(rows, 5.0) == "ok" and pi_pick(rows, 0.5) is None
+    assert PI_DEFAULT[0] in PI_TRACKERS and PI_DEFAULT[1] in PI_RULES
     print("selfcheck ok")
 
 
@@ -602,4 +737,4 @@ if __name__ == "__main__":
         d = json.load(gzip.open(p, "rt"))
         print("\n".join(write(d["data"], d["meta"], p.parent)))
     elif "--selfcheck" not in sys.argv:
-        {"clips": clips, "merge": merge_study}.get(MODE, main)()
+        {"clips": clips, "merge": merge_study, "pi": pi_study}.get(MODE, main)()

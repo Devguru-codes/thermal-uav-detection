@@ -24,7 +24,7 @@ The need comes from Indian defence problem statements (iDEX DISC 14, Army PS 22 
 
 | | Part | What you get |
 |---|---|---|
-| 🔬 | **[Research](research/)** | YOLO26 and RF-DETR trained on public thermal data and tested on capture dates, sites and countries they never saw. Every run is logged: 115 Kaggle notebooks, all on the free tier |
+| 🔬 | **[Research](research/)** | YOLO26 and RF-DETR trained on public thermal data and tested on capture dates, sites and countries they never saw. Every run is logged: 116 Kaggle notebooks, all on the free tier |
 | ⚙️ | **[Backend](backend/)** | A FastAPI service. A video, RTSP stream or camera goes in; tracked alerts, live video, evidence and exports come out |
 | 🖥️ | **[Operator console](frontend/)** | A web page served by the backend: live view, alert queue, keyboard decisions, session records |
 
@@ -98,7 +98,7 @@ docker run -d --restart unless-stopped -p 8000:8000 --env-file backend/raspberry
   -v thermal-weights:/app/models/weights -v thermal-data:/app/data thermal-backend
 ```
 
-This uses a smaller model (YOLO26n: 0.494 mAP50 on the held-out dates of fold date0, 0.708 on MONET). Expect about 8 frames per second and fewer alerts than on a GPU. That speed is estimated on a slowed-down laptop, not measured on a real Pi. Camera setup, installing without Docker and the details: [backend/README.md](backend/README.md#raspberry-pi-and-other-arm-linux-computers).
+This uses a smaller model (YOLO26n: 0.494 mAP50 on the held-out dates of fold date0, 0.708 on MONET). Expect about 8 frames per second. Its alert settings are tuned for that speed: they alert on 73% of people in the MONET test video, with about 16 false alerts a minute. That speed is estimated on a slowed-down laptop, not measured on a real Pi. Camera setup, installing without Docker and the details: [backend/README.md](backend/README.md#raspberry-pi-and-other-arm-linux-computers).
 
 </details>
 
@@ -448,7 +448,7 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [`backend/`](backend/) | The API service, its tests and the Dockerfile |
 | [`frontend/`](frontend/) | The operator console |
 | [`research/`](research/) | Training, evaluation, export, and the reports behind the numbers above |
-| [`notebooks/`](notebooks/) | The 115 Kaggle notebooks that ran, with logs and results |
+| [`notebooks/`](notebooks/) | The 116 Kaggle notebooks that ran, with logs and results |
 | [`models/`](models/) | Model card, manifest and download script (the weights are on [Releases](https://github.com/Devguru-codes/thermal-uav-detection/releases)) |
 | [`docs/`](docs/) | API reference, frontend guide, experiment log, roadmap |
 
@@ -510,7 +510,7 @@ Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-
 | [models/README.md](models/README.md) | Trained weights (named by notebook id), the serving model, `download.py` |
 | [models/MODEL_CARD.md](models/MODEL_CARD.md) | The served model: intended use, data, results, where it fails |
 | [docs/backend_benchmarks.md](docs/backend_benchmarks.md) | Backend speed per runtime, pipeline and load results, test coverage |
-| [notebooks/README.md](notebooks/README.md) | Index of the 115 Kaggle notebooks that ran, with code and logs |
+| [notebooks/README.md](notebooks/README.md) | Index of the 116 Kaggle notebooks that ran, with code and logs |
 | [DATA.md](DATA.md) | Dataset sources, versions, counts, licences |
 | [research/reports/error_gallery/error_gallery.md](research/reports/error_gallery/error_gallery.md) | Where the P2+mix model fails: missed people by size and day/night, bicycles, vehicles, false alarms, BIRDSAI animals, MONET (image sheets plus counts) |
 | [research/reports/data_analysis.md](research/reports/data_analysis.md) | HIT-UAV statistics and the split-leakage finding |

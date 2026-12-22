@@ -1,0 +1,21 @@
+{
+  "id": "devgurucodes/thermal-track-pi",
+  "title": "thermal-track-pi",
+  "code_file": "thermal-track-pi.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": [
+    "devgurucodes/thermal-yolo26n-hitmonet20-date0-s0"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

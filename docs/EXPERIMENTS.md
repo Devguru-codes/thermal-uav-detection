@@ -2,7 +2,7 @@
 
 The full record behind the summary in the [README](../README.md). Numbers marked "Ultralytics" come from the training run's own test pass; "our scorer" means `research/eval/score.py`, which scores every model family the same way. Raw scorer outputs are in `research/reports/scores_*.json`.
 
-## Run-by-run status (updated 12 Dec 2026)
+## Run-by-run status (updated 22 Dec 2026)
 
 Rows up to the data-mix probe are from 30 Nov – 2 Dec. The 3–10 Dec runs have their own sections [below](#3-to-10-dec-model-pick-deploy-model-export-and-tracking).
 
@@ -260,3 +260,16 @@ Person AP50 by animal split (scorer's `person_ap50_animal_split`):
 - **Box placement is.** Person AP at 0.25 overlap is 0.16–0.46, ten to a hundred times AP50: many detections sit on or near a person but do not overlap the labelled box enough. The next study is box sizes, BIRDSAI labels against HIT-UAV's, before any SAHI or upscaling work.
 - **The deployed model is the weakest here** (0.002 vs 0.020 for the same recipe on the date0 fold, with a lower threshold, 0.37, and twice the false alarms). Both are near zero and the difference is under the 0.05 noise rule, so this does not change the pick; it is one more reason not to claim field use.
 - The ranking matches dev: RF-DETR-S first, then YOLO26s-P2 and YOLO26n. Dev was a fair proxy for the test split.
+
+## 22 Dec: alert rule at Raspberry Pi speed (`thermal-track-pi`)
+
+The default rule and tracker were tuned at 30 fps. A Raspberry Pi 5 should reach about 8, so both were tuned again for the small model on every 4th frame of MONET test (7.5 fps). Report, method and limits: [research/reports/alerts_pi_2026-12-22.md](../research/reports/alerts_pi_2026-12-22.md).
+
+| Setting at 7.5 fps | People alerted | False alerts/min | Median time to alert |
+|---|---|---|---|
+| Backend defaults | 25.9% | 1.3 | 3.3 s |
+| **`raspberry-pi.env`: 1 of 1 at 0.50, looser track matching** | **72.9%** | 16.0 | 0.8 s |
+| Quieter: 3 of 6 at 0.50, same tracker | 60.8% | 5.7 | 1.6 s |
+
+- The tracker lost people between frames: `MATCH_THRESH=0.95` and `FUSE_SCORE=false` alone double the people alerted (53.0% with 5 of 10 at 0.40).
+- Tuned on MONET test, so not a held-out result; picking on one sequence and scoring on the other gives the same conclusion.
