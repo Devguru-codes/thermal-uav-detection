@@ -81,7 +81,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 - ✅ One final scoring run on BIRDSAI TestReal (`FINAL = True`, 12 Dec; `eval-birdsai-final` + `thermal-score-final`, `research/reports/scores_2026-12-12_final.json`): deployed model Person AP50 0.002, best model RF-DETR-S 0.052. No model works at this site
 - ✅ Error gallery for YOLO26s-P2 + mix on date0 (`research/reports/error_gallery/`): 31% of people missed, mostly at night and 12 px or larger; 947 of 1,176 BIRDSAI Person false alarms sit on animals
 - ✅ Model card (`models/MODEL_CARD.md`); `models/download.py` fetches weights by manifest with SHA-256 checks
-- 💤 Short demo video on held-out footage
+- ✅ Short demo video (22 Dec, `docs/images/demo.mp4`, 28 s): the live console on footage never used in training (a MONET test clip, then a BIRDSAI dev clip where elephants raise alerts)
 
 ## Later
 

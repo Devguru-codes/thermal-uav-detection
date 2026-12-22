@@ -1,47 +1,193 @@
+<div align="center">
+
 # Thermal UAV detection
 
-[![backend CI](https://github.com/Devguru-codes/thermal-uav-detection/actions/workflows/backend.yml/badge.svg)](https://github.com/Devguru-codes/thermal-uav-detection/actions/workflows/backend.yml)
-![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab)
-![Licence AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)
-![Models YOLO26 and RF-DETR](https://img.shields.io/badge/models-YOLO26%20%7C%20RF--DETR-555)
+**Find people and vehicles in thermal drone video, and let a human make the call.**
 
-**People and vehicles in thermal (infrared) drone video:** a detector measured honestly on dates, sites and countries it never saw, and a backend that turns it into tracked, operator-confirmed alerts.
+[![CI](https://github.com/Devguru-codes/thermal-uav-detection/actions/workflows/backend.yml/badge.svg)](https://github.com/Devguru-codes/thermal-uav-detection/actions/workflows/backend.yml) ![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white) ![ONNX Runtime and TensorRT](https://img.shields.io/badge/runtime-ONNX%20%7C%20TensorRT-76b900?logo=nvidia&logoColor=white) ![Models YOLO26 and RF-DETR](https://img.shields.io/badge/models-YOLO26%20%7C%20RF--DETR-555) ![137 tests, 97% coverage](https://img.shields.io/badge/tests-137%20%C2%B7%2097%25%20coverage-2ea44f) [![Licence AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE)
+
+[Quick start](#quick-start) · [Console](#the-operator-console) · [How it works](#how-it-works) · [Results](#results) · [Limitations](#limitations) · [API reference](docs/backend.md) · [Model card](models/MODEL_CARD.md) · [All documents](#documents)
+
+<a href="docs/images/demo.mp4"><img src="docs/images/demo.webp" width="100%" alt="Demo: a thermal drone clip is started in the operator console, people and vehicles are tracked live, the operator confirms three person alerts with the C key, then dismisses four elephants as animals at a second site, and the session summary shows the decisions"></a>
+
+<sub>A real session on an RTX 3050 laptop, in real time, on footage the model never trained on (MONET test, then BIRDSAI). It also shows a failure: at the second site elephants are flagged as people, and the operator dismisses them. <a href="docs/images/demo.mp4">Watch as MP4</a> (28 s, no sound).</sub>
+
+</div>
+
+---
+
+## What this is
+
+A drone with a thermal camera sees people at night, but someone has to watch the screen for hours. Here a small, fast detector marks people and vehicles, a tracker follows them, and an alert is raised only when a person is seen in several frames. An operator then confirms or dismisses each alert with one key. **The system never decides on its own.**
+
+The need comes from Indian defence problem statements (iDEX DISC 14, Army PS 22 and PS 16) for night-time awareness and drone-feed analytics ([PRD](docs/PRD.md)).
+
+| | Part | What you get |
+|---|---|---|
+| 🔬 | **[Research](research/)** | YOLO26 and RF-DETR trained on public thermal data and tested on capture dates, sites and countries they never saw. Every run is logged: 115 Kaggle notebooks, all on the free tier |
+| ⚙️ | **[Backend](backend/)** | A FastAPI service. A video, RTSP stream or camera goes in; tracked alerts, live video, evidence and exports come out |
+| 🖥️ | **[Operator console](frontend/)** | A web page served by the backend: live view, alert queue, keyboard decisions, session records |
+
+### At a glance
+
+| Dates never seen | People, same dates | MONET test video | Speed | False alerts per minute |
+|:---:|:---:|:---:|:---:|:---:|
+| **0.507**&nbsp;±&nbsp;0.014 | **0.80** | **0.772** | **30 fps** | **22.4 → 6.2** |
+| mAP50, 3 seeds | Person AP50 | mAP50; other MONET footage was in training | real time on a laptop RTX 3050, no dropped frames in the [benchmark](docs/backend_benchmarks.md) | when an alert needs 5 of 10 frames instead of 1 of 2 |
+
+<sub>mAP50 and AP50 are accuracy scores from 0 to 1. A detection counts as right when it overlaps the true box by at least half.</sub>
+
+> [!WARNING]
+> **It does not work everywhere.** At a new site with a different camera (BIRDSAI, African reserves at night) the deployed model scores **0.002** Person AP50 and finds 3% of people. Do not rely on it at a new site without local data and tests. See [Limitations](#limitations).
+
+---
+
+## Quick start
+
+You need Python 3.11 or newer. For real-time video you also need an NVIDIA GPU: on a laptop CPU the model manages about 1 frame per second.
+
+```powershell
+git clone https://github.com/Devguru-codes/thermal-uav-detection.git
+cd thermal-uav-detection/backend
+python -m venv .venv
+.venv\Scripts\pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+python ..\models\download.py
+.venv\Scripts\python -m app
+```
+
+Open **http://127.0.0.1:8000**, upload a thermal clip (`mp4`, `avi`, `mkv` or `mov`) and press **Start session**. No clip ships with the repository; [DATA.md](DATA.md) lists the public datasets.
+
+<details>
+<summary><b>Use the GPU (CUDA or TensorRT)</b></summary>
+
+Set the runtime in `backend/.env`:
+
+| Runtime | Settings | Also install | Speed on an RTX 3050 laptop |
+|---|---|---|---|
+| TensorRT | `PROVIDER=tensorrt`, `PRECISION=fp16` | `tensorrt` 10.x | 68 fps |
+| CUDA | `PROVIDER=cuda` | – | 37 fps |
+| CPU | `PROVIDER=cpu` | – | about 1 fps (measured while the computer was busy) |
+
+The first TensorRT start builds the engine (1–3 minutes) and saves it for later starts. More in [backend/README.md](backend/README.md).
+
+</details>
+
+<details>
+<summary><b>Run with Docker (CPU)</b></summary>
+
+From the repository root:
+
+```powershell
+docker build -f backend/Dockerfile -t thermal-backend .
+```
+```powershell
+docker run -p 8000:8000 -v thermal-weights:/app/models/weights -v thermal-data:/app/data -e API_KEY=change-me thermal-backend
+```
+
+The image refuses to start without `API_KEY`. Enter the same key in the console under **Connection settings** (top right).
+
+</details>
+
+<details>
+<summary><b>Use the API from code</b></summary>
+
+```bash
+# 1. One image: boxes, classes and scores
+curl -F "file=@frame.png" http://127.0.0.1:8000/api/v1/detect
+
+# 2. A video: upload it, then start a session with the video_id you get back
+curl -F "file=@clip.mp4" http://127.0.0.1:8000/api/v1/videos
+curl -H "Content-Type: application/json" -d '{"source": {"type": "video", "video_id": "vid_..."}}' http://127.0.0.1:8000/api/v1/sessions
+
+# 3. Follow it: live events, then the alerts as CSV
+curl -N http://127.0.0.1:8000/api/v1/sessions/ses_.../events
+curl http://127.0.0.1:8000/api/v1/sessions/ses_.../alerts.csv
+```
+
+Every endpoint, field and event is in [docs/backend.md](docs/backend.md). [docs/openapi.json](docs/openapi.json) works with code generators, and live docs are at `/docs` while the server runs.
+
+</details>
+
+---
+
+## The operator console
+
+Built by [Mriganka69](https://github.com/Mriganka69) and served by the backend at `/`. It is plain JavaScript with no build step, and it works without internet.
+
+![Ops view: mission setup, live annotated video, and the alert queue with confirm and dismiss buttons](docs/images/operator_page.jpg)
+
+<sub>**Ops.** Yellow = person, blue = vehicle, red = a person track that raised an alert. The tested limits stay on screen all the time.</sub>
+
+| Image | System | Brief |
+|:---:|:---:|:---:|
+| ![Image view: people and a car boxed in one uploaded thermal frame](docs/images/console_image.jpg) | ![System view: model details and live server metrics](docs/images/console_system.jpg) | ![Brief view: a one-page summary with the main results](docs/images/console_brief.jpg) |
+| Check a single frame | Model, metrics, session history | What the model can and cannot do |
+
+| Key | Action |
+|:---:|---|
+| <kbd>J</kbd> <kbd>K</kbd> | Move through the alert queue |
+| <kbd>C</kbd> | Confirm: it is a person |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Dismiss as background, animal, vehicle, other |
+
+A session's decisions can be exported as a YOLO dataset, so mistakes at a new site become training data for that site. To extend the console or build another client, read [docs/frontend.md](docs/frontend.md).
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[Video, RTSP stream<br/>or camera] --> R[Reader thread<br/>decode + pre-process]
+    R --> I[Inference thread<br/>ONNX Runtime: CPU / CUDA / TensorRT<br/>ByteTrack, zones, N-of-M alert rule]
+    I --> L[Event loop<br/>save alert, snapshot, clip, position]
+    L --> DB[(SQLite +<br/>snapshots)]
+    L --> M[MJPEG stream]
+    L --> E[Server-sent events]
+    M --> UI[Operator frontend]
+    E --> UI
+    UI -->|confirm / dismiss + reason| L
+    DB --> X[CSV, summary,<br/>training export]
+```
+
+1. **Read.** One thread decodes the video and prepares the frames. When live video comes in faster than it can be processed, the oldest waiting frame is dropped so the picture stays current.
+2. **Detect.** YOLO26s-P2 finds people and vehicles. Its extra high-resolution (P2) layer is there for people only a few pixels tall.
+3. **Track.** ByteTrack links detections across frames, so one person is one track.
+4. **Alert.** A person track raises an alert when it scores 0.40 or more in 5 of its last 10 frames. If the tracker loses and re-finds someone, the alerts are merged.
+5. **Decide.** Each alert is saved with a snapshot, plus a short clip and a map position when those are set up. The operator confirms or dismisses it.
 
 ![Live view from the backend: tracked people and cars with alert boxes, on a MONET test sequence](docs/images/live_view.jpg)
 
-<sub>Frames from the backend's live MJPEG stream on MONET test sequences, which were not used in training. Yellow = person, blue = car, red = a person track that raised an alert (scored ≥ 0.40 in 5 of its last 10 frames). Right: zoomed crops.</sub>
+<sub>Frames from the backend's live stream on MONET test sequences, which were not used in training. Right: zoomed crops.</sub>
+
+<details>
+<summary><b>Backend features and engineering details</b></summary>
 
 | | |
 |---|---|
-| **Built for** | Decision support with a human in the loop: the model flags people, an operator confirms or dismisses. The need comes from Indian defence problem statements (iDEX DISC 14 Army PS 22 and PS 16) for night-time awareness and drone-feed analytics ([PRD](docs/PRD.md)) |
-| **Data** | HIT-UAV (core), MONET (extra training data, new scenery), BIRDSAI (held out: night, African reserves, another camera) |
-| **Deployed model** | YOLO26s-P2 + a small MONET mix: 0.877 mAP50 on HIT-UAV's official test split, **0.507 ± 0.014 on held-out capture dates** (3 seeds); weights on the [`weights-2026-12-10` release](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10) |
-| **Speed** | 8.4 ms per frame (TensorRT FP16, laptop RTX 3050); 30 fps real time with no dropped frames |
-| **Backend** | FastAPI on CPU, CUDA or TensorRT: tracking, alert rule, alert zones, map positions from drone telemetry, evidence clips, operator decisions, retraining export, MJPEG + server-sent events, Docker, CI |
-| **Compute** | All training and evaluation on Kaggle's free tier (2x T4); 115 archived notebooks |
-| **Status (12 Dec 2026)** | Research, model pick, backend and the one-time BIRDSAI TestReal score done. Left: a demo video ([roadmap](docs/ROADMAP.md)) |
+| Runtimes | ONNX Runtime on `cpu`, `cuda` or `tensorrt` (FP16/FP32), set in `.env`; optional fallback chain |
+| Speed (RTX 3050 laptop, TensorRT FP16) | 8.4 ms forward pass; 30 fps real time with no dropped frames and 32 ms p95 latency; ~100 req/s on `/detect` ([benchmarks](docs/backend_benchmarks.md)) |
+| Operator features | One alert per person across tracker ID switches (−37% alert events on MONET, nobody's alert lost); alert zones; dismiss reasons and a YOLO training export for retraining at a new site; alert positions from DJI .srt or CSV flight logs; evidence clips; white-hot/black-hot setting; stream auto-reconnect |
+| Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
+| Deploy | CPU Docker image (`backend/Dockerfile`, non-root, requires `API_KEY`); GitHub Actions runs lint, tests and the image build; Prometheus metrics at `/api/v1/metrics/prometheus` |
+| Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream is retried, then fails its session with a reason |
+| Tests | 137 tests, 97% line and branch coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code, docs and OpenAPI in sync |
+| Contract | [docs/backend.md](docs/backend.md) (every endpoint, field, event and setting) and [docs/openapi.json](docs/openapi.json) (generated, test-checked); live at `/docs` |
 
-**Quick links:** [Run the backend](backend/README.md) · [API reference](docs/backend.md) · [OpenAPI spec](docs/openapi.json) · [Build a frontend](docs/frontend.md) · [For AI coding agents](AGENTS.md) · [Model card](models/MODEL_CARD.md) · [Experiment log](docs/EXPERIMENTS.md)
-
----
-
-## Contents
-
-- [Key findings](#key-findings)
-- [Datasets](#datasets)
-- [Results](#results) (start with [Models tested and the one we chose](#models-tested-and-the-one-we-chose))
-- [Backend and frontend](#backend-and-frontend) (architecture, features, [build a frontend](docs/frontend.md))
-- [Method](#method)
-- [Repository layout](#repository-layout)
-- [Reproduce on Kaggle](#reproduce-on-kaggle)
-- [Evaluation protocol](#evaluation-protocol)
-- [Limitations](#limitations)
-- [Documents](#documents)
-- [Licences and credits](#licences-and-credits)
+</details>
 
 ---
 
-## Key findings
+## Results
+
+- **The usual benchmark is too kind.** Every model scores 0.88–0.89 mAP50 on HIT-UAV's official test split, because its test frames sit next to training frames from the same flights. On capture dates it never saw, YOLO26s drops to **about 0.50**.
+- **People hold up, rare classes do not.** On unseen dates Person stays around 0.73–0.81 and Car around 0.83–0.85. Bicycle and OtherVehicle collapse.
+- **We do not deploy the most accurate model.** RF-DETR-S is better on unseen dates (0.628), but roughly 9 times slower, and it calls animals people 3.5 times as often.
+- **Tracking cuts false alerts.** Asking for 5 of 10 frames instead of 1 of 2 takes them from 22.4 to 6.2 a minute, and 81 of 100 people still raise an alert.
+- **No model transfers to BIRDSAI.** The best one finds about 1 person in 6.
+
+<details>
+<summary><b>All nine findings, with numbers and sources</b></summary>
 
 1. **HIT-UAV's official split hides the real accuracy.** Every model scores 0.88–0.89 mAP50 on it, because test frames neighbour training frames from the same flights. When whole capture dates are held out, YOLO26s drops to **about 0.50**.
 2. **Seed noise is large on held-out dates.** Two seeds of the same model differ by up to 0.06 mAP50 on one fold, mostly on Bicycle, which has only 137 test boxes on that fold. Single-seed gains below about 0.05 are not trusted.
@@ -53,23 +199,7 @@
 8. **On held-out dates RF-DETR-S is the most accurate model by far, but it is slow and calls animals Person.** With the same MONET mix it scores 0.628 mAP50 against 0.507 for YOLO26s-P2, takes 47 ms per frame on a T4 against about 5 ms, and raises 216 person-on-animal false alarms per 100 BIRDSAI animal frames against 61. For real-time decision support we deploy YOLO26s-P2 and keep RF-DETR-S as the accuracy ceiling.
 9. **Confirming tracks over several frames cuts false alerts.** On MONET test video, alerting when a track scores ≥ 0.40 in 5 of its last 10 frames gives 6.2 false alerts per minute against 22.4 for 1 of 2, and still alerts on 81 of 100 people (`research/reports/tracking_2026-12-10.md`).
 
----
-
-## Datasets
-
-| Dataset | What it is | Our use | Links | Licence |
-|---|---|---|---|---|
-| **HIT-UAV** | 2,898 thermal drone images, 640x512; Person, Car, Bicycle, OtherVehicle; altitude 60–130 m, day and night | Core training and evaluation (official split and date-disjoint folds) | [GitHub](https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset) · [paper (Scientific Data 2023)](https://doi.org/10.1038/s41597-023-02066-6) · [arXiv](https://arxiv.org/abs/2204.03245) | CC BY 4.0 |
-| **MONET** | About 53k thermal drone frames, rural roads and runways, 20–130 m | Extra training data (every 10th frame; a 1-in-20 subset for mix probes); its test split measures new scenery | [GitHub](https://github.com/fabiopoiesi/monet_dataset) · [paper (CVPRW 2023)](https://arxiv.org/abs/2304.05417) | CC BY 4.0 |
-| **BIRDSAI** | Night thermal drone video of people and wildlife in African reserves | Held out: never trained on. TrainReal is the dev set; TestReal is scored once at the end | [LILA: Conservation Drones](https://lila.science/datasets/conservationdrones) · [project page](https://sites.google.com/view/elizabethbondi/dataset) | CDLA-Permissive-1.0 |
-
-[DATA.md](DATA.md) gives the pinned commit, counts per split and class, how labels are mapped, and which Kaggle copies were checked and rejected.
-
-Considered for later phases (not used yet): [VisDrone](https://github.com/VisDrone/VisDrone-Dataset), [DroneVehicle](https://github.com/VisDrone/DroneVehicle), [LLVIP](https://bupt-ai-cz.github.io/LLVIP), [Teledyne FLIR ADAS](https://www.flir.com/adasdataset), [KAIST Multispectral](https://github.com/SoonminHwang/rgbt-ped-detection) and [M3FD](https://arxiv.org/abs/2203.16220).
-
----
-
-## Results
+</details>
 
 ### Models tested and the one we chose
 
@@ -97,7 +227,10 @@ Also tested on the official split only: YOLO26s on full HIT + MONET and RF-DETR-
 
 The cost is accuracy on HIT-UAV's held-out dates: RF-DETR-S is 0.12 mAP50 higher (and 0.07 higher in Person AP50), well beyond seed noise. **RF-DETR-S is our accuracy ceiling**, and it is the model to use where its Apache-2.0 licence matters or latency does not. **YOLO26n** is the edge option: within 0.01 of the P2 model on HIT, with the fewest false alarms, but lower on MONET.
 
-### Official HIT-UAV test split (in-domain, seed 0)
+### All results tables
+
+<details>
+<summary><b>Official HIT-UAV test split (same flights as training, seed 0)</b></summary>
 
 | Model | Train data | Size | mAP50 | mAP50-95 | Person AP50 | Car | Bicycle | OtherVehicle |
 |---|---|---|---|---|---|---|---|---|
@@ -110,7 +243,10 @@ The cost is accuracy on HIT-UAV's held-out dates: RF-DETR-S is 0.12 mAP50 higher
 
 The HIT-UAV paper reports 0.8475 for YOLOv4 on this split. RF-DETR's per-class scores are AP50-95, so they are in [EXPERIMENTS.md](docs/EXPERIMENTS.md). YOLO26s inference is 10.3 ms per image on a T4.
 
-### Held-out capture dates (honest numbers, our scorer, mAP50)
+</details>
+
+<details>
+<summary><b>Held-out capture dates (honest numbers, our scorer, mAP50)</b></summary>
 
 Each fold holds out a set of capture dates. Rows say how many seeds they average; the rest are one seed.
 
@@ -122,7 +258,10 @@ Each fold holds out a set of capture dates. Rows say how many seeds they average
 | + every 20th MONET frame (2-seed mean) | 0.526 | 0.478 | 0.499 | 0.501 | Flat overall; Person AP50 0.846/0.809/0.718 vs 0.807/0.801/0.735 |
 | P2 head + every 20th MONET frame (3-seed mean) | 0.520 | 0.483 | 0.519 | 0.507 | Flat overall (seed means 0.523/0.500/0.499); Person AP50 0.854/0.815/0.731; MONET mAP50 0.772. The deployed model |
 
-### Fold date0: resolution and data mix (our scorer)
+</details>
+
+<details>
+<summary><b>Fold date0: resolution and data mix</b></summary>
 
 | Run | mAP50 | Person AP50 | Person recall at 0.1 false alarms per image | MONET Person AP50 |
 |---|---|---|---|---|
@@ -133,7 +272,10 @@ Each fold holds out a set of capture dates. Rows say how many seeds they average
 | YOLO26s, 960, + every 20th MONET frame | **0.528** | **0.865** | 0.54 | 0.73 |
 | YOLO26s, 960, + 1:1 MONET | 0.500 | 0.833 | 0.53 | **0.86** |
 
-### Cross-domain: Person AP50 on data from new sites
+</details>
+
+<details>
+<summary><b>New sites: Person AP50 on MONET and BIRDSAI</b></summary>
 
 | Model (trained on) | MONET test | BIRDSAI dev (never trained on) |
 |---|---|---|
@@ -147,7 +289,10 @@ Each fold holds out a set of capture dates. Rows say how many seeds they average
 
 \* MONET was in the training data, so MONET test is in-domain for these rows.
 
-### BIRDSAI TestReal: the final score (12 Dec, scored once)
+</details>
+
+<details>
+<summary><b>BIRDSAI TestReal: the final score (12 Dec, scored once)</b></summary>
 
 BIRDSAI's test split (2,140 frames, 2,158 people, 1,184 frames with animals) was never used for any decision. It was scored once, after the pick, for the deployed model and the three date0 pick candidates (`research/reports/scores_2026-12-12_final.json`). 95% intervals are bootstrapped over the 16 test sequences.
 
@@ -162,42 +307,36 @@ No model works at this site: the best finds about 1 person in 6 at its threshold
 
 Inverting image polarity drops every model to zero, so the models rely on white-hot imagery. Contrast stretch and CLAHE change little. [EXPERIMENTS.md](docs/EXPERIMENTS.md) has the full log, including frozen-threshold recall, false alarms and confidence intervals.
 
+</details>
+
 ---
 
-## Backend and frontend
+## Limitations
 
-[`backend/`](backend/) is a FastAPI service around the deployed model. It takes a video (upload, file, RTSP stream or camera), detects and tracks people and vehicles, raises a **person alert** when a track passes the N-of-M rule from the research, streams annotated video (MJPEG) and events (server-sent events), and stores each alert with a snapshot and the operator's confirm or dismiss decision (SQLite).
+- HIT-UAV scenes are urban and short-range (60–130 m). Results will not carry over to mountain, desert or forest backgrounds without new data, and no public Indian thermal dataset exists.
+- Each date fold has only three test capture dates, so confidence intervals are wide and seed noise is large.
+- OtherVehicle has 102 training boxes, so its AP is close to zero on held-out dates.
+- MONET has a single vehicle class, mapped to Car.
+- No model works on BIRDSAI: on its one-time test score the deployed model reaches 0.002 Person AP50 and finds 3% of people. Field use at a new site is not supported by these results.
+- Jetson or Hailo speeds are not measured. Any edge figure is cited from published sources.
 
-![The operator console during a live session](docs/images/operator_page.jpg)
+**Where it fails, in one picture.** At a new site at night (BIRDSAI), warm animals are called Person: 947 of 1,176 Person false alarms sat on animals. Red = the model's Person box at its operating threshold. More sheets (missed people by size and day/night, bicycles, vehicles) are in the [error gallery](research/reports/error_gallery/error_gallery.md).
 
-<sub>The operator console in [`frontend/`](frontend/) (built by [Mriganka69](https://github.com/Mriganka69)), served at `/`: mission setup on the left, live annotated video in the middle, the alert queue with confirm and one-key dismiss reasons on the right. It also has single-image, system and briefing views, and works without internet. How it uses the API: [docs/frontend.md](docs/frontend.md).</sub>
+![BIRDSAI dev: Person false alarms on animals](research/reports/error_gallery/birdsai_person_on_animal.png)
 
-```mermaid
-flowchart LR
-    S[Video, RTSP stream<br/>or camera] --> R[Reader thread<br/>decode + pre-process]
-    R --> I[Inference thread<br/>ONNX Runtime: CPU / CUDA / TensorRT<br/>ByteTrack, zones, N-of-M alert rule]
-    I --> L[Event loop<br/>save alert, snapshot, clip, position]
-    L --> DB[(SQLite +<br/>snapshots)]
-    L --> M[MJPEG stream]
-    L --> E[Server-sent events]
-    M --> UI[Operator frontend]
-    E --> UI
-    UI -->|confirm / dismiss + reason| L
-    DB --> X[CSV, summary,<br/>training export]
-```
+---
 
-| | |
-|---|---|
-| Runtimes | ONNX Runtime on `cpu`, `cuda` or `tensorrt` (FP16/FP32), set in `.env`; optional fallback chain |
-| Speed (RTX 3050 laptop, TensorRT FP16) | 8.4 ms forward pass; 30 fps real time with no dropped frames and 32 ms p95 latency; ~100 req/s on `/detect` ([benchmarks](docs/backend_benchmarks.md)) |
-| Operator features | One alert per person across tracker ID switches (−37% alert events on MONET, nobody's alert lost); alert zones; dismiss reasons and a YOLO training export for retraining at a new site; alert positions from DJI .srt or CSV flight logs; evidence clips; white-hot/black-hot setting; stream auto-reconnect |
-| Configuration | Everything in `.env` (model, paths, provider, thresholds, alert rule, limits, auth, CORS); validated at start-up |
-| Deploy | CPU Docker image (`backend/Dockerfile`, non-root, requires `API_KEY`); GitHub Actions runs lint, tests and the image build; Prometheus metrics at `/api/v1/metrics/prometheus` |
-| Limits | Upload sizes enforced while the body arrives; images, videos and stream frames capped at `MAX_FRAME_PIXELS`; stream passwords never stored or returned; a lost stream is retried, then fails its session with a reason |
-| Tests | 137 tests, 97% line and branch coverage: API contract and status codes, security, backpressure, robustness, same boxes as Ultralytics, same alerts as the research code, docs and OpenAPI in sync |
-| Contract | [docs/backend.md](docs/backend.md) (every endpoint, field, event and setting) and [docs/openapi.json](docs/openapi.json) (generated, test-checked); live at `/docs` |
+## Datasets
 
-**Run it:** [backend/README.md](backend/README.md) (Python or Docker). **Build a frontend:** [docs/frontend.md](docs/frontend.md) (flows, events, gotchas, a minimal client). **Model details and limits:** [models/MODEL_CARD.md](models/MODEL_CARD.md).
+| Dataset | What it is | Our use | Links | Licence |
+|---|---|---|---|---|
+| **HIT-UAV** | 2,898 thermal drone images, 640x512; Person, Car, Bicycle, OtherVehicle; altitude 60–130 m, day and night | Core training and evaluation (official split and date-disjoint folds) | [GitHub](https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset) · [paper (Scientific Data 2023)](https://doi.org/10.1038/s41597-023-02066-6) · [arXiv](https://arxiv.org/abs/2204.03245) | CC BY 4.0 |
+| **MONET** | About 53k thermal drone frames, rural roads and runways, 20–130 m | Extra training data (every 10th frame; a 1-in-20 subset for mix probes); its test split measures new scenery | [GitHub](https://github.com/fabiopoiesi/monet_dataset) · [paper (CVPRW 2023)](https://arxiv.org/abs/2304.05417) | CC BY 4.0 |
+| **BIRDSAI** | Night thermal drone video of people and wildlife in African reserves | Held out: never trained on. TrainReal is the dev set; TestReal is scored once at the end | [LILA: Conservation Drones](https://lila.science/datasets/conservationdrones) · [project page](https://sites.google.com/view/elizabethbondi/dataset) | CDLA-Permissive-1.0 |
+
+[DATA.md](DATA.md) gives the pinned commit, counts per split and class, how labels are mapped, and which Kaggle copies were checked and rejected.
+
+Considered for later phases (not used yet): [VisDrone](https://github.com/VisDrone/VisDrone-Dataset), [DroneVehicle](https://github.com/VisDrone/DroneVehicle), [LLVIP](https://bupt-ai-cz.github.io/LLVIP), [Teledyne FLIR ADAS](https://oem.flir.com/solutions/automotive/adas-dataset-form/), [KAIST Multispectral](https://github.com/SoonminHwang/rgbt-ped-detection) and [M3FD](https://arxiv.org/abs/2203.16220).
 
 ---
 
@@ -229,43 +368,24 @@ flowchart LR
   - date-cluster bootstrap CIs.
 - **Compute.** `research/kaggle/queue_runner.py` pushes notebooks from `research/kaggle/queue.txt` as GPU and CPU slots free up, with `after=` dependencies. Evaluation and scoring run in CPU sessions, which cost no GPU quota.
 
----
+<details>
+<summary><b>Evaluation protocol: splits, seeds, pinned versions</b></summary>
 
-## Repository layout
+- **Splits:** the official split for comparison with the paper; date-disjoint folds for every decision.
+- **Classes:** Person, Car, Bicycle, OtherVehicle. DontCare is left out unless `+ignore` is set.
+- **Training:**
+  - YOLO: up to 150 epochs, patience 50.
+  - RF-DETR: up to 100 epochs, patience 15.
+  - Runs that add MONET are capped at two-thirds of those epochs.
+  - Test metrics come from the best validation checkpoint.
+- **Seeds:** at least two per compared recipe, and three for headline results.
+- **Held-out data:** BIRDSAI is never trained on. TestReal is scored once, at the end (`FINAL = True`); all decisions use BIRDSAI dev (TrainReal).
+- **Pinned versions:** HIT-UAV commit `c5ce70a`, `ultralytics==8.4.221`, `rfdetr[train]==1.12.1`. Exceptions are recorded in each run's results file.
 
-```
-backend/                              FastAPI inference service: API, inference (ONNX Runtime: CPU / CUDA / TensorRT), tracking, alerts, storage
-  Dockerfile                          CPU image (non-root, production mode)
-  scripts/                            export_model.py (.pt -> .onnx), export_openapi.py, benchmark.py
-frontend/                             operator console served by the backend (plain JS, no build step)
-research/                             everything that produced the results above
-  train/hituav_train.py               one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
-  eval/thermal_eval.py                cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
-  eval/score.py                       the shared scorer
-  eval/track_alerts.py                ByteTrack + N-of-M alert analysis; renders the demo clips (MODE = "clips")
-  eval/error_gallery.py               image sheets of misses and false alarms
-  eval/analyze_hituav.py              HIT-UAV statistics, figures and date folds
-  eval/domain_stats.py                MONET and BIRDSAI statistics
-  export/export_latency.py            ONNX / TensorRT export and T4 latency
-  kaggle/make_kernels.py              writes one Kaggle notebook folder per run, eval or scorer
-  kaggle/queue_runner.py              keeps both GPUs busy from kaggle/queue.txt
-  kaggle/queue.txt                    the run queue, with a note on why each batch was queued
-  kaggle/thermal-extra-data/          Kaggle CPU notebook that builds MONET and BIRDSAI
-  reports/                            data analysis, reviews, scorer outputs (scores_*.json), latency, tracking
-notebooks/                            every Kaggle notebook that ran: the code, metadata, log and result files
-models/                               model manifest (SHA-256, metrics), model card, download script; weights/ is git-ignored
-docs/                                 PRD, roadmap, experiment log, backend reference, OpenAPI spec, frontend guide, plans
-  images/                             pictures used in this README
-.github/workflows/backend.yml         CI: lint, tests, Docker build
-AGENTS.md, CLAUDE.md                  guide for AI coding agents (commands, where to change what, rules)
-DATA.md                               dataset sources, pinned versions, counts, licences
-```
+</details>
 
-Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-*/`, `research/kaggle/thermal-score*/`) are git-ignored. Recreate them with `make_kernels.py`.
-
----
-
-## Reproduce on Kaggle
+<details>
+<summary><b>Reproduce the training on Kaggle</b></summary>
 
 Requirements: Python 3.11, the [Kaggle CLI](https://github.com/Kaggle/kaggle-api), and a Kaggle account with phone verification (needed for GPU). Point `KAGGLE_API_TOKEN` at your own token file and never commit it.
 
@@ -304,39 +424,64 @@ python research/eval/thermal_eval.py --selfcheck
 
 Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its notebook's output.
 
----
-
-## Evaluation protocol
-
-- **Splits:** the official split for comparison with the paper; date-disjoint folds for every decision.
-- **Classes:** Person, Car, Bicycle, OtherVehicle. DontCare is left out unless `+ignore` is set.
-- **Training:**
-  - YOLO: up to 150 epochs, patience 50.
-  - RF-DETR: up to 100 epochs, patience 15.
-  - Runs that add MONET are capped at two-thirds of those epochs.
-  - Test metrics come from the best validation checkpoint.
-- **Seeds:** at least two per compared recipe, and three for headline results.
-- **Held-out data:** BIRDSAI is never trained on. TestReal is scored once, at the end (`FINAL = True`); all decisions use BIRDSAI dev (TrainReal).
-- **Pinned versions:** HIT-UAV commit `c5ce70a`, `ultralytics==8.4.221`, `rfdetr[train]==1.12.1`. Exceptions are recorded in each run's results file.
+</details>
 
 ---
 
-## Limitations
+## Repository layout
 
-- HIT-UAV scenes are urban and short-range (60–130 m). Results will not carry over to mountain, desert or forest backgrounds without new data, and no public Indian thermal dataset exists.
-- Each date fold has only three test capture dates, so confidence intervals are wide and seed noise is large.
-- OtherVehicle has 102 training boxes, so its AP is close to zero on held-out dates.
-- MONET has a single vehicle class, mapped to Car.
-- No model works on BIRDSAI: on its one-time test score the deployed model reaches 0.002 Person AP50 and finds 3% of people. Field use at a new site is not supported by these results.
-- Jetson or Hailo speeds are not measured. Any edge figure is cited from published sources.
+| Folder | What is inside |
+|---|---|
+| [`backend/`](backend/) | The API service, its tests and the Dockerfile |
+| [`frontend/`](frontend/) | The operator console |
+| [`research/`](research/) | Training, evaluation, export, and the reports behind the numbers above |
+| [`notebooks/`](notebooks/) | The 115 Kaggle notebooks that ran, with logs and results |
+| [`models/`](models/) | Model card, manifest and download script (the weights are on [Releases](https://github.com/Devguru-codes/thermal-uav-detection/releases)) |
+| [`docs/`](docs/) | API reference, frontend guide, experiment log, roadmap |
 
-**Where it fails, in one picture.** At a new site at night (BIRDSAI), warm animals are called Person: 947 of 1,176 Person false alarms sat on animals. Red = the model's Person box at its operating threshold. More sheets (missed people by size and day/night, bicycles, vehicles) are in the [error gallery](research/reports/error_gallery/error_gallery.md).
+<details>
+<summary><b>Full layout, file by file</b></summary>
 
-![BIRDSAI dev: Person false alarms on animals](research/reports/error_gallery/birdsai_person_on_animal.png)
+```
+backend/                              FastAPI inference service: API, inference (ONNX Runtime: CPU / CUDA / TensorRT), tracking, alerts, storage
+  Dockerfile                          CPU image (non-root, production mode)
+  scripts/                            export_model.py (.pt -> .onnx), export_openapi.py, benchmark.py
+frontend/                             operator console served by the backend (plain JS, no build step)
+research/                             everything that produced the results above
+  train/hituav_train.py               one training script for YOLO and RF-DETR (pinned data and libraries, self-check)
+  eval/thermal_eval.py                cross-domain prediction dumps (MONET test, BIRDSAI dev; TestReal only when FINAL=True)
+  eval/score.py                       the shared scorer
+  eval/track_alerts.py                ByteTrack + N-of-M alert analysis; renders the demo clips (MODE = "clips")
+  eval/error_gallery.py               image sheets of misses and false alarms
+  eval/analyze_hituav.py              HIT-UAV statistics, figures and date folds
+  eval/domain_stats.py                MONET and BIRDSAI statistics
+  export/export_latency.py            ONNX / TensorRT export and T4 latency
+  kaggle/make_kernels.py              writes one Kaggle notebook folder per run, eval or scorer
+  kaggle/queue_runner.py              keeps both GPUs busy from kaggle/queue.txt
+  kaggle/queue.txt                    the run queue, with a note on why each batch was queued
+  kaggle/thermal-extra-data/          Kaggle CPU notebook that builds MONET and BIRDSAI
+  reports/                            data analysis, reviews, scorer outputs (scores_*.json), latency, tracking
+notebooks/                            every Kaggle notebook that ran: the code, metadata, log and result files
+models/                               model manifest (SHA-256, metrics), model card, download script; weights/ is git-ignored
+docs/                                 PRD, roadmap, experiment log, backend reference, OpenAPI spec, frontend guide, plans
+  images/                             pictures used in this README
+.github/workflows/backend.yml         CI: lint, tests, Docker build
+AGENTS.md, CLAUDE.md                  guide for AI coding agents (commands, where to change what, rules)
+DATA.md                               dataset sources, pinned versions, counts, licences
+```
+
+Generated notebook folders (`research/kaggle/*-s<seed>/`, `research/kaggle/eval-*/`, `research/kaggle/thermal-score*/`) are git-ignored. Recreate them with `make_kernels.py`.
+
+</details>
 
 ---
 
 ## Documents
+
+**New here?** The [model card](models/MODEL_CARD.md) says what the model can do, [backend/README.md](backend/README.md) how to run it, and the [experiment log](docs/EXPERIMENTS.md) how we got there. **AI coding agents** start at [AGENTS.md](AGENTS.md).
+
+<details>
+<summary><b>All documents</b></summary>
 
 | Document | What it covers |
 |---|---|
@@ -359,10 +504,20 @@ Each training run writes `runs/<model>_s<seed>_test_metrics.json` to its noteboo
 | [research/reports/next_steps_review.md](research/reports/next_steps_review.md) | Review of the experiment plan |
 | [research/reports/replication_review.md](research/reports/replication_review.md) | Notes on replicating published HIT-UAV training settings |
 
+</details>
+
+---
+
+## Status
+
+Done as of 22 Dec 2026: the research, the model choice, the backend, the console, the one-time BIRDSAI TestReal score and the demo video. Open questions, such as why every model fails on BIRDSAI, are in the [roadmap](docs/ROADMAP.md).
+
 ---
 
 ## Licences and credits
 
+- **Operator console:** designed and built by [Mriganka69](https://github.com/Mriganka69) ([PR 1](https://github.com/Devguru-codes/thermal-uav-detection/pull/1)). Icons by [Phosphor](https://phosphoricons.com) (MIT).
+- **Demo footage:** MONET and BIRDSAI, under the dataset licences below.
 - **Datasets:** HIT-UAV (CC BY 4.0, Suo et al. 2023), MONET (CC BY 4.0, Riz et al. 2023), BIRDSAI (CDLA-Permissive-1.0, Bondi et al. 2020). Please cite the original papers if you use them.
 - **Models:** [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/) is AGPL-3.0 (or a commercial licence). [RF-DETR](https://github.com/roboflow/rf-detr) is Apache-2.0.
 - **This repository:** code and documents are released under [AGPL-3.0](LICENSE), matching Ultralytics. The datasets keep their own licences above. Trained weights are on GitHub releases: the served model on [`weights-2026-12-10`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10), the research checkpoints up to 2 Dec on [`weights-2026-12-02`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02); see [models/README.md](models/README.md).
