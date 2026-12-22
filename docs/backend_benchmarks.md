@@ -99,3 +99,18 @@ MONET dirt-road clip, alert merging at its default and `ALERT_CLIPS=true`, backg
 | Failure paths | A database error, a source read error, a stream that never comes back (after `STREAM_RECONNECT_S`), a stream frame growing past `MAX_FRAME_PIXELS` and a failed session start each end or refuse the session with a reason, release the source and free the slot; a lost snapshot keeps its alert; a failed clip does not stop the session; a failed training export leaves no temp file; drawing never touches the shared frame; `models/download.py` refuses a bad checksum |
 | Robustness | Deleting an ended session removes its alerts and snapshots (409 while running), corrupt image/video, empty files, a stream that stops sending frames fails the session with a reason, inference crash fails the session with its reason and frees the slot, TensorRT unavailable (clear error or fallback), restart keeps data and marks interrupted sessions failed, graceful shutdown stops threads |
 | Settings | Every validation rule fails start-up with the variable named; comma lists, prefixes, relative paths |
+
+## Raspberry Pi estimate (22 Dec)
+
+No Raspberry Pi was used. The backend ran on the laptop's CPU with `CPU_THREADS=2`, which makes YOLO26n take 120 ms per frame, close to the 123 ms [Ultralytics](https://docs.ultralytics.com/guides/raspberry-pi/) measured for the same model size with ONNX on a Pi 5. Clip: MONET dirt road, 900 frames, 30 s, real time. One run each, with some other load on the computer.
+
+| Model | Input | Processed | fps | Inference p50 ms | Latency p95 ms | Alerts | First alert | Memory |
+|---|---|---|---|---|---|---|---|---|
+| YOLO26n (`raspberry-pi.env`) | 640 | 238 / 900 | **8.1** | 120 | 206 | 8 | 0.8 s | 0.6 GB |
+| YOLO26n | 416 | 559 / 900 | 19.1 | 48 | 125 | 7 | 0.2 s | 0.6 GB |
+| YOLO26s-P2 (standard) | 640 | 67 / 900 | 2.1 | 480 | 610 | 1 | 4.5 s | 0.9 GB |
+| YOLO26n, every frame (CUDA, for reference) | 640 | 900 / 900 | 50 | 16 | – | 47 | 0.1 s | 1.2 GB |
+
+- Skipping frames costs alerts (8 against 47). Alerts were only counted here, not checked against the labels.
+- The 416 px input is faster, but its accuracy has not been measured, so `raspberry-pi.env` stays at 640.
+- The Pi's own video decoding, memory speed and heat are not covered by this estimate.

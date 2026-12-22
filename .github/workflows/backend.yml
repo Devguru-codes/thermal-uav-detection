@@ -8,7 +8,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]  # ARM: the same 64-bit Linux platform as a Raspberry Pi
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: backend
@@ -41,8 +44,21 @@ jobs:
         working-directory: .
         run: node --check frontend/app.js
   docker:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+          - os: ubuntu-24.04-arm
+            args: --env-file backend/raspberry-pi.env  # the Raspberry Pi setup, small model included
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - name: Build the CPU image
         run: docker build -f backend/Dockerfile -t thermal-backend .
+      - name: Start it with the real model and detect on one image
+        run: |
+          docker run -d --name t -p 8000:8000 -e API_KEY=ci ${{ matrix.args }} thermal-backend
+          for i in $(seq 60); do curl -sf -H "X-API-Key: ci" http://127.0.0.1:8000/api/v1/ready && break; sleep 3; done
+          curl -sf -H "X-API-Key: ci" -F "file=@frontend/img/detect.jpg" http://127.0.0.1:8000/api/v1/detect | tee out.json
+          grep -q '"class_name"' out.json || { docker logs t; exit 1; }
+          docker stats --no-stream t

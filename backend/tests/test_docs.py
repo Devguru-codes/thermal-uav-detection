@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from app.config import BACKEND_DIR, Settings
@@ -25,6 +26,16 @@ def test_every_setting_documented_and_in_env_example():
     env = set(re.findall(r"^#?\s*([A-Z][A-Z0-9_]+)=", (BACKEND_DIR / ".env.example").read_text(encoding="utf-8"), re.M))
     assert keys - set(re.findall(r"`([A-Z][A-Z0-9_]+)`", DOC)) == set()
     assert keys - env == set()
+
+
+def test_raspberry_pi_settings_are_valid_and_name_a_downloadable_model():
+    lines = (BACKEND_DIR / "raspberry-pi.env").read_text(encoding="utf-8").splitlines()
+    env = dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+    model = env.pop("MODEL_FILES")
+    assert set(env) <= {k.upper() for k in Settings.model_fields}  # a typo would be ignored silently
+    s = Settings(_env_file=BACKEND_DIR / "raspberry-pi.env")
+    manifest = json.loads((BACKEND_DIR.parent / "models" / "manifest.json").read_text(encoding="utf-8"))
+    assert s.model_path.name == model and model in {c["file"] for c in manifest["checkpoints"]}
 
 
 def test_openapi_file_matches_the_code():

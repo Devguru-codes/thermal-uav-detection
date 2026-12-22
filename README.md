@@ -90,6 +90,19 @@ The image refuses to start without `API_KEY`. Enter the same key in the console 
 </details>
 
 <details>
+<summary><b>Run on a Raspberry Pi 5 (64-bit Linux)</b></summary>
+
+```bash
+docker build -f backend/Dockerfile -t thermal-backend .
+docker run -d --restart unless-stopped -p 8000:8000 --env-file backend/raspberry-pi.env -e API_KEY=change-me \
+  -v thermal-weights:/app/models/weights -v thermal-data:/app/data thermal-backend
+```
+
+This uses a smaller model (YOLO26n: 0.494 mAP50 on the held-out dates of fold date0, 0.708 on MONET). Expect about 8 frames per second and fewer alerts than on a GPU. That speed is estimated on a slowed-down laptop, not measured on a real Pi. Camera setup, installing without Docker and the details: [backend/README.md](backend/README.md#raspberry-pi-and-other-arm-linux-computers).
+
+</details>
+
+<details>
 <summary><b>Use the API from code</b></summary>
 
 ```bash
@@ -318,7 +331,7 @@ Inverting image polarity drops every model to zero, so the models rely on white-
 - OtherVehicle has 102 training boxes, so its AP is close to zero on held-out dates.
 - MONET has a single vehicle class, mapped to Car.
 - No model works on BIRDSAI: on its one-time test score the deployed model reaches 0.002 Person AP50 and finds 3% of people. Field use at a new site is not supported by these results.
-- Jetson or Hailo speeds are not measured. Any edge figure is cited from published sources.
+- No edge board was measured. The Raspberry Pi 5 speed is an estimate from a slowed-down laptop, and any Jetson or Hailo figure is cited from published sources.
 
 **Where it fails, in one picture.** At a new site at night (BIRDSAI), warm animals are called Person: 947 of 1,176 Person false alarms sat on animals. Red = the model's Person box at its operating threshold. More sheets (missed people by size and day/night, bicycles, vehicles) are in the [error gallery](research/reports/error_gallery/error_gallery.md).
 

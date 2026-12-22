@@ -10,7 +10,8 @@ aiosqlite>=0.22,<1
 numpy>=1.26,<3
 opencv-python>=4.10,<5
 pillow>=10            # image header check before decoding (/detect size limit)
-onnxruntime-gpu>=1.26,<2
+onnxruntime-gpu>=1.26,<2; platform_machine != "aarch64"
+onnxruntime>=1.26,<2; platform_machine == "aarch64"  # Raspberry Pi: there is no GPU build for ARM
 ultralytics==8.4.221      # ByteTrack tracker and .pt -> .onnx export (same version as training)
 lap>=0.5.12               # ByteTrack assignment
 # For PROVIDER=tensorrt also install TensorRT 10.x (pip install tensorrt) matching your CUDA.

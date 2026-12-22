@@ -16,7 +16,7 @@ The best checkpoint of every finished training run, named after the Kaggle noteb
 
 The weights are too large for git, so they are attached to the GitHub release [`weights-2026-12-02`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-02); the serving model is on [`weights-2026-12-10`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-10). [`manifest.json`](manifest.json) lists every file with its SHA-256 checksum, library version, HIT-UAV commit and metrics.
 
-The checkpoints trained 3–10 Dec (the model-pick, seed and animal-negative runs on the date folds) are not released: they are research-only and stay in their Kaggle notebooks' outputs. Their scores are in [EXPERIMENTS.md](../docs/EXPERIMENTS.md#3-to-10-dec-model-pick-deploy-model-export-and-tracking).
+The checkpoints trained 3–10 Dec (the model-pick, seed and animal-negative runs on the date folds) are not released, except the small Raspberry Pi model: they are research-only and stay in their Kaggle notebooks' outputs. Their scores are in [EXPERIMENTS.md](../docs/EXPERIMENTS.md#3-to-10-dec-model-pick-deploy-model-export-and-tracking).
 
 ## Which one to use
 
@@ -25,7 +25,8 @@ The checkpoints trained 3–10 Dec (the model-pick, seed and animal-negative run
 | Real-time serving (what the backend runs) | `yolo26s-p2-hitmonet20-s0.onnx` / `.pt` (0.877 official split; [model card](MODEL_CARD.md)) |
 | Best on the official split, Apache-2.0 | `hituav-rfdetr-s-s0.pth` (0.887) |
 | Best cross-domain (MONET in training), Apache-2.0 | `thermal-rfdetr-m-hitmonet-960-e50-s0.pth` |
-| Smallest, for edge devices | `hituav-yolo26n-s0.pt` (5 MB) |
+| Raspberry Pi or no GPU ([guide](../backend/README.md#raspberry-pi-and-other-arm-linux-computers)) | `yolo26n-hitmonet20-date0-s0.onnx` (10 MB; HIT-UAV date0 0.494, MONET 0.708; [`weights-2026-12-22`](https://github.com/Devguru-codes/thermal-uav-detection/releases/tag/weights-2026-12-22)) |
+| Smallest weights, HIT-UAV only | `hituav-yolo26n-s0.pt` (5 MB) |
 | Best on held-out dates (date0) | `thermal-yolo26s-hitmonet20-date0-s0.pt` |
 
 The date-fold models never saw their fold's test dates. Use the `official` models for anything outside this study.

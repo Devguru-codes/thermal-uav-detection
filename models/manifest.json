@@ -490,6 +490,25 @@
    "sha256": "bf3d28ada0b48d7ad778bad6cbac925d19ee1cd30ecbbfa1189a6dd0ff826da9",
    "url": "https://github.com/Devguru-codes/thermal-uav-detection/releases/download/weights-2026-12-02/thermal-yolo26s-hitmonet20-date2-s0.pt",
    "weights_format": "ultralytics best.pt"
+  },
+  {
+   "file": "yolo26n-hitmonet20-date0-s0.onnx",
+   "role": "small model for a Raspberry Pi (ONNX, static 1x3x640x640, FP32)",
+   "kaggle_notebook": "devgurucodes/thermal-yolo26n-hitmonet20-date0-s0",
+   "model": "yolo26n",
+   "data": "hitmonet20",
+   "split": "date0",
+   "imgsz": 640,
+   "seed": 0,
+   "opts": [],
+   "library": "ultralytics 8.4.221",
+   "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+   "test_mAP50": 0.49895935090464844,
+   "test_mAP50_95": 0.27913307095011425,
+   "test_person_AP50": 0.8458277747675282,
+   "size_mb": 9.9,
+   "sha256": "02fa78579f9f2ec2ad8d010cad14da0bd64fc6d0c1c7987ddcdac675f53ef93e",
+   "url": "https://github.com/Devguru-codes/thermal-uav-detection/releases/download/weights-2026-12-22/yolo26n-hitmonet20-date0-s0.onnx"
   }
  ],
  "serving": {

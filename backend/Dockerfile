@@ -1,7 +1,8 @@
 # CPU image of the backend. Build from the repository root:
 #   docker build -f backend/Dockerfile -t thermal-backend .
 #   docker run -p 8000:8000 -v thermal-weights:/app/models/weights -v thermal-data:/app/data -e API_KEY=change-me thermal-backend
-# The model is downloaded on first start (models/download.py checks its SHA-256) into the weights volume.
+# The model is downloaded on first start (models/download.py checks its SHA-256) into the weights volume; MODEL_FILES
+# names other files from models/manifest.json. Builds on x86-64 and on 64-bit ARM (Raspberry Pi).
 FROM python:3.11-slim
 
 # OpenCV needs these shared libraries even without a display
@@ -31,4 +32,4 @@ ENV HOST=0.0.0.0 PORT=8000 PROVIDER=cpu PRECISION=fp32 APP_ENV=production
 EXPOSE 8000
 # the prefix is tidied exactly as Settings does (app/config.py), so any accepted API_PREFIX works
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}{(\"/\" + os.environ.get(\"API_PREFIX\", \"/api/v1\").strip(\"/\")).rstrip(\"/\")}/health')"
-CMD ["sh", "-c", "python /app/models/download.py && python -m app"]
+CMD ["sh", "-c", "python /app/models/download.py $MODEL_FILES && python -m app"]

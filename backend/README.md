@@ -41,11 +41,48 @@ docker build -f backend/Dockerfile -t thermal-backend .
 docker run -p 8000:8000 -v thermal-weights:/app/models/weights -v thermal-data:/app/data -e API_KEY=change-me thermal-backend
 ```
 
-The image runs as a non-root user in production mode, so it **refuses to start without `API_KEY`** (it listens on the network) and hides `/docs`. The first start downloads the model into the `thermal-weights` volume (SHA-256 checked). Any setting can be passed with `-e`, for example `-e ALERT_CLIPS=true`. The image is CPU only; for a GPU, run the backend directly as above. The GitHub workflow (`.github/workflows/backend.yml`) builds this image on every push.
+The image runs as a non-root user in production mode, so it **refuses to start without `API_KEY`** (it listens on the network) and hides `/docs`. The first start downloads the model into the `thermal-weights` volume (SHA-256 checked). Any setting can be passed with `-e`, for example `-e ALERT_CLIPS=true`. The image is CPU only; for a GPU, run the backend directly as above. `-e MODEL_FILES=<name>` downloads another file from `models/manifest.json` instead of the standard model (set `MODEL_PATH` and `MODEL_NAME` to match). The GitHub workflow (`.github/workflows/backend.yml`) builds this image on every push.
+
+## Raspberry Pi and other ARM Linux computers
+
+The backend runs on 64-bit ARM Linux with a smaller model, YOLO26n, set up in [`raspberry-pi.env`](raspberry-pi.env). Use a **Raspberry Pi 5 with a 64-bit OS**, 4 GB of memory or more, and a cooler. A Pi 4 should work, but slower. A 32-bit OS does not work (PyTorch has no build for it).
+
+**What to expect.** About 8 frames per second on a Pi 5. This is an estimate: we have not run it on a real Pi. We slowed a laptop until the model took 120 ms per frame, close to the [123 ms Ultralytics measured](https://docs.ultralytics.com/guides/raspberry-pi/) for YOLO26n with ONNX on a Pi 5 (they report 7.8 frames per second), and ran the whole backend on a 30 s clip ([numbers](../docs/backend_benchmarks.md#raspberry-pi-estimate-22-dec)). The standard model would manage about 2 frames per second, too slow to track people.
+
+**The cost.** Fewer frames means fewer alerts: 8 on that clip, against 47 when the same model sees every frame. The alert rule (5 of the last 10 frames) was tuned at 30 fps and has not been re-tuned for 8. You can loosen it in the console while a session runs.
+
+With Docker, from the repository root on the Pi:
+
+```bash
+docker build -f backend/Dockerfile -t thermal-backend .
+docker run -d --name thermal --restart unless-stopped -p 8000:8000 \
+  --env-file backend/raspberry-pi.env -e API_KEY=change-me \
+  -v thermal-weights:/app/models/weights -v thermal-data:/app/data thermal-backend
+```
+
+Open `http://<the Pi's address>:8000` from any computer on the same network and enter the key under **Connection settings**. For a USB thermal camera add `--device /dev/video0 --group-add video` and use the **Camera** tab. The connection is plain HTTP, so use it on a network you trust.
+
+Without Docker, from this folder:
+
+```bash
+sudo apt install -y python3-venv libgl1
+python3 -m venv .venv
+.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -r requirements.txt
+cp raspberry-pi.env .env
+python3 ../models/download.py yolo26n-hitmonet20-date0-s0.onnx
+.venv/bin/python -m app
+```
+
+This listens on the Pi only. To open it to the network, set `HOST=0.0.0.0` and an `API_KEY` in `.env`.
+
+If a library stops with "unsupported system page size", add `kernel=kernel8.img` to `/boot/firmware/config.txt` and reboot: the Pi 5's standard kernel uses 16 KB memory pages, and this one uses the usual 4 KB.
+
+GitHub Actions runs the tests on ARM Linux on every push, then builds this image there, starts it with `raspberry-pi.env` and detects on one image.
 
 ## Continuous integration
 
-`.github/workflows/backend.yml` runs on every push that touches the backend: `ruff`, the fast test suite with coverage (CPU builds of torch and ONNX Runtime; the real-model tests skip without the weights), and the Docker build.
+`.github/workflows/backend.yml` runs on every push that touches the backend: `ruff`, the fast test suite with coverage (CPU builds of torch and ONNX Runtime; the real-model tests skip without the weights), and the Docker build followed by one detection with the real model. Each job runs on x86-64 and on ARM Linux.
 
 ## Configuration
 
@@ -69,4 +106,5 @@ app/            the service (see docs/backend.md, "Code map")
 tests/          pytest suite: contract, security, concurrency, robustness, model equivalence, docs sync
 scripts/        export_model.py (.pt -> .onnx), benchmark.py (model / pipeline / load)
 .env.example    every setting, with comments
+raspberry-pi.env  settings for a Raspberry Pi or a computer without a GPU
 ```
