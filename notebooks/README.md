@@ -1,6 +1,6 @@
 # Kaggle notebooks
 
-All 117 notebooks from this project that finished on Kaggle (30 Nov – 22 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
+All 121 notebooks from this project that finished on Kaggle (30 Nov – 23 Dec 2026), pulled with `kaggle kernels pull` (the exact code that ran) and their metadata. Each `output/` folder holds the run's log as plain text (progress-bar redraws removed) and its small result files: test metrics, `results.csv`, `stats.json`, `scores.json`, latency or tracking tables. Weights, videos and prediction dumps are not archived; released weights are in [models/](../models/README.md).
 
 The notebooks are private on Kaggle, so their Kaggle links will not open for others. Rebuild them from this repo with `research/kaggle/make_kernels.py`. What each run found: [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
 
@@ -12,7 +12,7 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-domain-stats`](thermal-domain-stats/) | MONET and BIRDSAI statistics |
 | [`thermal-extra-data`](thermal-extra-data/) | builds MONET and BIRDSAI (CPU) |
 
-## Training (47)
+## Training (48)
 
 | Notebook | Notes |
 |---|---|
@@ -53,6 +53,7 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-yolo26s-hitmonet20-date1-s1`](thermal-yolo26s-hitmonet20-date1-s1/) | weights not released (Kaggle output only) |
 | [`thermal-yolo26s-hitmonet20-date2-s0`](thermal-yolo26s-hitmonet20-date2-s0/) | weights: [`thermal-yolo26s-hitmonet20-date2-s0.pt`](../models/README.md) (`weights-2026-12-02`) |
 | [`thermal-yolo26s-hitmonet20-date2-s1`](thermal-yolo26s-hitmonet20-date2-s1/) | weights not released (Kaggle output only) |
+| [`thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0`](thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0/) | weights not released (Kaggle output only) |
 | [`thermal-yolo26s-p2-hitmonet20-date0-s0`](thermal-yolo26s-p2-hitmonet20-date0-s0/) | weights not released (Kaggle output only) |
 | [`thermal-yolo26s-p2-hitmonet20-date0-s1`](thermal-yolo26s-p2-hitmonet20-date0-s1/) | weights not released (Kaggle output only) |
 | [`thermal-yolo26s-p2-hitmonet20-date0-s2`](thermal-yolo26s-p2-hitmonet20-date0-s2/) | weights not released (Kaggle output only) |
@@ -64,7 +65,7 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-yolo26s-p2-hitmonet20-date2-s2`](thermal-yolo26s-p2-hitmonet20-date2-s2/) | weights not released (Kaggle output only) |
 | [`thermal-yolo26s-p2-hitmonet20-s0`](thermal-yolo26s-p2-hitmonet20-s0/) | **deployed model**; served as `yolo26s-p2-hitmonet20-s0.onnx` ([model card](../models/MODEL_CARD.md), `weights-2026-12-10`) |
 
-## Cross-domain prediction dumps (44)
+## Cross-domain prediction dumps (45)
 
 | Notebook | Notes |
 |---|---|
@@ -103,6 +104,7 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`eval-thermal-yolo26s-hitmonet20-date1-s1`](eval-thermal-yolo26s-hitmonet20-date1-s1/) | for `thermal-yolo26s-hitmonet20-date1-s1` |
 | [`eval-thermal-yolo26s-hitmonet20-date2-s0`](eval-thermal-yolo26s-hitmonet20-date2-s0/) | for `thermal-yolo26s-hitmonet20-date2-s0` |
 | [`eval-thermal-yolo26s-hitmonet20-date2-s1`](eval-thermal-yolo26s-hitmonet20-date2-s1/) | for `thermal-yolo26s-hitmonet20-date2-s1` |
+| [`eval-thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0`](eval-thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0/) | for `thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0` |
 | [`eval-thermal-yolo26s-p2-hitmonet20-date0-s0`](eval-thermal-yolo26s-p2-hitmonet20-date0-s0/) | for `thermal-yolo26s-p2-hitmonet20-date0-s0` |
 | [`eval-thermal-yolo26s-p2-hitmonet20-date0-s1`](eval-thermal-yolo26s-p2-hitmonet20-date0-s1/) | for `thermal-yolo26s-p2-hitmonet20-date0-s1` |
 | [`eval-thermal-yolo26s-p2-hitmonet20-date0-s2`](eval-thermal-yolo26s-p2-hitmonet20-date0-s2/) | for `thermal-yolo26s-p2-hitmonet20-date0-s2` |
@@ -113,7 +115,7 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`eval-thermal-yolo26s-p2-hitmonet20-date2-s1`](eval-thermal-yolo26s-p2-hitmonet20-date2-s1/) | for `thermal-yolo26s-p2-hitmonet20-date2-s1` |
 | [`eval-thermal-yolo26s-p2-hitmonet20-date2-s2`](eval-thermal-yolo26s-p2-hitmonet20-date2-s2/) | for `thermal-yolo26s-p2-hitmonet20-date2-s2` |
 
-## Scoring (11)
+## Scoring (13)
 
 | Notebook | Notes |
 |---|---|
@@ -121,6 +123,8 @@ The notebooks are private on Kaggle, so their Kaggle links will not open for oth
 | [`thermal-score-animalneg`](thermal-score-animalneg/) | animal hard negatives (`scores_2026-12-07_animalneg.json`) |
 | [`thermal-score-birdsai`](thermal-score-birdsai/) | BIRDSAI with and without animals (`scores_2026-12-02_birdsai_animals.json`) |
 | [`thermal-score-final`](thermal-score-final/) | **BIRDSAI TestReal, scored once** (`scores_2026-12-12_final.json`) |
+| [`thermal-score-lowcon`](thermal-score-lowcon/) | low-contrast training images (`scores_2026-12-23_lowcon.json`) |
+| [`thermal-score-lowcon-boxes`](thermal-score-lowcon-boxes/) | the same models: what happens to each labelled person ([report](../research/reports/birdsai_study_2026-12-22.md)) |
 | [`thermal-score-mix`](thermal-score-mix/) | MONET mix probe, 960 px (`scores_2026-12-02_mix.json`) |
 | [`thermal-score-mix2`](thermal-score-mix2/) | mix seed 1 and P2 + mix seed 0 (`scores_2026-12-05_mix2.json`) |
 | [`thermal-score-mix640`](thermal-score-mix640/) | MONET mix at 640 on all folds (`scores_2026-12-02_mix640.json`) |

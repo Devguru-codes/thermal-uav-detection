@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 22 Dec 2026. Project 1 is complete as a portfolio project, with four accuracy targets not met by the deployed model ([PRD](PRD.md)); Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
+Updated 23 Dec 2026. Project 1 is complete as a portfolio project, with four accuracy targets not met by the deployed model ([PRD](PRD.md)); Project 2 has not started. Compute is Kaggle's free tier: 2x T4 and about 30 GPU-hours a week (the quota resets each week). Plans are counted in weeks of quota.
 
 Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
@@ -36,6 +36,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 | HIT + small MONET dose, seed 1 | Our scorer, 2-seed means: 0.526/0.478/0.499 (mean 0.501 vs 0.500); Person 0.846/0.809/0.718 vs 0.807/0.801/0.735 | ✅ People better on 2 of 3 folds; keep |
 | P2 head + small MONET mix, 3 folds (seed 0) | Our scorer: 0.529/0.520/0.521, mean **0.523** vs 0.500; Person recall at 0.1 FPPI 0.61/0.41/0.32 (`scores_2026-12-05_mix2.json`) | ✅ Seed 0 was lucky: 3-seed mean 0.507 ± 0.014 (Phase 4), the same as the baseline on HIT; kept for MONET and false alarms |
 | Animal hard negatives (`+animalneg`): BIRDSAI TrainReal split by sequence; half the animal-only sequences train as negatives, the rest form `birdsai_devB` | YOLO26s mix date0, 2 seeds: person-on-animal false alarms on `birdsai_devB` 104/96 → 42/32 per 100 frames; HIT date0 unchanged (0.530/0.522 vs 0.535/0.517); BIRDSAI Person AP still ≤ 0.002. RF-DETR-S: 316 per 100 frames, AP 0.006, no help (`research/reports/scores_2026-12-07_animalneg.json`) | ✅ Cuts animal false alarms for YOLO but finds no more people; not in the final recipe |
+| Low-contrast copies of every training image (`+lowcon`), YOLO26s-P2 + mix, date0, 1 seed | BIRDSAI dev Person AP50 on animal-free frames 0.024 vs 0.013–0.022 (pass mark 0.072); HIT mAP50 0.499 vs 0.515–0.529 (`research/reports/scores_2026-12-23_lowcon.json`) | ✅ Dropped |
 | Pretrain on MONET, then fine-tune on HIT | – | 💤 Not needed for the pick |
 
 ## Phase 4: final models 🔄
@@ -88,7 +89,7 @@ Legend: ✅ done · 🔄 running or in progress · ⏳ next · 💤 later
 
 ## Later
 
-- ✅ Why every model fails on BIRDSAI (22 Dec, [report](../research/reports/birdsai_study_2026-12-22.md)). On dev: animals cause most false alarms; on animal-free frames people are missed mainly because of low contrast, then because labels are looser than HIT-UAV's. Zoom does not help, and part of the failure stays unexplained
-- 💤 Make a model work at a new site: contrast-reducing augmentation first, then training data from more sites, judged on BIRDSAI dev
+- ✅ Why every model fails on BIRDSAI (22 Dec, [report](../research/reports/birdsai_study_2026-12-22.md)). On dev: animals cause most false alarms; on animal-free frames low contrast at test time is the largest cause measured, then labels looser than HIT-UAV's. Zoom does not help, and much of the failure stays unexplained
+- 💤 Make a model work at a new site: training data from more sites and cameras, judged on BIRDSAI dev. Low-contrast training images were tried and did not help (23 Dec)
 - 💤 RGB-thermal fusion (LLVIP or DroneVehicle) and RGB transfer (VisDrone); see [project_plan.md](project_plan.md)
 - 💤 Project 2: counter-drone detection with bird and aircraft confusers (separate repository)

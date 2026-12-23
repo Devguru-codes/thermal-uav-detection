@@ -10,6 +10,7 @@ dev person is in one, and animals are a separate, known problem.
             and when predicted boxes are resized by one constant (an oracle: the constant comes from the same data)
 3. inputs   new predictions with changed input (contrast matched to HIT-UAV, background removed, blurred, 2x zoom)
 Writes study.json, study.md, people.png (green = label, yellow = warm blob, red = best prediction).
+BOXES_ONLY = True runs part 2 alone, on the saved predictions of any RUNS (CPU, no weights needed).
 Self-check (offline):  python birdsai_study.py --selfcheck
 """
 import json
@@ -29,12 +30,15 @@ HIT_DIR = Path("/tmp/hituav")
 REPO = "https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset.git"
 COMMIT = "c5ce70a049d38036fe767b68692c3411ef04e900"
 RUNS = ["yolo26s-p2_hitmonet20_date0_s0", "rfdetr-s_hitmonet20_date0_s0"]
+BOXES_ONLY = False
 SETS = ["hit_test", "monet_test", "birdsai_dev"]
 VARIANTS = ["plain", "match", "flat", "blur", "zoom2", "zoom2+match", "zoom2+flat"]
 CLASSES = ["Person", "Car", "Bicycle", "OtherVehicle"]
 PERSON, MAX_DETS = 0, 100
 LOW = 0.05  # a prediction at or above this score counts as "the model saw something"
 HIT_MEAN, HIT_STD = 0.50, 0.15  # HIT-UAV frame statistics (reports/data_analysis/stats.json)
+BOX_COLS = ["run", "data", "frames", "AP50", "AP25", "AP_centre", "AP50_resized", "good box", "seen, box off",
+            "called another class", "nothing there", "pred_w", "pred_h", "pred_dx", "pred_dy", "pred_iou", "pred_score"]
 COPIED = ("iou", "prepare", "match_image", "ap_from", "px_size")
 
 
@@ -349,13 +353,10 @@ def md_table(rows, cols):
 
 
 def main():
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics==8.4.221", "rfdetr[train]==1.12.1"], check=True)
     t0, res, md = time.time(), {}, ["# Why BIRDSAI people are missed: tables", ""]
-    dev = next(INPUT.rglob("birdsai_dev/data.yaml")).parent
-    monet = next(INPUT.rglob("monet/data.yaml")).parent
-    paths = {"hit_test": hit_paths(), "monet_test": {p.stem: p for p in (monet / "images/test").glob("*.jpg")},
-             "birdsai_dev": {p.stem: p for p in (dev / "images/test").glob("*.jpg")}}
     data = {r: {s: load(r, s) for s in SETS} for r in RUNS}
+    dev0 = data[RUNS[0]]["birdsai_dev"]
+    seqs = sorted({im["cluster"] for im in dev0.values() if any(g[0] == PERSON and not g[5] for g in im["gt"])})
 
     def report(title, rows, cols):
         res[title] = rows
@@ -364,6 +365,19 @@ def main():
         (OUT / "study.md").write_text("\n".join(md))
         print("\n".join(md[-len(rows) - 5:]), f"\n{(time.time() - t0) / 60:.0f} min", flush=True)
 
+    def boxes():
+        report("2. Saved predictions against labels", [{"run": r, "data": s, **scores(data[r][s])} for r in RUNS for s in SETS] +
+               [{"run": r, "data": f"birdsai {q}", **scores({k: v for k, v in data[r]["birdsai_dev"].items() if v["cluster"] == q})}
+                for r in RUNS for q in seqs], BOX_COLS)
+
+    if BOXES_ONLY:
+        boxes()
+        return
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics==8.4.221", "rfdetr[train]==1.12.1"], check=True)
+    dev = next(INPUT.rglob("birdsai_dev/data.yaml")).parent
+    monet = next(INPUT.rglob("monet/data.yaml")).parent
+    paths = {"hit_test": hit_paths(), "monet_test": {p.stem: p for p in (monet / "images/test").glob("*.jpg")},
+             "birdsai_dev": {p.stem: p for p in (dev / "images/test").glob("*.jpg")}}
     people, strips, all_paths = {}, [], {}
     for s in SETS:
         all_paths.update(paths[s])
@@ -378,22 +392,16 @@ def main():
         people[s] = rows
         pick = np.random.default_rng(0).permutation(len(rows))[:12]
         strips.append((s, [rows[i] for i in pick]))
-    seqs = sorted({r[1]["cluster"] for r in people["birdsai_dev"]})
     strips += [(f"birdsai_dev {q}", [r for r in people["birdsai_dev"] if r[1]["cluster"] == q][::max(1, sum(
         r[1]["cluster"] == q for r in people["birdsai_dev"]) // 12)]) for q in seqs]
     sheet(strips, all_paths, OUT / "people.png")
-    by_seq = {q: {k: v for k, v in data[RUNS[0]]["birdsai_dev"].items() if v["cluster"] == q} for q in seqs}
     cols = ["data", "people", "median_w", "median_h", "median_contrast", "median_snr", "share_contrast_under_20",
             "share_colder_than_surroundings", "blob_w", "blob_h", "blob_dx", "blob_dy", "blob_iou", "share_blob_iou_50"]
     report("1. Labelled people (no model)", [{"data": s, **summarise_people([r[3] for r in people[s] if r[3]])} for s in SETS] +
            [{"data": f"birdsai {q}", **summarise_people([r[3] for r in people["birdsai_dev"] if r[3] and r[1]["cluster"] == q])}
             for q in seqs], cols)
 
-    cols = ["run", "data", "frames", "AP50", "AP25", "AP_centre", "AP50_resized", "good box", "seen, box off",
-            "called another class", "nothing there", "pred_w", "pred_h", "pred_dx", "pred_dy", "pred_iou", "pred_score"]
-    report("2. Saved predictions against labels", [{"run": r, "data": s, **scores(data[r][s])} for r in RUNS for s in SETS] +
-           [{"run": r, "data": f"birdsai {q}", **scores({k: data[r]["birdsai_dev"][k] for k in by_seq[q]})}
-            for r in RUNS for q in seqs], cols)
+    boxes()
 
     rows = []
     for r in RUNS:
@@ -407,7 +415,7 @@ def main():
             res["3 (partial)"] = rows
             (OUT / "study.json").write_text(json.dumps(res, indent=1, default=float))
     res.pop("3 (partial)")
-    report("3. Changed inputs", rows, ["run", "input", *cols[1:]])
+    report("3. Changed inputs", rows, ["run", "input", *BOX_COLS[1:]])
 
 
 def selfcheck():

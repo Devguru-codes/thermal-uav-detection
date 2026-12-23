@@ -1,0 +1,42 @@
+selfcheck ok
+yolo26s-p2_hitmonet20_date0_lowcon_s0 threshold 0.47435104846954346
+yolo26s-p2_hitmonet20_date0_s0 threshold 0.5646443367004395
+yolo26s-p2_hitmonet20_date0_s1 threshold 0.5142459273338318
+yolo26s-p2_hitmonet20_date0_s2 threshold 0.6020259857177734
+| run | set | mAP50 [95% CI] | mAP50-95 | mAP25 | Person AP50 [95% CI] | Vehicle AP50 | threshold | Person recall | Person <12 px recall | false alarms /100 frames | person-on-animal /100 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | birdsai_dev | 0.003 [0.001-0.022] | 0.001 | 0.011 | 0.003 [0.001-0.022] | n/a | 0.474 | 0.014 | 0.006 | 45.72 | 104.53 |
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | birdsai_dev@clahe | 0.004 [0.000-0.022] | 0.001 | 0.010 | 0.004 [0.000-0.022] | n/a | 0.474 | 0.014 | 0.013 | 11.55 | 21.36 |
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | birdsai_dev@invert | 0.000 [0.000-0.000] | 0.000 | 0.000 | 0.000 [0.000-0.000] | n/a | 0.474 | 0.000 | 0.000 | 31.8 | 0.0 |
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | birdsai_dev@stretch | 0.004 [0.000-0.028] | 0.001 | 0.025 | 0.004 [0.000-0.028] | n/a | 0.474 | 0.060 | 0.064 | 58.49 | 124.08 |
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | birdsai_devB | 0.004 [0.001-0.036] | 0.001 | 0.014 | 0.004 [0.001-0.036] | n/a | 0.474 | 0.014 | 0.006 | 51.19 | 129.88 |
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | hit_test | 0.499 | 0.269 | 0.565 | 0.825 | 0.842 | 0.474 | 0.651 | 0.316 | 74.57 | n/a |
+| yolo26s-p2_hitmonet20_date0_lowcon_s0 | monet_test | 0.785 | 0.358 | 0.861 | 0.699 | 0.874 | 0.474 | 0.440 | 0.410 | 9.81 | n/a |
+| yolo26s-p2_hitmonet20_date0_s0 | birdsai_dev | 0.001 [0.000-0.008] | 0.000 | 0.011 | 0.001 [0.000-0.008] | n/a | 0.565 | 0.011 | 0.000 | 36.5 | 71.47 |
+| yolo26s-p2_hitmonet20_date0_s0 | birdsai_dev@clahe | 0.002 [0.000-0.021] | 0.001 | 0.015 | 0.002 [0.000-0.021] | n/a | 0.565 | 0.015 | 0.003 | 12.87 | 29.89 |
+| yolo26s-p2_hitmonet20_date0_s0 | birdsai_dev@invert | 0.000 [0.000-0.000] | 0.000 | 0.000 | 0.000 [0.000-0.000] | n/a | 0.565 | 0.000 | 0.000 | 8.43 | 0.08 |
+| yolo26s-p2_hitmonet20_date0_s0 | birdsai_dev@stretch | 0.002 [0.000-0.025] | 0.001 | 0.022 | 0.002 [0.000-0.025] | n/a | 0.565 | 0.054 | 0.045 | 75.46 | 173.43 |
+| yolo26s-p2_hitmonet20_date0_s0 | birdsai_devB | 0.001 [0.000-0.009] | 0.000 | 0.012 | 0.001 [0.000-0.009] | n/a | 0.565 | 0.011 | 0.000 | 44.45 | 94.3 |
+| yolo26s-p2_hitmonet20_date0_s0 | hit_test | 0.529 | 0.292 | 0.584 | 0.850 | 0.811 | 0.565 | 0.689 | 0.444 | 40.0 | n/a |
+| yolo26s-p2_hitmonet20_date0_s0 | monet_test | 0.830 | 0.384 | 0.891 | 0.758 | 0.904 | 0.565 | 0.524 | 0.507 | 8.43 | n/a |
+| yolo26s-p2_hitmonet20_date0_s1 | birdsai_dev | 0.005 [0.001-0.021] | 0.001 | 0.022 | 0.005 [0.001-0.021] | n/a | 0.514 | 0.018 | 0.000 | 50.72 | 106.94 |
+| yolo26s-p2_hitmonet20_date0_s1 | birdsai_dev@clahe | 0.005 [0.001-0.020] | 0.001 | 0.016 | 0.005 [0.001-0.020] | n/a | 0.514 | 0.017 | 0.003 | 30.23 | 38.42 |
+| yolo26s-p2_hitmonet20_date0_s1 | birdsai_dev@invert | 0.000 [0.000-0.000] | 0.000 | 0.000 | 0.000 [0.000-0.000] | n/a | 0.514 | 0.000 | 0.000 | 10.57 | 0.45 |
+| yolo26s-p2_hitmonet20_date0_s1 | birdsai_dev@stretch | 0.003 [0.000-0.027] | 0.001 | 0.032 | 0.003 [0.000-0.027] | n/a | 0.514 | 0.053 | 0.032 | 107.01 | 161.96 |
+| yolo26s-p2_hitmonet20_date0_s1 | birdsai_devB | 0.005 [0.001-0.024] | 0.001 | 0.025 | 0.005 [0.001-0.024] | n/a | 0.514 | 0.018 | 0.000 | 58.85 | 133.95 |
+| yolo26s-p2_hitmonet20_date0_s1 | hit_test | 0.516 | 0.286 | 0.568 | 0.871 | 0.807 | 0.514 | 0.729 | 0.521 | 83.87 | n/a |
+| yolo26s-p2_hitmonet20_date0_s1 | monet_test | 0.775 | 0.374 | 0.830 | 0.695 | 0.855 | 0.514 | 0.522 | 0.502 | 13.4 | n/a |
+| yolo26s-p2_hitmonet20_date0_s2 | birdsai_dev | 0.004 [0.000-0.017] | 0.001 | 0.020 | 0.004 [0.000-0.017] | n/a | 0.602 | 0.009 | 0.000 | 22.28 | 33.43 |
+| yolo26s-p2_hitmonet20_date0_s2 | birdsai_dev@clahe | 0.003 [0.000-0.027] | 0.001 | 0.013 | 0.003 [0.000-0.027] | n/a | 0.602 | 0.011 | 0.003 | 7.94 | 16.08 |
+| yolo26s-p2_hitmonet20_date0_s2 | birdsai_dev@invert | 0.000 [0.000-0.000] | 0.000 | 0.000 | 0.000 [0.000-0.000] | n/a | 0.602 | 0.000 | 0.000 | 4.61 | 0.0 |
+| yolo26s-p2_hitmonet20_date0_s2 | birdsai_dev@stretch | 0.003 [0.000-0.029] | 0.001 | 0.024 | 0.003 [0.000-0.029] | n/a | 0.602 | 0.035 | 0.029 | 36.43 | 77.81 |
+| yolo26s-p2_hitmonet20_date0_s2 | birdsai_devB | 0.007 [0.001-0.024] | 0.001 | 0.027 | 0.007 [0.001-0.024] | n/a | 0.602 | 0.009 | 0.000 | 25.43 | 36.51 |
+| yolo26s-p2_hitmonet20_date0_s2 | hit_test | 0.515 | 0.280 | 0.576 | 0.841 | 0.798 | 0.602 | 0.579 | 0.339 | 48.97 | n/a |
+| yolo26s-p2_hitmonet20_date0_s2 | monet_test | 0.765 | 0.360 | 0.849 | 0.691 | 0.841 | 0.602 | 0.414 | 0.399 | 7.18 | n/a |
+
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 393825 bytes to __results__.html

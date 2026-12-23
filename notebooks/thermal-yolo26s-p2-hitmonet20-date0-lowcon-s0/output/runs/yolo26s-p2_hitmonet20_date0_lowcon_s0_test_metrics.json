@@ -1,0 +1,61 @@
+{
+  "library": "ultralytics 8.4.221",
+  "gpus": 2,
+  "test_mAP50": 0.5099878689237715,
+  "test_mAP50_95": 0.28363790301296266,
+  "test_AP50_per_class": {
+    "Person": 0.811665202141135,
+    "Car": 0.8460590738605798,
+    "Bicycle": 0.3614902081502467,
+    "OtherVehicle": 0.020736991543124545
+  },
+  "speed_ms_per_image": {
+    "preprocess": 0.7279648189297431,
+    "inference": 13.890350083949947,
+    "loss": 0.0003103711935309473,
+    "postprocess": 0.8181840584361658
+  },
+  "model": "yolo26s-p2",
+  "seed": 0,
+  "epochs": 50,
+  "data": "hitmonet20",
+  "split": "date0",
+  "imgsz": 640,
+  "opts": [
+    "lowcon"
+  ],
+  "data_commit": "c5ce70a049d38036fe767b68692c3411ef04e900",
+  "dontcare_greyed": 0,
+  "split_counts": {
+    "val": 315,
+    "test": 1215,
+    "train": 1368
+  },
+  "monet": {
+    "prep_stats": {
+      "mode_RGB": 5286,
+      "train_boxes_cls0": 9432,
+      "train_boxes_cls1": 3195,
+      "train_images": 4373,
+      "size_800x600": 5286,
+      "train_sequences": 14,
+      "ignore_regions": 879,
+      "val_boxes_cls0": 380,
+      "val_boxes_cls1": 98,
+      "val_images": 189,
+      "val_sequences": 2,
+      "test_boxes_cls0": 2238,
+      "test_boxes_cls1": 958,
+      "test_images": 724,
+      "test_sequences": 2
+    },
+    "train": 219
+  },
+  "low_contrast": {
+    "frames": 1587,
+    "factor": [
+      0.3,
+      0.8
+    ]
+  }
+}

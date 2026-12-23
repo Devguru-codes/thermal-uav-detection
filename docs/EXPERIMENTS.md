@@ -290,5 +290,19 @@ BIRDSAI dev only, animal-free frames, date0 models with the MONET mix; TestReal 
 - **Low contrast is the largest cause measured.** People are 51 grey levels warmer than their surroundings, against 105 on HIT-UAV and 101 on MONET.
 - **Loose labels come second.** A person's warm spot fills 59% x 66% of a BIRDSAI label and 75% x 81% of a HIT-UAV one, so tight boxes miss the 0.5 overlap.
 - **Size is not the general cause:** people are as large as in HIT-UAV, except in one sequence (9 x 9 px), and zoom does not help.
-- **Nothing here is switched on.** Contrast matching lowers MONET Person AP50 (0.758 → 0.720 and 0.691 → 0.579), and 0.17 is still unusable. The likely fix, not tested, is training data with more sites and low-contrast people.
+- **Nothing here is switched on.** Contrast matching lowers MONET Person AP50 (0.758 → 0.720 and 0.691 → 0.579), and 0.17 is still unusable. Training on low-contrast images was tried next and did not help ([below](#23-dec-training-on-low-contrast-images-thermal-score-lowcon)).
 - One seed per model and six sequences with people, three of which hold 85% of those measured.
+
+## 23 Dec: training on low-contrast images (`thermal-score-lowcon`)
+
+YOLO26s-P2 + MONET mix, fold date0, seed 0, plus a copy of every training image with 30-80% of its contrast (`+lowcon`, half the epochs, so the same number of steps). Rule fixed before the run: it helps if BIRDSAI dev Person AP50 on animal-free frames is above 0.072. Scores: `research/reports/scores_2026-12-23_lowcon.json`; details: [report](../research/reports/birdsai_study_2026-12-22.md#follow-up-training-on-low-contrast-images-23-dec).
+
+| | `+lowcon` | Same recipe without, seeds 0 / 1 / 2 |
+|---|---|---|
+| BIRDSAI dev Person AP50, animal-free | **0.024** | 0.013 / 0.022 / 0.018 |
+| People with no Person box nearby | 78% | 79% / 65% / 72% |
+| HIT-UAV mAP50 (held-out date) | 0.499 | 0.529 / 0.516 / 0.515 |
+| MONET Person AP50 | 0.699 | 0.758 / 0.695 / 0.691 |
+
+- **It did not pass.** The result is inside the seed noise, so low contrast alone does not explain the failure. Not used.
+- One seed, one fold, YOLO only.

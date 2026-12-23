@@ -36,6 +36,8 @@ def make(model, seed, data="hit", split="official", imgsz=640, epochs=None, opts
     family = "rfdetr" if model.startswith("rfdetr") else "yolo"
     tag = [f"e{epochs}"] if epochs else []
     epochs = epochs or (EPOCHS[family] if data == "hit" else EPOCHS[family] * 2 // 3)  # ~3x more images per epoch with MONET
+    if "lowcon" in opts and not tag:
+        epochs //= 2  # twice the images per epoch: same number of training steps
     run = {"model": model, "seed": seed, "epochs": epochs, "data": data, "split": split, "imgsz": imgsz, "opts": sorted(opts)}
     code, n = re.subn(r"^RUN = \{.*$", f"RUN = {json.dumps(run)}", SRC.read_text(), flags=re.M)
     assert n == 1, "RUN line not found exactly once in hituav_train.py"
@@ -73,6 +75,6 @@ if __name__ == "__main__":
         else:
             # model:seed[:data[:split[:imgsz[:epochs]]]][+opt...], e.g. yolo26s:0:hit:date1+ignore+flipud
             spec, *opts = arg.split("+")
-            assert set(opts) <= {"ignore", "flipud", "animalneg"}, opts
+            assert set(opts) <= {"ignore", "flipud", "animalneg", "lowcon"}, opts
             model, seed, *rest = spec.split(":")
             print(make(model, int(seed), *rest[:2], *map(int, rest[2:]), opts=opts))

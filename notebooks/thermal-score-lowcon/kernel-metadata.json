@@ -1,0 +1,28 @@
+{
+  "id": "devgurucodes/thermal-score-lowcon",
+  "id_no": 154187373,
+  "title": "thermal-score-lowcon",
+  "code_file": "thermal-score-lowcon.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [],
+  "dataset_sources": [],
+  "kernel_sources": [
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-date0-s0",
+    "devgurucodes/eval-thermal-yolo26s-p2-hitmonet20-date0-s0",
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-date0-s1",
+    "devgurucodes/eval-thermal-yolo26s-p2-hitmonet20-date0-s1",
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-date0-s2",
+    "devgurucodes/eval-thermal-yolo26s-p2-hitmonet20-date0-s2",
+    "devgurucodes/thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0",
+    "devgurucodes/eval-thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "machine_shape": "None"
+}

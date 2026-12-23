@@ -18,7 +18,8 @@ from pathlib import Path
 RUN = {"model": "yolo26s", "seed": 0, "epochs": 150, "data": "hit", "split": "official", "imgsz": 640, "opts": []}
 # split: official | date0-2.  opts (reports/replication_review.md): "ignore" greys out DontCare regions in every split;
 # "flipud" = YOLO augmentation for grey top-down frames (vertical flips; hue/saturation jitter off, a no-op on grey);
-# "animalneg" adds BIRDSAI animal frames (no people) to train as hard negatives; score on birdsai_devB, not birdsai_dev
+# "animalneg" adds BIRDSAI animal frames (no people) to train as hard negatives; score on birdsai_devB, not birdsai_dev;
+# "lowcon" adds a low-contrast copy of every train image; halve the epochs to keep the number of training steps
 
 REPO = "https://github.com/suojiashun/HIT-UAV-Infrared-Thermal-Dataset.git"
 COMMIT = "c5ce70a049d38036fe767b68692c3411ef04e900"  # pinned so reruns see the same labels
@@ -34,6 +35,7 @@ assert IMGSZ % 32 == 0, IMGSZ
 DATA = Path("/tmp/hituav")  # /tmp keeps the data out of saved outputs
 OUT = Path("/kaggle/working/runs")
 PINS = {"yolo": "ultralytics==8.4.221", "rfdetr": "rfdetr[train]==1.12.1"}  # 8.4.221 = what the YOLO26s baseline ran
+LOWCON = (0.3, 0.8)  # contrast factor range; 0.54 (HIT-UAV) and 0.31 (MONET) give BIRDSAI dev's frame std
 EXTRA = {}  # facts about this run's inputs, saved with the metrics (e.g. which MONET build was used)
 DATES = {}  # HIT image file name -> capture date, filled in main(); clusters for the scorer's bootstrap
 
@@ -178,6 +180,20 @@ def add_animal_negatives(data_dir, input_root=Path("/kaggle/input"), stride=2):
         shutil.copy2(dev / "images/test" / f"{stem}.jpg", data_dir / "images/train" / f"{stem}.jpg")
         (data_dir / "labels/train" / f"{stem}.txt").write_text("")
     return {"sequences": sorted(neg), "frames": len(picked), "dev_sequences": len(persons) - len(neg)}
+
+
+def add_low_contrast(data_dir, seed):
+    """A copy of every train image with its contrast cut by a random LOWCON factor around the image mean, same labels."""
+    import numpy as np
+    from PIL import Image
+
+    rng, imgs = np.random.default_rng(seed), sorted((data_dir / "images/train").glob("*.jpg"))
+    for img in imgs:
+        a = np.asarray(Image.open(img), dtype=np.float32)
+        a = a.mean() + (a - a.mean()) * rng.uniform(*LOWCON)
+        Image.fromarray(a.round().astype(np.uint8)).save(img.with_name(f"{img.stem}_lowcon.jpg"), quality=95)
+        shutil.copy2(data_dir / "labels/train" / f"{img.stem}.txt", data_dir / "labels/train" / f"{img.stem}_lowcon.txt")
+    return {"frames": len(imgs), "factor": LOWCON}
 
 
 def run_name():
@@ -403,6 +419,17 @@ def selfcheck():
         assert neg == {"sequences": ["s2"], "frames": 2, "dev_sequences": 2}, neg
         assert (thin / "labels/train/birdsai_s2_000010.txt").read_text() == ""
         assert not (thin / "images/train/birdsai_s2_000020.jpg").exists() and not (thin / "images/train/birdsai_s3_000000.jpg").exists()
+        import numpy as np
+
+        low = Path(t) / "low"
+        for sub in ("images/train", "labels/train"):
+            (low / sub).mkdir(parents=True)
+        Image.fromarray(np.tile(np.array([[60, 180]], np.uint8).repeat(16, 1), (32, 1))).save(low / "images/train/a.jpg")
+        (low / "labels/train/a.txt").write_text("0 0.5 0.5 0.1 0.1\n")
+        assert add_low_contrast(low, 0)["frames"] == 1
+        a, b = (np.asarray(Image.open(low / f"images/train/{n}.jpg"), dtype=float) for n in ("a", "a_lowcon"))
+        assert LOWCON[0] - 0.03 < b.std() / a.std() < LOWCON[1] + 0.03 and abs(b.mean() - a.mean()) < 2, (a.std(), b.std())
+        assert (low / "labels/train/a_lowcon.txt").read_text() == (low / "labels/train/a.txt").read_text()
     print("selfcheck ok")
 
 
@@ -456,6 +483,9 @@ def main():
     if "animalneg" in RUN.get("opts", []):
         EXTRA["animal_negatives"] = add_animal_negatives(DATA)
         print("animal negatives added:", EXTRA["animal_negatives"])
+    if "lowcon" in RUN.get("opts", []):  # last, so it copies every image added above
+        EXTRA["low_contrast"] = add_low_contrast(DATA, RUN["seed"])
+        print("low-contrast copies added:", EXTRA["low_contrast"])
     OUT.mkdir(parents=True, exist_ok=True)
 
     import torch

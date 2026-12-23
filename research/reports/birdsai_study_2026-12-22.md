@@ -2,7 +2,7 @@
 
 Notebook `thermal-birdsai-why` (`research/eval/birdsai_study.py`). It uses BIRDSAI **dev** only, on the 2,754 animal-free frames, which hold all 1,261 scored people. TestReal was not opened. Two fold-date0 models, both trained on HIT-UAV + every 20th MONET frame: YOLO26s-P2 (the deployed recipe, not the deployed weights) and RF-DETR-S. HIT-UAV's held-out date and MONET test are the comparison.
 
-**Short answer:** the failure has several causes. Low contrast is the largest one measured, and loose labels lower the score on top of it. Labels are not misplaced, and size is a cause in only one sequence. The best changed input still reaches only 0.17 Person AP50, so no input trick tested here makes the detector usable at this site.
+**Short answer:** the failure has several causes. Low contrast is the largest one measured, and loose labels lower the score on top of it. Labels are not misplaced, and size is a cause in only one sequence. The best changed input still reaches only 0.17 Person AP50, so no input trick tested here makes the detector usable at this site. **Training on low-contrast images did not help either** ([follow-up, 23 Dec](#follow-up-training-on-low-contrast-images-23-dec)), so low contrast alone does not explain the failure.
 
 ## What was found
 
@@ -34,14 +34,35 @@ Notebook `thermal-birdsai-why` (`research/eval/birdsai_study.py`). It uses BIRDS
 
 ## What it means
 
-- The likely fix is training data: more sites, and people at low contrast. Neither has been tested. A cheap first test is contrast-reducing augmentation on HIT-UAV + MONET, judged on BIRDSAI dev.
+- Low contrast matters at test time, but teaching the model low contrast is not the fix (follow-up below). What is left is footage from more sites and cameras, which has not been tested.
 - With contrast matched, 55% (YOLO) and 28% (RF-DETR) of people still have no box nearby. This study does not explain those.
 - AP50 on BIRDSAI is harsher than on HIT-UAV because of the looser labels. Report AP25 next to it.
+
+## Follow-up: training on low-contrast images (23 Dec)
+
+Same recipe as the YOLO model above (YOLO26s-P2, HIT-UAV + every 20th MONET frame, fold date0, seed 0), plus a copy of each of the 1,587 training images with its contrast cut to 30-80% around the image mean (`+lowcon`). Epochs were halved, so the number of training steps is the same. Notebooks `thermal-yolo26s-p2-hitmonet20-date0-lowcon-s0`, `thermal-score-lowcon` and `thermal-score-lowcon-boxes`.
+
+**Rule fixed before the run:** it helps if Person AP50 on the animal-free dev frames is above 0.072 (the best of the three existing seeds plus 0.05).
+
+| | With low-contrast copies (1 seed) | Same recipe without, seeds 0 / 1 / 2 |
+|---|---|---|
+| **BIRDSAI dev Person AP50, animal-free** | **0.024: did not pass** | 0.013 / 0.022 / 0.018 |
+| BIRDSAI dev Person AP25, animal-free | 0.077 | 0.057 / 0.093 / 0.089 |
+| People with no Person box nearby | 78% | 79% / 65% / 72% |
+| Person false alarms per 100 animal frames, all dev frames | 105 | 71 / 107 / 33 |
+| HIT-UAV held-out date, mAP50 | 0.499 | 0.529 / 0.516 / 0.515 |
+| HIT-UAV held-out date, Person AP50 | 0.825 | 0.850 / 0.871 / 0.841 |
+| MONET test, Person AP50 | 0.699 | 0.758 / 0.695 / 0.691 |
+
+- **No gain at the new site.** Every BIRDSAI number is inside, or within 0.003 of, the range of the three existing seeds.
+- **A small cost at home, if any.** HIT-UAV mAP50 and Person AP50 are both below all three seeds, by less than the 0.05 noise rule.
+- The option stays in the training script but is not used, and the deployed model is unchanged.
+- One seed and one fold, on YOLO only. RF-DETR was not tried. A gain smaller than 0.05 would not have been noticed.
 
 ## Limits
 
 - Six sequences with people, and three of them hold 85% of the people measured. Frames from one sequence look alike, so 1,261 labels are far fewer independent cases. No confidence intervals were computed.
-- One seed per model. Differences under 0.05 AP50 are noise by this project's rule; RF-DETR's gain from contrast matching (0.054) only just passes it.
+- One seed per model, and the YOLO seed used here is the worst of three on this measure: the share of people with no box nearby is 79%, 65% and 72% for seeds 0, 1 and 2. Differences under 0.05 AP50 are noise by this project's rule; RF-DETR's gain from contrast matching (0.054) only just passes it.
 - "Matched" changes brightness and contrast together, so the two are not separated.
 - The warm-spot measure is made on 1,156 of the 1,261 people; labels at the frame edge or under 3 px are left out. It starts from the brightest pixel inside the label, so its near-zero offsets alone would not prove the labels are well placed.
 - Fourteen model and input combinations were tried on dev. They explain the failure; they are not a tuned result. TestReal was not rescored.
